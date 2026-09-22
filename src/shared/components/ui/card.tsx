@@ -1,6 +1,5 @@
+import { cn } from "cn";
 import type * as React from "react";
-
-import { cn } from "~/lib/utils";
 
 function Card({
   className,
@@ -72,7 +71,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("px-(--card-spacing)", className)}
+      className={cn("flex flex-col gap-3 px-(--card-spacing)", className)}
       data-slot="card-content"
       {...props}
     />
