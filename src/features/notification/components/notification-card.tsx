@@ -78,7 +78,7 @@ export const NotificationCard = ({
             <div className="flex items-center gap-2">
               <h3
                 className={cn(
-                  "font-semibold text-sm leading-tight",
+                  "text-sm leading-tight font-semibold",
                   isUnread ? "text-foreground" : "text-muted-foreground"
                 )}
               >
@@ -88,7 +88,7 @@ export const NotificationCard = ({
                 <div className="size-2 shrink-0 rounded-full bg-sky-500" />
               ) : null}
             </div>
-            <p className="text-muted-foreground text-xs">{body}</p>
+            <p className="text-xs text-muted-foreground">{body}</p>
           </div>
 
           {isUnread ? (

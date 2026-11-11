@@ -14,7 +14,7 @@ export const Notifications = () => {
       {notifications.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12">
           <BellIcon className="mb-2 h-8 w-8 text-muted-foreground/40" />
-          <p className="text-muted-foreground text-sm">No notifications yet</p>
+          <p className="text-sm text-muted-foreground">No notifications yet</p>
         </div>
       ) : (
         <div className="flex flex-col gap-1 p-2">

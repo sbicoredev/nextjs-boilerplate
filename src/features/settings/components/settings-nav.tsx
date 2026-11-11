@@ -23,7 +23,7 @@ export const SettingsNav = ({ className, items, ...props }: Props) => {
     <ScrollArea className="w-full min-w-40 bg-background">
       <nav
         className={cn(
-          "flex space-x-2 rounded-md p-2 lg:flex-col lg:space-x-0 lg:space-y-1",
+          "flex space-x-2 rounded-md p-2 lg:flex-col lg:space-y-1 lg:space-x-0",
           className
         )}
         {...props}

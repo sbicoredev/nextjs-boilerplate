@@ -108,7 +108,7 @@ export function ThemeCustomizer() {
     setFontHeading(key);
   };
 
-  const handleDirectionChange = (v: PageDirection) => {
+  const handleDirectionChange = (v: PageDirection | null) => {
     document.documentElement?.setAttribute("dir", v ?? "ltr");
     setPageDirection(v ?? DEFAULT_THEME_PREFERENCE.pageDirection);
   };
@@ -352,7 +352,7 @@ export function ThemeCustomizer() {
             <div className="space-y-3">
               <div>
                 <Label>Sidebar Variant</Label>
-                <p className="mt-1 text-muted-foreground text-xs">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {sidebarVariant === "sidebar" &&
                     "Sidebar: Standard sidebar layout"}
                   {sidebarVariant === "floating" &&
@@ -402,7 +402,7 @@ export function ThemeCustomizer() {
                         {/* Main content area - larger and more prominent */}
                         <div
                           className={cn(
-                            "m-1 flex-1 rounded-sm border border-muted-foreground/20 border-dashed",
+                            "m-1 flex-1 rounded-sm border border-dashed border-muted-foreground/20",
                             v === "inset"
                               ? "ms-0 bg-background"
                               : "bg-background/50"
@@ -421,7 +421,7 @@ export function ThemeCustomizer() {
             <div className="space-y-3">
               <div>
                 <Label>Sidebar Collapsible Mode</Label>
-                <p className="mt-1 text-muted-foreground text-xs">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {sidebarCollapsible === "offcanvas" &&
                     "Off Canvas: Slides out of view"}
                   {sidebarCollapsible === "icon" &&
@@ -448,7 +448,7 @@ export function ThemeCustomizer() {
                         {/* Sidebar representation based on collapsible mode */}
                         {v === "offcanvas" ? (
                           // Off-canvas: Show collapsed state with hamburger menu
-                          <div className="m-1 flex flex-1 items-center justify-start rounded-sm border border-muted-foreground/20 border-dashed bg-background/50 pl-2">
+                          <div className="m-1 flex flex-1 items-center justify-start rounded-sm border border-dashed border-muted-foreground/20 bg-background/50 pl-2">
                             <div className="flex flex-col gap-0.5">
                               <div className="h-0.5 w-3 rounded bg-foreground/60" />
                               <div className="h-0.5 w-3 rounded bg-foreground/60" />
@@ -463,7 +463,7 @@ export function ThemeCustomizer() {
                               <div className="h-2 w-2 rounded-sm bg-foreground/40" />
                               <div className="h-2 w-2 rounded-sm bg-foreground/30" />
                             </div>
-                            <div className="m-1 flex-1 rounded-sm border border-muted-foreground/20 border-dashed bg-background/50" />
+                            <div className="m-1 flex-1 rounded-sm border border-dashed border-muted-foreground/20 bg-background/50" />
                           </>
                         ) : (
                           // None: Always show full sidebar - more proportional
@@ -474,7 +474,7 @@ export function ThemeCustomizer() {
                               <div className="h-0.5 w-2/3 rounded bg-foreground/40" />
                               <div className="h-0.5 w-3/4 rounded bg-foreground/30" />
                             </div>
-                            <div className="m-1 flex-1 rounded-sm border border-muted-foreground/20 border-dashed bg-background/50" />
+                            <div className="m-1 flex-1 rounded-sm border border-dashed border-muted-foreground/20 bg-background/50" />
                           </>
                         )}
                       </div>

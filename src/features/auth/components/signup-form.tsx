@@ -59,7 +59,7 @@ export const SignUpForm = ({
 
   return (
     <div className={cn("w-full space-y-6 p-4", className)} {...props}>
-      <Card className="min-w-full max-w-full overflow-hidden p-0 md:min-w-full">
+      <Card className="max-w-full min-w-full overflow-hidden p-0 md:min-w-full">
         <CardContent className="grid p-0 md:grid-cols-2">
           <form
             className="p-6 md:p-8"
@@ -72,7 +72,7 @@ export const SignUpForm = ({
             <FieldGroup>
               <div className="flex flex-col items-center gap-2 text-center">
                 <h2 className="text-2xl">Create your account</h2>
-                <p className="text-balance text-muted-foreground text-sm">
+                <p className="text-sm text-balance text-muted-foreground">
                   Enter your email below to create your account
                 </p>
               </div>

@@ -9,7 +9,7 @@ export function mapAuthUser(user: Nullish<UserWithRole>): AuthUser {
     name: user.name,
     email: user.email,
     image: user.image ?? null,
-    role: (user.role as UserRole) ?? null,
+    role: (user.role as UserRole) || null,
     banned: user.banned ?? null,
   };
 }

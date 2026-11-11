@@ -17,7 +17,7 @@ export default async function HomePage() {
         <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-4 p-12 md:p-24">
           <Button
             className={cn(
-              "hidden h-8 rounded-full bg-white/40 px-3 font-bold text-sm backdrop-blur hover:text-primary md:flex dark:bg-secondary"
+              "hidden h-8 rounded-full bg-white/40 px-3 text-sm font-bold backdrop-blur hover:text-primary md:flex dark:bg-secondary"
             )}
             variant="outline"
           >
@@ -39,12 +39,12 @@ export default async function HomePage() {
             </span>
             {siteConfig.name}
           </Button>
-          <h1 className="text-center font-bold text-6xl text-primary leading-tight md:text-7xl lg:leading-tight">
+          <h1 className="text-center text-6xl leading-tight font-bold text-primary md:text-7xl lg:leading-tight">
             Production Ready
             <br />
             Stack for Nextjs
           </h1>
-          <p className="max-w-3xl text-center text-lg text-muted-foreground leading-normal md:text-xl">
+          <p className="max-w-3xl text-center text-lg leading-normal text-muted-foreground md:text-xl">
             Launch in hours with a modern{" "}
             <span className="font-medium text-primary">
               Production-Ready Stack

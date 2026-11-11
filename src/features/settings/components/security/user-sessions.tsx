@@ -38,8 +38,8 @@ export const UserSessions = () => {
                 ) : (
                   <LaptopIcon className="size-10" />
                 )}
-                <div className="space-y-1 text-muted-foreground text-sm">
-                  <p className="flex gap-2 font-semibold text-base text-foreground">
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  <p className="flex gap-2 text-base font-semibold text-foreground">
                     {ua.getOS().name} ({ua.getCPU().toString()})
                     {session.id === auth.session.id && (
                       <Badge>This Device</Badge>
@@ -72,7 +72,7 @@ export const UserSessions = () => {
         })
       )}
       <div className="flex justify-between">
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           Last checked: {new Date().toDateString()}
         </p>
         <ButtonSpinner

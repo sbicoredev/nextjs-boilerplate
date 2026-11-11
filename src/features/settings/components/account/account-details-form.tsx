@@ -60,7 +60,7 @@ export const AccountDetailsForm = () => {
     >
       <FieldGroup>
         <div>
-          <p className="mb-4 font-medium text-sm">Profile picture</p>
+          <p className="mb-4 text-sm font-medium">Profile picture</p>
           {formAvatar ? (
             <div className="flex gap-4">
               <Image

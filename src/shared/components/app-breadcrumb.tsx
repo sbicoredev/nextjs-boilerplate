@@ -12,7 +12,7 @@ import {
   BreadcrumbSeparator,
 } from "~/components/ui/breadcrumb";
 
-const unslugify = (slug: string) => slug.replace(/-/g, " ");
+const unslugify = (slug: string) => slug.replace(/-/gu, " ");
 
 export const AppBreadcrumbs = (props: {
   values?: Record<string, string>;

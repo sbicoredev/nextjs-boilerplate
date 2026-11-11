@@ -31,7 +31,7 @@ export const NotificationTrigger = ({ variant, size }: Props) => {
           <Button className="relative" size={size} variant={variant}>
             <BellIcon />
             {count > 0 ? (
-              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 font-medium text-destructive-foreground text-xs leading-0">
+              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-0 font-medium text-destructive-foreground">
                 {count > 9 ? "9+" : count}
               </span>
             ) : null}
@@ -49,14 +49,14 @@ export const NotificationTrigger = ({ variant, size }: Props) => {
             className="group flex items-center gap-1"
             href="/dashboard/notifications"
           >
-            <h4 className="font-semibold text-sm group-hover:underline">
+            <h4 className="text-sm font-semibold group-hover:underline">
               Notifications
             </h4>
             <ChevronRightIcon className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </Link>
           <div className="flex items-center gap-2">
             {count > 0 && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-xs">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                 {count} new
               </span>
             )}

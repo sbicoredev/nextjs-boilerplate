@@ -166,14 +166,14 @@ export function TotalVisitorChart() {
       <CardHeader>
         <CardTitle>Total Visitors</CardTitle>
         <CardDescription>
-          <span className="@[540px]/card:block hidden">
+          <span className="hidden @[540px]/card:block">
             Total for the last 3 months
           </span>
           <span className="@[540px]/card:hidden">Last 3 months</span>
         </CardDescription>
         <CardAction>
           <ToggleGroup
-            className="@[767px]/card:flex hidden *:data-[slot=toggle-group-item]:px-4!"
+            className="hidden *:data-[slot=toggle-group-item]:px-4! @[767px]/card:flex"
             defaultValue={[timeRange]}
             variant="outline"
           >
@@ -187,7 +187,7 @@ export function TotalVisitorChart() {
           >
             <SelectTrigger
               aria-label="Select a value"
-              className="flex @[767px]/card:hidden w-40 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
+              className="flex w-40 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate @[767px]/card:hidden"
               size="sm"
             >
               <SelectValue placeholder="Last 3 months" />

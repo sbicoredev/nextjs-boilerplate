@@ -84,7 +84,7 @@ export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
 
   return (
     <div className={cn("space-y-6", className)} {...props}>
-      <Card className="min-w-sm max-w-lg overflow-hidden">
+      <Card className="max-w-lg min-w-sm overflow-hidden">
         <CardHeader className="text-center">
           <CardTitle>Verify your email</CardTitle>
           <CardDescription>

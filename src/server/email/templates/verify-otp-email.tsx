@@ -46,9 +46,9 @@ const VerifyOTPEmail = ({
               width="140"
             />
           </Section>
-          <Heading className="font-bold text-xl">Verification Code</Heading>
+          <Heading className="text-xl font-bold">Verification Code</Heading>
           <Text>Enter the following verification code when prompted:</Text>
-          <Text className="font-black text-3xl">{code}</Text>
+          <Text className="text-3xl font-black">{code}</Text>
           <Text className="font-bold">
             This code will expire in {expiration / 60} minutes.
           </Text>
@@ -59,7 +59,7 @@ const VerifyOTPEmail = ({
           </Text>
           <Section className="mt-10">
             <Hr />
-            <Text className="text-center text-gray-500 text-sm">
+            <Text className="text-center text-sm text-gray-500">
               © 2025 {companyName}. All rights reserved. <br /> {companyAddr}
             </Text>
           </Section>

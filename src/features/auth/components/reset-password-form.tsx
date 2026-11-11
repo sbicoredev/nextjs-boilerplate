@@ -104,7 +104,7 @@ export const ResetPasswordForm = ({ email, className, ...props }: Props) => {
                         maxLength={6}
                         onChange={field.handleChange}
                       >
-                        <InputOTPGroup className="w-full justify-between gap-be">
+                        <InputOTPGroup className="gap-be w-full justify-between">
                           <InputOTPGroup>
                             <InputOTPSlot className="size-12" index={0} />
                           </InputOTPGroup>

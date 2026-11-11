@@ -20,6 +20,7 @@ import {
   SidebarMenuSubItem,
 } from "~/components/ui/sidebar";
 import { dashboardNav } from "~/configs/dashboard-config";
+import { hasProperty } from "~/utils/helpers";
 
 export const NavMain = () => {
   const pathname = usePathname();
@@ -31,7 +32,7 @@ export const NavMain = () => {
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
           <SidebarMenu>
             {group.items.map((item) =>
-              "url" in item ? (
+              hasProperty(item, "url") ? (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     isActive={item.url === pathname}
@@ -58,11 +59,11 @@ export const NavMain = () => {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <SidebarMenuSub>
-                      {item.items?.map((subItem) => (
+                      {item.items.map((subItem) => (
                         <SidebarMenuSubItem key={subItem.title}>
                           <SidebarMenuSubButton
                             isActive={subItem.url === pathname}
-                            render={<Link href={subItem.url ?? "#"} />}
+                            render={<Link href={subItem.url} />}
                           >
                             <span>{subItem.title}</span>
                           </SidebarMenuSubButton>

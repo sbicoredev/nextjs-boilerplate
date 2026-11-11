@@ -1,8 +1,8 @@
 // Matches candidates that decode to a protocol-relative or backslash
 // payload some browsers still treat as protocol-relative.
-const PROTOCOL_RELATIVE_PATTERN = /^\/\s*\\|^\/\/|^\/\s*\//;
+const PROTOCOL_RELATIVE_PATTERN = /^\/\s*\\|^\/\/|^\/\s*\//u;
 // Matches any other URL scheme (e.g. "javascript:", "data:").
-const URL_SCHEME_PATTERN = /^[a-z]+:/i;
+const URL_SCHEME_PATTERN = /^[a-z]+:/iu;
 
 /**
  * Validates a user-supplied redirect target (e.g. `?redirectTo=`) before

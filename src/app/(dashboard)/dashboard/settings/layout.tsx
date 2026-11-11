@@ -34,12 +34,12 @@ export default async function SettingsLayout({ children }: Props) {
   return (
     <Container className="flex max-w-6xl grow flex-col overflow-hidden">
       <div className="mb-4 space-y-1">
-        <h2 className="font-bold text-2xl tracking-tight">Settings</h2>
+        <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
         <p className="text-muted-foreground">
           Manage your account settings and set e-mail preferences.
         </p>
       </div>
-      <div className="flex flex-col space-y-8 lg:flex-row lg:space-x-8 lg:space-y-0">
+      <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-8">
         <aside className="lg:w-1/5">
           <SettingsNav items={settingsNavItem} />
         </aside>

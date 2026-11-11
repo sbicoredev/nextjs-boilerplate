@@ -31,7 +31,7 @@ export async function getLatestOtpFor(
           `${MAILPIT_URL}/api/v1/message/${latest.ID}`
         );
         const message = (await messageRes.json()) as { Text: string };
-        const match = message.Text.match(/\b(\d{6})\b/);
+        const match = message.Text.match(/\b(\d{6})\b/u);
         if (match?.[1]) {
           return match[1];
         }
