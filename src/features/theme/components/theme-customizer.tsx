@@ -34,12 +34,14 @@ import {
   THEME_MODE,
   THEME_PRESETS,
 } from "~/constants/theme";
+import type {
+  FontKey,
+  PageDirection,
+  PageLayout,
+  ThemeMode,
+  ThemePreset,
+} from "~/contexts/theme-context";
 import {
-  type FontKey,
-  type PageDirection,
-  type PageLayout,
-  type ThemeMode,
-  type ThemePreset,
   useThemeCustomizer,
   useThemeCustomizerStore,
 } from "~/contexts/theme-context";

@@ -1,6 +1,7 @@
 import type { VariantProps } from "class-variance-authority";
 
-import { Button, type buttonVariants } from "./ui/button";
+import type { buttonVariants } from "./ui/button";
+import { Button } from "./ui/button";
 import { Spinner } from "./ui/spinner";
 
 type Props = {

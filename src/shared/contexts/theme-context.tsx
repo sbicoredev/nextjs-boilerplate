@@ -1,24 +1,23 @@
 "use client";
 
-import {
-  createContext,
-  type PropsWithChildren,
-  useContext,
-  useState,
-} from "react";
-import { createStore, type StoreApi, useStore } from "zustand";
+import type { PropsWithChildren } from "react";
+import { createContext, useContext, useState } from "react";
+import type { StoreApi } from "zustand";
+import { createStore, useStore } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type {
+  PAGE_DIRECTION,
+  PAGE_LAYOUT,
+  SIDEBAR_COLLAPSIBLE,
+  SIDEBAR_SIDE,
+  SIDEBAR_VARIANT,
+  THEME_MODE,
+  THEME_PRESETS,
+} from "~/constants/theme";
 import {
   DASHBOARD_THEME_COOKIE_NAME,
   DEFAULT_THEME_PREFERENCE,
-  type PAGE_DIRECTION,
-  type PAGE_LAYOUT,
-  type SIDEBAR_COLLAPSIBLE,
-  type SIDEBAR_SIDE,
-  type SIDEBAR_VARIANT,
-  type THEME_MODE,
-  type THEME_PRESETS,
 } from "~/constants/theme";
 import type { fontRegistry } from "~/lib/fonts";
 import { createCookieStorage } from "~/lib/zustand-cookie-storage";

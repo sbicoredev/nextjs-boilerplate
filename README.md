@@ -5,21 +5,21 @@ next-safe-action, Tailwind CSS 4, shadcn/ui, Vitest, and Docker.
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | Next.js 16 (App Router, RSC) |
-| Language | TypeScript 6 (strict) |
-| Auth | better-auth (email + Google OAuth) |
-| Database | PostgreSQL + Drizzle ORM |
-| Validation | Zod 4 |
+| Layer          | Technology                          |
+| -------------- | ----------------------------------- |
+| Framework      | Next.js 16 (App Router, RSC)        |
+| Language       | TypeScript 6 (strict)               |
+| Auth           | better-auth (email + Google OAuth)  |
+| Database       | PostgreSQL + Drizzle ORM            |
+| Validation     | Zod 4                               |
 | Server Actions | next-safe-action (middleware chain) |
-| Styling | Tailwind CSS 4 + shadcn/ui |
-| State | Zustand + TanStack Query |
-| Rate Limiting | Upstash Redis |
-| Email | Nodemailer |
-| Lint | Biome + Ultracite |
-| Testing | Vitest + Testing Library |
-| Dev Infra | Docker Compose (PG 18 + Mailpit) |
+| Styling        | Tailwind CSS 4 + shadcn/ui          |
+| State          | Zustand + TanStack Query            |
+| Rate Limiting  | Upstash Redis                       |
+| Email          | Nodemailer                          |
+| Lint           | Biome + Ultracite                   |
+| Testing        | Vitest + Testing Library            |
+| Dev Infra      | Docker Compose (PG 18 + Mailpit)    |
 
 ## Quick Start
 
@@ -49,24 +49,24 @@ server has to already be running — see `scripts/seed.ts`.
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Dev server (Turbopack) |
-| `pnpm build` | Production build |
-| `pnpm start` | Production server |
-| `pnpm lint` | Lint check |
-| `pnpm lint:fix` | Auto-fix lint |
-| `pnpm typecheck` | tsc --noEmit |
-| `pnpm test` | Vitest run |
-| `pnpm test:watch` | Vitest watch |
-| `pnpm test:coverage` | Vitest + coverage |
-| `pnpm db:generate` | Drizzle migrations |
-| `pnpm db:migrate` | Run migrations |
-| `pnpm db:push` | Push schema (dev) |
-| `pnpm db:studio` | Drizzle Studio |
-| `pnpm db:seed` | Seed database |
-| `pnpm docker:build` | Build Docker image |
-| `pnpm docker:run` | Run Docker container |
+| Command              | Description            |
+| -------------------- | ---------------------- |
+| `pnpm dev`           | Dev server (Turbopack) |
+| `pnpm build`         | Production build       |
+| `pnpm start`         | Production server      |
+| `pnpm lint`          | Lint check             |
+| `pnpm lint:fix`      | Auto-fix lint          |
+| `pnpm typecheck`     | tsc --noEmit           |
+| `pnpm test`          | Vitest run             |
+| `pnpm test:watch`    | Vitest watch           |
+| `pnpm test:coverage` | Vitest + coverage      |
+| `pnpm db:generate`   | Drizzle migrations     |
+| `pnpm db:migrate`    | Run migrations         |
+| `pnpm db:push`       | Push schema (dev)      |
+| `pnpm db:studio`     | Drizzle Studio         |
+| `pnpm db:seed`       | Seed database          |
+| `pnpm docker:build`  | Build Docker image     |
+| `pnpm docker:run`    | Run Docker container   |
 
 ## Project Structure
 

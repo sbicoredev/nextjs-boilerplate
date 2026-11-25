@@ -14,7 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 import { UserAvatar } from "~/components/user-avatar";
-import { type AuthUser, useSignOut } from "~/features/auth";
+import type { AuthUser } from "~/features/auth";
+import { useSignOut } from "~/features/auth";
 
 type Props = {
   user: AuthUser;

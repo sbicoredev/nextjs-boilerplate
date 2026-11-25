@@ -1,6 +1,6 @@
+import type { LucideIcon } from "lucide-react";
 import {
   CheckCircleIcon,
-  type LucideIcon,
   LucideLayoutDashboard,
   SettingsIcon,
   UsersIcon,

@@ -1,6 +1,6 @@
 services:
   app:
-    container_name: ${APP_PREFIX}-app
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-app
     build:
       context: .
       dockerfile: Dockerfile
@@ -12,7 +12,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
+      valkey:
         condition: service_healthy
     networks:
       - backend
@@ -22,39 +22,43 @@ services:
       # container itself.
 
   postgres:
-    container_name: ${APP_PREFIX}-db
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-db
     image: postgres:18.4-alpine
     shm_size: 128mb
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_DB: ${DB_NAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-postgres}",
+        ]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 5s
     restart: unless-stopped
     ports:
-      - ${DB_PORT}:5432
+      - ${DB_PORT:-5432}:5432
     networks:
       - backend
 
-  redis:
-    container_name: ${APP_PREFIX}-redis
-    image: redis:8.8-alpine
+  valkey:
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-valkey
+    image: valkey/valkey:9.2.0-alpine
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: [ "CMD-SHELL", "valkey-cli ping | grep -q PONG || exit 1" ]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 5s
     restart: unless-stopped
     ports:
-      - 6379:6379
+      - ${REDIS_PORT:-6379}:6379
     networks:
       - backend
 
@@ -64,15 +68,15 @@ services:
   # core/rate-limit/upstash.ts code works unchanged against local Redis.
   # https://github.com/hiett/serverless-redis-http
   redis-http-proxy:
-    container_name: ${APP_PREFIX}-redis-http-proxy
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-redis-http-proxy
     image: hiett/serverless-redis-http:0.0.10
     depends_on:
-      redis:
+      valkey:
         condition: service_healthy
     environment:
       SRH_MODE: env
       SRH_TOKEN: local-dev-token-not-for-production
-      SRH_CONNECTION_STRING: redis://redis:${REDIS_PORT:-6379}
+      SRH_CONNECTION_STRING: redis://valkey:${REDIS_PORT:-6379}
     restart: unless-stopped
     ports:
       - ${REDIS_PROXY_PORT:-8079}:80
@@ -80,7 +84,7 @@ services:
       - backend
 
   mailpit:
-    container_name: ${APP_PREFIX}-mail
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-mail
     image: axllent/mailpit:v1.30
     restart: unless-stopped
     ports:
