@@ -1,4 +1,4 @@
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider } from "@wrksz/themes";
 
 /**
  * Fonts: `--font-geist`/`--font-montserrat` come from the global `:root`

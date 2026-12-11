@@ -1,7 +1,7 @@
 "use client";
 
+import { useTheme } from "@wrksz/themes/client";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -24,7 +24,7 @@ type Props = {
  * `ThemeCustomizerContext` Zustand store, which requires that context to be
  * present — fine inside `(dashboard)`, which is already dynamic. Public
  * marketing/auth pages don't have (and shouldn't need) that context, so this
- * component uses `next-themes` instead: it's a small client-only
+ * component uses `@wrksz/themes` instead: it's a small client-only
  * light/dark/system toggle with no cookie read, which keeps `(site)`/`(auth)`
  * eligible for static rendering.
  */

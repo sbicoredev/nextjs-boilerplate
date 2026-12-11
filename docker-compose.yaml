@@ -23,7 +23,7 @@ services:
 
   postgres:
     container_name: ${APP_PREFIX:-nextjs-boilerplate}-db
-    image: postgres:18.4-alpine
+    image: postgres:18.7-alpine
     shm_size: 128mb
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}

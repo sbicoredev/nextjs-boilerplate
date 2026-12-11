@@ -1,10 +1,10 @@
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider } from "@wrksz/themes";
 
 /**
  * No `cookies()`/`headers()`/session read here — see `src/app/layout.tsx`
- * for why that matters. Dark/light mode comes from `next-themes`
+ * for why that matters. Dark/light mode comes from `@wrksz/themes`
  * (`SiteThemeProvider`), which is client-only and doesn't block rendering.
- * `suppressHydrationWarning` is required on `<html>` because next-themes
+ * `suppressHydrationWarning` is required on `<html>` because @wrksz/themes
  * sets the `dark` class before React hydrates.
  *
  * Fonts: `--font-geist`/`--font-montserrat` come from the global

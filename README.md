@@ -76,8 +76,6 @@ src/
   features/
     auth/                 sign-in, sign-up, session
     settings/             account/security settings
-    projects/             reference feature — the ownership/repository
-                          pattern, see features/projects/README.md
   server/
     actions/client.ts     next-safe-action client hierarchy
     auth/                 better-auth instance, session helpers
@@ -116,10 +114,6 @@ see the comment in `action-error.ts` for why that distinction exists.
 
 ### Adding a new feature
 
-Use `src/features/projects/` as the template — it demonstrates the full
-pattern end-to-end (schema → repository → service → action → UI), including
-the ownership check that keeps one user from touching another's data.
-
 1. `src/features/<name>/server/db-schema.ts` — table, with an indexed FK
    back to `user` if it's user-owned.
 2. `src/features/<name>/server/repository.ts` — queries, each taking the
@@ -131,7 +125,7 @@ the ownership check that keeps one user from touching another's data.
 5. `src/features/<name>/actions/<name>-action.ts` — `next-safe-action`
    actions using `authenticatedAction` / `rateLimitedAuthenticatedAction`.
 6. Server Components read via the service directly; only mutations go
-   through actions (see `(dashboard)/dashboard/projects/page.tsx`).
+   through actions.
 
 ## Docker (Production)
 
