@@ -30,7 +30,9 @@ type Props = {
  */
 export const SiteThemeToggle = ({ variant, size }: Props) => {
   const { setTheme } = useTheme();
-  const { trigger } = useCircularTransition(setTheme);
+  const { trigger } = useCircularTransition(
+    (theme: "dark" | "light" | "system") => setTheme(theme)
+  );
 
   return (
     <DropdownMenu>
