@@ -1,0 +1,73 @@
+# Scripts
+
+Commands defined in `package.json`. Use `pnpm <script>`. The
+[Makefile](makefile.md) wraps these and adds workflows such as `make setup`.
+
+## Development
+
+| Script          | Command                | Description                                              |
+| --------------- | ---------------------- | -------------------------------------------------------- |
+| `dev`           | `next dev`             | Development server (Turbopack) on port 3000              |
+| `build`         | `next build`           | Production build with standalone output                  |
+| `start`         | `bash scripts/start-standalone.sh` | Serve the standalone build (see below)       |
+
+`next start` does not work with `output: "standalone"`. `scripts/start-standalone.sh`
+copies `public/` and `.next/static` next to `.next/standalone/server.js` (the
+same assembly the Dockerfile does), loads `.env` if present, and runs
+`node .next/standalone/server.js`. It is safe to run repeatedly. Run
+`pnpm build` first.
+
+## Quality
+
+| Script          | Command             | Description                                           |
+| --------------- | ------------------- | ----------------------------------------------------- |
+| `lint`          | `ultracite check`   | Biome lint and format check through Ultracite         |
+| `lint:fix`      | `ultracite fix`     | Apply fixes                                           |
+| `typecheck`     | `tsc --noEmit`      | TypeScript strict checking                            |
+| `test`          | `vitest run`        | Unit tests, single run                                |
+| `test:watch`    | `vitest`            | Unit tests in watch mode                              |
+| `test:coverage` | `vitest run --coverage` | Unit tests with v8 coverage                       |
+| `test:e2e`      | `playwright test`   | End-to-end tests. Needs a build, Postgres and Mailpit |
+
+## Database
+
+| Script        | Command                   | Description                                                   |
+| ------------- | ------------------------- | ------------------------------------------------------------- |
+| `db:generate` | `drizzle-kit generate`    | Write a SQL migration from schema changes                     |
+| `db:migrate`  | `drizzle-kit migrate`     | Apply pending migrations                                      |
+| `db:push`     | `drizzle-kit push`        | Push the schema without a migration. Throwaway databases only |
+| `db:studio`   | `drizzle-kit studio`      | Open Drizzle Studio                                           |
+| `db:seed`     | `tsx scripts/seed.ts`     | Create `admin@example.com` / `Admin123!` and demo notifications. Needs `pnpm dev` running |
+
+## Docker
+
+| Script         | Description                                                                          |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `docker:up`    | `docker compose up -d`: Postgres, Valkey, REST shim and Mailpit (no app)             |
+| `docker:down`  | `docker compose down`                                                                |
+| `docker:build` | Build the app image as `nextjs-boilerplate`, forwarding `NEXT_PUBLIC_APP_URL` (default `http://localhost:3000`) |
+| `docker:run`   | Run that image on port 3000 with `--env-file .env`                                   |
+
+To also run the migrator and the app in compose:
+`docker compose --profile app up -d --build`. See [Docker](../operations/docker.md).
+
+## Tooling
+
+| Script    | Command                          | Description                                          |
+| --------- | -------------------------------- | ---------------------------------------------------- |
+| `ui:add`  | `pnpm dlx shadcn@latest add`     | Add a shadcn/ui component, for example `pnpm ui:add dialog` |
+| `prepare` | `husky`                          | Installs Git hooks after `pnpm install`              |
+
+## Git hooks
+
+`.husky/pre-commit` validates the branch name, then runs `lint-staged`, which
+executes `ultracite fix` on staged `js`, `jsx`, `ts`, `tsx`, `json`, `jsonc`,
+`css`, `scss`, `md` and `mdx` files. See
+[Development workflow](../contributing/development-workflow.md).
+
+## Files in `scripts/`
+
+| File                   | Purpose                                                                    |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `seed.ts`              | Admin account and demo data. Refuses to run in production unless `SEED_ALLOW_PRODUCTION=true` |
+| `start-standalone.sh`  | Serves the standalone build locally and in CI                              |

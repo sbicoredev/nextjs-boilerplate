@@ -72,6 +72,9 @@ compose.yml
 docker-compose*.yaml
 docker-compose*.yml
 
+# Developer shortcuts
+Makefile
+
 # Documentation
 *.md
 docs/
