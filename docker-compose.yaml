@@ -127,7 +127,7 @@ services:
 
   mailpit:
     container_name: ${APP_PREFIX:-nextjs-boilerplate}-mail
-    image: axllent/mailpit:v1.30
+    image: axllent/mailpit:v1.34
     restart: unless-stopped
     ports:
       - ${MAIL_UI_PORT:-8025}:8025 # Web UI
