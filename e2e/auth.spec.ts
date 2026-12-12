@@ -2,8 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import { getLatestOtpFor } from "./helpers/mailpit";
 
-const baseUri = "http://localhost:3000";
-
 /**
  * The one end-to-end path the architecture review flagged as needing
  * coverage before anything else: the full auth flow, exercised as a real
@@ -11,8 +9,8 @@ const baseUri = "http://localhost:3000";
  * middleware, the sign-up/verify/sign-in pages, and the dashboard's
  * server-side session gate.
  *
- * Requires `pnpm dev` and `pnpm docker:up` (for Postgres + Mailpit)
- * running first — see playwright.config.ts and the root README.
+ * Needs Postgres + Mailpit (`pnpm docker:up`). playwright.config.ts starts
+ * the built app itself (or reuses a running `pnpm dev`) — see the README.
  */
 test("sign up, verify email, sign in, forgot password, reset password and sign out", async ({
   page,
@@ -21,7 +19,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
   const password = "E2ETestPassword123!";
 
   await test.step("sign up", async () => {
-    await page.goto(`${baseUri}/signup`);
+    await page.goto("/signup");
 
     const nameInput = page.locator('input[name="name"]');
     const emailInput = page.locator('input[name="email"]');
@@ -50,7 +48,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
       expect(submitButton).toBeDisabled(),
     ]);
 
-    await expect(page).toHaveURL(`${baseUri}/verify-email`);
+    await expect(page).toHaveURL("/verify-email");
   });
 
   await test.step("verify email via the OTP mailpit received", async () => {
@@ -62,10 +60,10 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await otpInput.fill(otp);
     await expect(otpInput).toHaveValue(otp);
 
-    await Promise.all([
-      submitButton.click(),
-      expect(submitButton).toBeDisabled(),
-    ]);
+    // No `toBeDisabled()` race here: this request is fast (database only,
+    // no mail), so the pending state can end before Playwright polls for it.
+    // The assertions after it wait for the real outcome instead.
+    await submitButton.click();
 
     // expect a success message and go to signin page button
     await expect(
@@ -74,7 +72,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await expect(page.locator('a[role="button"]')).toBeVisible();
 
     await page.locator('a[role="button"]').click();
-    await expect(page).toHaveURL(`${baseUri}/signin`);
+    await expect(page).toHaveURL("/signin");
   });
 
   await test.step("sign in", async () => {
@@ -90,17 +88,19 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await passInput.fill(password);
     await expect(passInput).toHaveValue(password);
 
-    await Promise.all([
-      submitButton.click(),
-      expect(submitButton).toBeDisabled(),
-    ]);
+    // No `toBeDisabled()` race here: this request is fast (database only,
+    // no mail), so the pending state can end before Playwright polls for it.
+    // The assertions after it wait for the real outcome instead.
+    await submitButton.click();
 
-    await expect(page).toHaveURL(`${baseUri}`);
+    await expect(page).toHaveURL("/");
   });
 
   await test.step("home page renders as the signed-in user", async () => {
+    // The home page has two links to the dashboard (the header's "Dashboard"
+    // and the hero's "Go To Dashboard"); `exact` pins the header one.
     await expect(
-      page.locator('a[role="button"]').getByText("Dashboard")
+      page.getByRole("button", { name: "Dashboard", exact: true })
     ).toBeVisible();
   });
 
@@ -118,7 +118,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
   });
 
   await test.step("forgot password", async () => {
-    await page.goto(`${baseUri}/forgot-password`);
+    await page.goto("/forgot-password");
     const emailInput = page.locator('input[name="email"]');
     const submitButton = page.locator('button[type="submit"]');
 
@@ -131,7 +131,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
       expect(submitButton).toBeDisabled(),
     ]);
 
-    await expect(page).toHaveURL(`${baseUri}/reset-password`);
+    await expect(page).toHaveURL("/reset-password");
   });
 
   await test.step("reset password", async () => {
@@ -154,12 +154,12 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await confirmPassInput.fill(`${password}-updated`);
     await expect(confirmPassInput).toHaveValue(`${password}-updated`);
 
-    await Promise.all([
-      submitButton.click(),
-      expect(submitButton).toBeDisabled(),
-    ]);
+    // No `toBeDisabled()` race here: this request is fast (database only,
+    // no mail), so the pending state can end before Playwright polls for it.
+    // The assertions after it wait for the real outcome instead.
+    await submitButton.click();
 
-    await expect(page).toHaveURL(`${baseUri}/signin`);
+    await expect(page).toHaveURL("/signin");
   });
 
   await test.step("sign in using updated password", async () => {
@@ -175,12 +175,12 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await passInput.fill(`${password}-updated`);
     await expect(passInput).toHaveValue(`${password}-updated`);
 
-    await Promise.all([
-      submitButton.click(),
-      expect(submitButton).toBeDisabled(),
-    ]);
+    // No `toBeDisabled()` race here: this request is fast (database only,
+    // no mail), so the pending state can end before Playwright polls for it.
+    // The assertions after it wait for the real outcome instead.
+    await submitButton.click();
 
-    await expect(page).toHaveURL(`${baseUri}`);
+    await expect(page).toHaveURL("/");
 
     await page
       .locator('header button[data-slot="dropdown-menu-trigger"]')
