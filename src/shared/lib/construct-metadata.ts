@@ -67,9 +67,11 @@ export function constructMetadata({
       card: "summary_large_image",
       images: [
         {
-          url: `${siteConfig.url}/twitter-image.png`,
+          // Same 1200x630 asset as Open Graph; there is no separate
+          // twitter-image file.
+          url: `${siteConfig.url}/opengraph-image.png`,
           width: 1200,
-          height: 675,
+          height: 630,
           alt: siteConfig.name,
         },
       ],

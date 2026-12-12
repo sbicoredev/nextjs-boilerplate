@@ -21,6 +21,8 @@ export type SidebarNav = {
         url: string;
         disabled?: boolean;
         external?: boolean;
+        /** Only shown to (and reachable by) users with the admin role. */
+        adminOnly?: boolean;
         description?: string;
       }
   >;
@@ -39,11 +41,13 @@ export const dashboardNav: SidebarNav[] = [
         title: "Users",
         icon: UsersIcon,
         url: "/dashboard/users",
+        adminOnly: true,
       },
       {
         title: "Permissions",
         icon: CheckCircleIcon,
         url: "/dashboard/permissions",
+        adminOnly: true,
       },
       {
         title: "Settings",

@@ -3,6 +3,8 @@
 import { AlertTriangleIcon, RefreshCcwIcon } from "lucide-react";
 import { useEffect } from "react";
 
+import { reportError } from "~/lib/error-reporter";
+
 interface DashboardErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -10,7 +12,7 @@ interface DashboardErrorProps {
 
 export default function DashboardError({ error, reset }: DashboardErrorProps) {
   useEffect(() => {
-    console.error("Dashboard error:", error);
+    reportError(error, { boundary: "dashboard", digest: error.digest });
   }, [error]);
 
   return (

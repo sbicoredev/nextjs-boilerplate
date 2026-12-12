@@ -28,7 +28,7 @@ type RatelimitResponse = {
  * brief 429/503 for legitimate users. If your project would rather fail
  * open, change `FAIL_MODE` here — it's the one place this decision lives.
  */
-const FAIL_MODE: "open" | "closed" = "closed";
+export const FAIL_MODE: "open" | "closed" = "closed";
 
 export type RateLimitOutcome =
   | { ok: true; result: RatelimitResponse }

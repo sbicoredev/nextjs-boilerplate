@@ -11,18 +11,19 @@ import { serverEnv } from "~/env/server";
 
 import { resolveIp } from "./server/get-ip";
 import { checkRateLimit } from "./server/rate-limit/check";
-import { generalRateLimit } from "./server/rate-limit/policies";
+import { getGeneralRateLimit } from "./server/rate-limit/policies";
 
 const authRoutes: string[] = Object.values(AUTH_ROUTES);
 const protectedUrl = ["/dashboard"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // @ts-expect-error - request.ip is available on Vercel/Node runtimes
-  const ip = resolveIp(request.headers, request.ip);
+  // Next.js 15+ has no `request.ip`; see server/resolve-client-ip.ts for how
+  // the client address is derived from headers without trusting spoofable ones.
+  const ip = resolveIp(request.headers);
 
   if (serverEnv.RATE_LIMIT_ENABLED) {
-    const outcome = await checkRateLimit(generalRateLimit, ip);
+    const outcome = await checkRateLimit(getGeneralRateLimit(), ip);
     if (!outcome.ok && outcome.reason === "rate_limited") {
       const { limit, remaining, reset } = outcome.result;
       return new NextResponse("Too Many Requests, Please try again later.", {
@@ -42,7 +43,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const headers = new Headers(request.headers);
   const sessionCookie = getSessionCookie(request);
 
   if (authRoutes.includes(pathname) || pathname.startsWith("/auth")) {
@@ -52,25 +52,28 @@ export async function proxy(request: NextRequest) {
         new URL(AUTH_REDIRECT_PATHS.afterSignIn, request.nextUrl)
       );
     }
-    return NextResponse.next({ headers });
+    return NextResponse.next();
   }
 
-  if (protectedUrl.includes(pathname) || pathname.startsWith("/dashboard")) {
-    let callbackUrl = pathname;
-    if (request.nextUrl.search) {
-      callbackUrl += request.nextUrl.search;
-    }
-    if (!sessionCookie) {
-      return NextResponse.redirect(
-        new URL(
-          `${AUTH_ROUTES.signIn}?${CALLBACK_QUERY_NAME}=${callbackUrl}`,
-          request.nextUrl
-        )
-      );
-    }
+  if (
+    (protectedUrl.includes(pathname) || pathname.startsWith("/dashboard")) &&
+    !sessionCookie
+  ) {
+    // Built with URLSearchParams so a "?a=1&b=2" in the original URL stays
+    // inside the callback value instead of leaking into this redirect's
+    // own query string.
+    const signInUrl = new URL(AUTH_ROUTES.signIn, request.nextUrl);
+    signInUrl.searchParams.set(
+      CALLBACK_QUERY_NAME,
+      `${pathname}${request.nextUrl.search}`
+    );
+    return NextResponse.redirect(signInUrl);
   }
 
-  return NextResponse.next({ headers });
+  // Note: do NOT pass `{ headers }` here. That option sets RESPONSE headers,
+  // and forwarding `request.headers` there echoed the client's own Cookie
+  // header back in every response.
+  return NextResponse.next();
 }
 
 /**

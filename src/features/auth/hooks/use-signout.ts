@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { authClient } from "~/server/auth/auth-client";
 
-export const useSignOut = (rediretTo = "/") => {
+export const useSignOut = (redirectTo = "/") => {
   const router = useRouter();
 
   return useMutation({
@@ -13,7 +13,7 @@ export const useSignOut = (rediretTo = "/") => {
       const { data, error } = await authClient.signOut({
         fetchOptions: {
           onSuccess: () => {
-            router.push(rediretTo);
+            router.push(redirectTo);
             router.refresh();
           },
         },

@@ -27,7 +27,10 @@ export const AccountSettings = () => (
     <Card>
       <CardHeader>
         <CardTitle>Email</CardTitle>
-        <CardDescription>Add or Update your email</CardDescription>
+        <CardDescription>
+          Change the address you sign in with. We verify both the old and the
+          new one.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <EmailSettingsForm />

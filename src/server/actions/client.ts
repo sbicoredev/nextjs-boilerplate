@@ -4,7 +4,7 @@ import { isAPIError } from "better-auth/api";
 import { createSafeActionClient } from "next-safe-action";
 import z from "zod";
 
-import { ErrorMessaage } from "~/constants/error-message";
+import { ErrorMessage } from "~/constants/error-message";
 import { serverEnv } from "~/env/server";
 import { reportError } from "~/lib/error-reporter";
 
@@ -31,7 +31,7 @@ export const publicAction = createSafeActionClient({
       return e.message;
     }
     reportError(e);
-    return ErrorMessaage.server.internal;
+    return ErrorMessage.server.internal;
   },
   defineMetadataSchema() {
     return z.object({
@@ -56,7 +56,7 @@ export const authRoutesActionClient = publicAction.use(
 export const authenticatedAction = publicAction.use(async ({ next }) => {
   const auth = await getCurrentSession();
   if (!auth?.user) {
-    throw new ActionError(ErrorMessaage.auth.unauthorized);
+    throw new ActionError(ErrorMessage.auth.unauthorized);
   }
   return next({ ctx: { user: auth.user } });
 });
@@ -70,18 +70,20 @@ export const rateLimitedAuthenticatedAction = authenticatedAction.use(
         metadata.actionName
       );
       if (!outcome.ok) {
-        throw new ActionError(ErrorMessaage.rateLimit.tooManyRequest);
+        throw new ActionError(ErrorMessage.rateLimit.tooManyRequest);
       }
     }
     return next();
   }
 );
 
-/** Admin client: requires admin role */
-export const adminAction = authenticatedAction.use(({ next, ctx }) => {
-  // ctx.user is available here (typed!) from the auth middleware
-  if (ctx.user.role !== "admin") {
-    throw new ActionError(ErrorMessaage.auth.forbidden);
+/** Admin client: requires admin role (and is rate limited per user) */
+export const adminAction = rateLimitedAuthenticatedAction.use(
+  ({ next, ctx }) => {
+    // ctx.user is available here (typed!) from the auth middleware
+    if (ctx.user.role !== "admin") {
+      throw new ActionError(ErrorMessage.auth.forbidden);
+    }
+    return next({ ctx: { isAdmin: true } });
   }
-  return next({ ctx: { isAdmin: true } });
-});
+);

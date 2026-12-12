@@ -18,7 +18,7 @@ import {
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { ErrorMessaage } from "~/constants/error-message";
+import { ErrorMessage } from "~/constants/error-message";
 import { cn } from "~/lib/utils";
 import { mapToFormError } from "~/utils/form";
 
@@ -39,7 +39,7 @@ export const ForgotPasswordForm = ({
       if (validationErrors) {
         formApi.setErrorMap({
           onSubmit: {
-            form: ErrorMessaage.validation.failed,
+            form: ErrorMessage.validation.failed,
             fields: mapToFormError(validationErrors.fieldErrors),
           },
         });

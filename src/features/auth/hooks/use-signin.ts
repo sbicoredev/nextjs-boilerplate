@@ -12,8 +12,8 @@ export const useSignIn = () => {
   const searchParams = useSearchParams();
   return useMutation({
     mutationFn: (input: SignInInput) => {
-      const rediretTo = searchParams.get(CALLBACK_QUERY_NAME) ?? undefined;
-      return signInWithPasswordAction.bind(null, rediretTo)(input);
+      const redirectTo = searchParams.get(CALLBACK_QUERY_NAME) ?? undefined;
+      return signInWithPasswordAction.bind(null, redirectTo)(input);
     },
   });
 };

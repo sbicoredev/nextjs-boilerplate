@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { AlertTriangleIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 
@@ -15,7 +15,7 @@ import {
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Skeleton } from "~/components/ui/skeleton";
-import { ErrorMessaage } from "~/constants/error-message";
+import { ErrorMessage } from "~/constants/error-message";
 import { useAuth } from "~/contexts/auth-context";
 import { mapToFormError } from "~/utils/form";
 
@@ -37,7 +37,7 @@ export const AccountDetailsForm = () => {
       if (validationErrors) {
         formApi.setErrorMap({
           onSubmit: {
-            form: ErrorMessaage.validation.failed,
+            form: ErrorMessage.validation.failed,
             fields: mapToFormError(validationErrors.fieldErrors),
           },
         });
@@ -47,7 +47,8 @@ export const AccountDetailsForm = () => {
     },
   });
 
-  const formAvatar = form.getFieldValue("image");
+  // Subscribed (unlike getFieldValue) so removing the picture re-renders.
+  const formAvatar = useStore(form.store, (state) => state.values.image);
 
   return (
     <form
@@ -67,13 +68,18 @@ export const AccountDetailsForm = () => {
                 alt="user avatar"
                 className="size-50 rounded-full border object-cover shadow-md"
                 height={150}
+                // Arbitrary remote URL (e.g. Google/GitHub avatar): skip the
+                // optimizer, which only serves hosts listed in next.config.
                 src={formAvatar}
+                unoptimized
                 width={150}
               />
               <Button
+                aria-label="Remove profile picture"
                 className="size-8"
-                // onClick={() => removeImage()}
+                onClick={() => form.setFieldValue("image", "")}
                 size={"icon"}
+                type="button"
                 variant={"destructive"}
               >
                 <XIcon />

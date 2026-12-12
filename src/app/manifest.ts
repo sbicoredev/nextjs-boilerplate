@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
+import { siteConfig } from "~/configs/site-config";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Next.js Boilerplate",
-    short_name: "Boilerplate",
-    description:
-      "Production-ready Next.js starter with auth, and type-safe tooling.",
+    name: siteConfig.name,
+    short_name: siteConfig.name,
+    description: siteConfig.description,
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

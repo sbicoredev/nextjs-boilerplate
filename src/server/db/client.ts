@@ -3,6 +3,7 @@ import { Pool } from "pg";
 
 import { serverEnv } from "~/env/server";
 
+// biome-ignore lint/performance/noNamespaceImport: drizzle() takes the whole schema module.
 import * as schema from "./schema";
 
 /**

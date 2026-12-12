@@ -15,6 +15,7 @@ import { UserAvatar } from "~/components/user-avatar";
 import { AUTH_ROUTES } from "~/constants/auth";
 import { AuthContext } from "~/contexts/auth-context";
 import { NotificationTrigger } from "~/features/notification";
+import { getNotificationSummary } from "~/features/notification/server/notification-service";
 import {
   CustomizerTrigger,
   getThemePreference,
@@ -31,7 +32,10 @@ export default async function DashboardLayout({ children }: Props) {
   if (!auth?.user) {
     return redirect(AUTH_ROUTES.signIn);
   }
-  const preference = await getThemePreference();
+  const [preference, notifications] = await Promise.all([
+    getThemePreference(),
+    getNotificationSummary(auth.user.id),
+  ]);
 
   return (
     <AuthContext value={{ user: auth.user, session: auth.session }}>
@@ -48,7 +52,11 @@ export default async function DashboardLayout({ children }: Props) {
               <Separator className="me-2" orientation="vertical" />
               <AppBreadcrumbs />
               <div className="ms-auto inline-flex items-center gap-2">
-                <NotificationTrigger size="icon-sm" variant="ghost" />
+                <NotificationTrigger
+                  initialData={notifications}
+                  size="icon-sm"
+                  variant="ghost"
+                />
                 <DashboardThemeToggle size="icon-sm" variant="ghost" />
                 <CustomizerTrigger size="icon-sm" variant="ghost" />
                 <Separator className="me-2" orientation="vertical" />

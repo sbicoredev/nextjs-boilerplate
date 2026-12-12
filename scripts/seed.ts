@@ -22,6 +22,20 @@ import { eq } from "drizzle-orm";
 
 config();
 
+// This script creates a well-known admin account (admin@example.com /
+// Admin123!). Running it against a production database would hand anyone who
+// has read this file full admin access, so it refuses unless explicitly told
+// otherwise.
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.SEED_ALLOW_PRODUCTION !== "true"
+) {
+  console.error(
+    "Refusing to seed a well-known admin account with NODE_ENV=production. Set SEED_ALLOW_PRODUCTION=true if you really mean it (and change the password immediately)."
+  );
+  process.exit(1);
+}
+
 const APP_URL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "Admin123!";
@@ -31,12 +45,18 @@ async function main() {
   // Imported after `config()` so these modules see the loaded env vars.
   const { db } = await import("../src/server/db/client");
   const { user } = await import("../src/features/auth/server/db-schema");
+  const { notification } = await import(
+    "../src/features/notification/server/db-schema"
+  );
 
   console.log(`Seeding admin account at ${APP_URL} ...`);
 
   const response = await fetch(`${APP_URL}/api/auth/sign-up/email`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Origin: APP_URL,
+    },
     body: JSON.stringify({
       email: ADMIN_EMAIL,
       password: ADMIN_PASSWORD,
@@ -68,6 +88,43 @@ async function main() {
     throw new Error(
       `Could not find ${ADMIN_EMAIL} after sign-up — check DB_URL points at the same database the dev server is using.`
     );
+  }
+
+  // The welcome notification is created by a better-auth hook on sign-up;
+  // add a couple of extra ones so the notification UI has content to show.
+  const existing = await db
+    .select({ id: notification.id })
+    .from(notification)
+    .where(eq(notification.userId, updated.id))
+    .limit(2);
+  if (existing.length < 2) {
+    await db.insert(notification).values([
+      {
+        userId: updated.id,
+        title: "Your seeded admin account",
+        body: "You can manage roles and bans from the Users page.",
+        actions: [
+          {
+            id: "users",
+            label: "Open users",
+            href: "/dashboard/users",
+            style: "primary",
+          },
+        ],
+      },
+      {
+        userId: updated.id,
+        title: "Notification preferences",
+        body: "Choose which emails you want to receive.",
+        actions: [
+          {
+            id: "prefs",
+            label: "Open settings",
+            href: "/dashboard/settings/notification",
+          },
+        ],
+      },
+    ]);
   }
 
   console.log("Done. You can sign in with:");

@@ -11,7 +11,7 @@ export default function NotificationsPage() {
   return (
     <Container>
       <div className="mb-4 space-y-1">
-        <h3>Notificaton</h3>
+        <h3 className="text-lg font-medium">Notifications</h3>
         <p className="text-muted-foreground">All Notifications</p>
       </div>
       <Notifications />

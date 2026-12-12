@@ -1,28 +1,16 @@
 "use client";
 
-import {
-  AlertCircleIcon,
-  CheckIcon,
-  ClockIcon,
-  ExternalLinkIcon,
-} from "lucide-react";
+import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { ButtonSpinner } from "~/components/button-spinner";
+import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
-import { useNotificationStore } from "~/stores/notification-store";
 
-export type NotificationStatus = "unread" | "read" | "archived";
-export type ActionType = "redirect" | "api_call" | "workflow" | "modal";
-export type ActionStyle = "primary" | "danger" | "default";
-
-export type NotificationAction = {
-  id: string;
-  label: string;
-  type: ActionType;
-  style?: ActionStyle;
-  executed?: boolean;
-};
+import {
+  useDeleteNotification,
+  useMarkNotificationRead,
+} from "../hooks/use-notifications";
+import type { NotificationAction, NotificationStatus } from "../types";
 
 type Props = {
   id: string;
@@ -31,16 +19,14 @@ type Props = {
   status: NotificationStatus;
   createdAt?: string | Date;
   actions?: NotificationAction[];
-  loadingActionId?: string;
   className?: string;
 };
 
-const actionRoutes: Record<string, string> = {
-  view: "/dashboard/overview",
-  billing: "/dashboard/overview",
-  open: "/dashboard/kanban",
-  "open-chat": "/dashboard/chat",
-};
+const ACTION_VARIANT = {
+  primary: "default",
+  danger: "destructive",
+  default: "outline",
+} as const;
 
 export const NotificationCard = ({
   id,
@@ -49,20 +35,21 @@ export const NotificationCard = ({
   status = "unread",
   createdAt,
   actions = [],
-  loadingActionId,
   className,
 }: Props) => {
   const router = useRouter();
-  const markAsRead = useNotificationStore((s) => s.markAsRead);
+  const { mutate: markAsRead } = useMarkNotificationRead();
+  const { mutate: remove, isPending: isRemoving } = useDeleteNotification();
   const isUnread = status === "unread";
 
-  const onAction = (notifId: string, actionId: string) => {
-    const route = actionRoutes[actionId];
-    if (route) {
-      markAsRead(notifId);
-      router.push(route);
+  const onAction = (action: NotificationAction) => {
+    if (isUnread) {
+      markAsRead(id);
     }
+    router.push(action.href);
   };
+  const handleMarkAsRead = () => markAsRead(id);
+  const handleRemove = () => remove(id);
 
   return (
     <div
@@ -91,60 +78,44 @@ export const NotificationCard = ({
             <p className="text-xs text-muted-foreground">{body}</p>
           </div>
 
-          {isUnread ? (
+          <div className="flex shrink-0 items-center">
+            {isUnread ? (
+              <button
+                aria-label="Mark as read"
+                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={handleMarkAsRead}
+                type="button"
+              >
+                <CheckIcon size={16} />
+              </button>
+            ) : null}
             <button
-              aria-label="Mark as read"
-              className={cn(
-                "rounded-lg p-1.5 transition-colors",
-                "text-muted-foreground hover:bg-accent hover:text-foreground"
-              )}
-              onClick={() => markAsRead(id)}
+              aria-label="Dismiss notification"
+              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+              disabled={isRemoving}
+              onClick={handleRemove}
               type="button"
             >
-              <CheckIcon size={16} />
+              <XIcon size={16} />
             </button>
-          ) : null}
+          </div>
         </div>
 
         <div className="mt-3 flex items-end justify-between">
           {actions.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              {actions.map((action) => {
-                const isLoading = loadingActionId === action.id;
-                const isExecuted = action.executed;
-                const showLoading = isLoading && action.type !== "modal";
-
-                return (
-                  <ButtonSpinner
-                    className={cn(
-                      showLoading && "opacity-50",
-                      isExecuted && "cursor-not-allowed opacity-60"
-                    )}
-                    disabled={isLoading || isExecuted}
-                    key={action.id}
-                    onClick={() => onAction(id, action.id)}
-                    size="xs"
-                    spin={showLoading}
-                    type="button"
-                    variant={
-                      action.style === "primary"
-                        ? "default"
-                        : action.style === "danger"
-                          ? "destructive"
-                          : action.style === "default"
-                            ? "outline"
-                            : "outline"
-                    }
-                  >
-                    <span>{action.label}</span>
-                    {isExecuted ? (
-                      <CheckIcon size={12} strokeWidth={2.5} />
-                    ) : (
-                      getActionIcon(action.type)
-                    )}
-                  </ButtonSpinner>
-                );
-              })}
+              {actions.map((action) => (
+                <Button
+                  key={action.id}
+                  onClick={() => onAction(action)}
+                  size="xs"
+                  type="button"
+                  variant={ACTION_VARIANT[action.style ?? "default"]}
+                >
+                  <span>{action.label}</span>
+                  <ExternalLinkIcon size={12} strokeWidth={2.5} />
+                </Button>
+              ))}
             </div>
           ) : null}
           {createdAt ? (
@@ -160,22 +131,6 @@ export const NotificationCard = ({
     </div>
   );
 };
-
-function getActionIcon(actionType: ActionType) {
-  const iconProps = { size: 12, strokeWidth: 2.5 };
-  switch (actionType) {
-    case "redirect":
-      return <ExternalLinkIcon {...iconProps} />;
-    case "api_call":
-      return <CheckIcon {...iconProps} />;
-    case "workflow":
-      return <ClockIcon {...iconProps} />;
-    case "modal":
-      return <AlertCircleIcon {...iconProps} />;
-    default:
-      return null;
-  }
-}
 
 function formatDate(date: string | Date): string {
   const d = new Date(date);

@@ -28,15 +28,24 @@ import {
   signUpWithPassword,
   verifyEmailOtp,
 } from "../server/auth-service";
+import { flowCookieOptions } from "../server/cookies";
 
 export const signInWithPasswordAction = authRoutesActionClient
   .metadata({ actionName: "signInWithPasswordAction" })
   .bindArgsSchemas([z.string().optional()])
   .inputSchema(signInSchema)
-  .action(async ({ parsedInput, bindArgsParsedInputs: [rediretTo] }) => {
+  .action(async ({ parsedInput, bindArgsParsedInputs: [redirectTo] }) => {
     const res = await signInWithPassword(parsedInput, await headers());
     if (res.user) {
-      redirect(getSafeRedirectPath(rediretTo, AUTH_REDIRECT_PATHS.afterSignIn));
+      // The sign-up flow is definitely over: drop its cookie. This happens
+      // here, not in verifyEmailOtpAction, because changing a cookie in a
+      // server action re-renders the current page, and /verify-email
+      // redirects to /signup when that cookie is missing, which would wipe
+      // the "verified" success state the moment it appears.
+      (await cookies()).delete(SIGNUP_EMAIL_COOKIE);
+      redirect(
+        getSafeRedirectPath(redirectTo, AUTH_REDIRECT_PATHS.afterSignIn)
+      );
     }
   });
 
@@ -48,12 +57,7 @@ export const signUpWithPasswordAction = authRoutesActionClient
     const res = await signUpWithPassword(parsedInput, await headers());
     if (res.user) {
       // after successfull signup request set a cookie for unverified email
-      cs.set({
-        name: SIGNUP_EMAIL_COOKIE,
-        value: parsedInput.email,
-        expires: Date.now() + 24 * 60 * 60 * 1000, // 1 day
-        path: "/",
-      });
+      cs.set(SIGNUP_EMAIL_COOKIE, parsedInput.email, flowCookieOptions);
 
       redirect(AUTH_REDIRECT_PATHS.afterSignUp);
     }
@@ -63,17 +67,8 @@ export const verifyEmailOtpAction = authRoutesActionClient
   .metadata({ actionName: "verifyEmailOtpAction" })
   .inputSchema(verifyEmailSchema)
   .action(async ({ parsedInput }) => {
-    const cs = await cookies();
-    const res = await verifyEmailOtp(parsedInput, await headers());
-    // delete the unverified email cookie after 5 seconds of email verification
-    if (res.user.emailVerified) {
-      cs.set({
-        name: SIGNUP_EMAIL_COOKIE,
-        value: parsedInput.email,
-        expires: Date.now() + 5 * 1000, // 5 seconds
-        path: "/",
-      });
-    }
+    // Do NOT delete SIGNUP_EMAIL_COOKIE here: see signInWithPasswordAction.
+    await verifyEmailOtp(parsedInput, await headers());
   });
 
 export const sendVerificationOtpAction = authRoutesActionClient
@@ -91,12 +86,7 @@ export const requestPasswordResetOtpAction = authRoutesActionClient
     const res = await requestPasswordResetOtp(parsedInput, await headers());
     if (res.success) {
       // after successfull forgot password request set a cookie for email
-      cs.set({
-        name: EMAIL_OTP_COOKIE,
-        value: parsedInput.email,
-        expires: Date.now() + 24 * 60 * 60 * 1000, // 1 day
-        path: "/",
-      });
+      cs.set(EMAIL_OTP_COOKIE, parsedInput.email, flowCookieOptions);
       redirect(AUTH_REDIRECT_PATHS.afterRequestResetPass);
     }
   });
@@ -107,6 +97,7 @@ export const resetPasswordAction = authRoutesActionClient
   .action(async ({ parsedInput }) => {
     const res = await resetPassword(parsedInput, await headers());
     if (res.success) {
+      (await cookies()).delete(EMAIL_OTP_COOKIE);
       redirect(AUTH_REDIRECT_PATHS.afterPassReset);
     }
   });

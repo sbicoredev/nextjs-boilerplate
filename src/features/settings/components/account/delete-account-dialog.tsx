@@ -24,33 +24,30 @@ import {
   FieldLabel,
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { ErrorMessaage } from "~/constants/error-message";
-import { useAuth } from "~/contexts/auth-context";
+import { AUTH_ROUTES } from "~/constants/auth";
+import { ErrorMessage } from "~/constants/error-message";
 import { mapToFormError } from "~/utils/form";
 
 import { useDeleteAccount } from "../../hooks/use-delete-account";
 import { deleteAccountSchema } from "../../schemas/profile-schema";
 
 export const DeleteAccountDialog = () => {
-  const { session } = useAuth();
   const { mutateAsync, isPending, isSuccess } = useDeleteAccount();
   const [open, setOpen] = useState(false);
+  const closeDialog = () => setOpen(false);
 
   const form = useForm({
-    defaultValues: { password: "" },
-    validators: { onSubmit: deleteAccountSchema.omit({ token: true }) },
+    defaultValues: {} as { password?: string },
+    validators: { onSubmit: deleteAccountSchema },
     onSubmit: async ({ value, formApi }) => {
-      if (!session.token) {
-        return;
-      }
       const { validationErrors, serverError } = await mutateAsync({
-        token: session.token,
-        password: value.password,
+        // Blank for accounts without a password (Google/GitHub sign-in).
+        password: value.password || undefined,
       });
       if (validationErrors) {
         formApi.setErrorMap({
           onSubmit: {
-            form: ErrorMessaage.validation.failed,
+            form: ErrorMessage.validation.failed,
             fields: mapToFormError(validationErrors.fieldErrors),
           },
         });
@@ -61,7 +58,7 @@ export const DeleteAccountDialog = () => {
   });
 
   return (
-    <Dialog onOpenChange={(v) => setOpen(v)} open={open}>
+    <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger
         render={
           <ButtonSpinner spin={isPending} variant={"destructive"}>
@@ -75,7 +72,8 @@ export const DeleteAccountDialog = () => {
         <DialogDescription className="text-justify">
           Once your account is deleted, all of its resources and data will also
           be permanently deleted. Please enter your password to confirm you
-          would like to permanently delete your account.
+          would like to permanently delete your account. If you signed up with
+          Google or GitHub and never set a password, leave it blank.
         </DialogDescription>
         <form
           onSubmit={(e) => {
@@ -108,7 +106,7 @@ export const DeleteAccountDialog = () => {
                       <Button
                         className="ms-auto h-4 p-0"
                         nativeButton={false}
-                        render={<Link href="/dashboard/settings/security" />}
+                        render={<Link href={AUTH_ROUTES.forgotPassword} />}
                         type="button"
                         variant="link"
                       >
@@ -121,9 +119,8 @@ export const DeleteAccountDialog = () => {
                       name={field.name}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
-                      required
                       type="password"
-                      value={field.state.value}
+                      value={field.state.value ?? ""}
                     />
                     <FieldError errors={field.state.meta.errors} />
                   </Field>
@@ -133,7 +130,7 @@ export const DeleteAccountDialog = () => {
           </FieldGroup>
           <DialogFooter className="mt-4 gap-2">
             <DialogClose
-              onClick={() => setOpen(false)}
+              onClick={closeDialog}
               render={<Button variant="secondary" />}
             >
               Cancel

@@ -1,4 +1,4 @@
-export const ErrorMessaage = {
+export const ErrorMessage = {
   server: {
     default: "Something went wrong. Please try again.",
     internal: "Internal server error.",
@@ -14,5 +14,4 @@ export const ErrorMessaage = {
     forbidden: "Forbidden!",
     couldNotStartOauth: "Could not start the OAuth flow.",
   },
-  profile: {},
 };

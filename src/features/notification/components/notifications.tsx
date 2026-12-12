@@ -2,12 +2,12 @@
 
 import { BellIcon } from "lucide-react";
 
-import { useNotificationStore } from "~/stores/notification-store";
-
+import { useNotifications } from "../hooks/use-notifications";
 import { NotificationCard } from "./notification-card";
 
 export const Notifications = () => {
-  const notifications = useNotificationStore((s) => s.notifications);
+  const { data } = useNotifications();
+  const notifications = data?.items ?? [];
 
   return (
     <>

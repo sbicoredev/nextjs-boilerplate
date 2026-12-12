@@ -11,18 +11,26 @@ import {
 } from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Separator } from "~/components/ui/separator";
-import { useNotificationStore } from "~/stores/notification-store";
 
+import {
+  useMarkAllNotificationsRead,
+  useNotifications,
+} from "../hooks/use-notifications";
+import type { NotificationSummary } from "../types";
 import { Notifications } from "./notifications";
 
 type Props = {
   variant?: "outline" | "ghost" | "secondary";
   size?: "sm" | "lg" | "icon" | "icon-sm";
+  /** Fetched on the server so the badge is correct on first paint. */
+  initialData?: NotificationSummary;
 };
 
-export const NotificationTrigger = ({ variant, size }: Props) => {
-  const { unreadCount, markAllAsRead } = useNotificationStore();
-  const count = unreadCount();
+export const NotificationTrigger = ({ variant, size, initialData }: Props) => {
+  const { data } = useNotifications(initialData);
+  const { mutate: markAllAsRead } = useMarkAllNotificationsRead();
+  const count = data?.unreadCount ?? 0;
+  const handleMarkAllAsRead = () => markAllAsRead();
 
   return (
     <Popover>
@@ -32,7 +40,7 @@ export const NotificationTrigger = ({ variant, size }: Props) => {
             <BellIcon />
             {count > 0 ? (
               <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-0 font-medium text-destructive-foreground">
-                {count > 9 ? "9+" : count}
+                {count > 9 ? "9+" : String(count)}
               </span>
             ) : null}
             <span className="sr-only">Notifications</span>
@@ -63,7 +71,7 @@ export const NotificationTrigger = ({ variant, size }: Props) => {
             {count > 0 && (
               <Button
                 className="h-5 cursor-pointer text-muted-foreground"
-                onClick={markAllAsRead}
+                onClick={handleMarkAllAsRead}
                 size="xs"
                 variant="ghost"
               >

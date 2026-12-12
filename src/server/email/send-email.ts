@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { JSX } from "react";
 import { render } from "react-email";
 
@@ -14,16 +16,23 @@ export async function sendEmail({
   subject: string;
   react: JSX.Element;
 }) {
-  const html = await render(react);
+  // Send both parts: the plain-text alternative improves deliverability and
+  // is what text-only clients (and the e2e Mailpit helper) read.
+  const [html, text] = await Promise.all([
+    render(react),
+    render(react, { plainText: true }),
+  ]);
 
   const info = await transporter.sendMail({
     from: serverEnv.EMAIL_FROM,
     to: sendTo,
     subject,
     html,
+    text,
   });
 
-  console.log("Message Sent", info.messageId);
-  console.log("Mail sent to", sendTo);
+  // Message id only: recipient addresses are personal data and don't belong
+  // in application logs.
+  console.info("Email sent", info.messageId);
   return info;
 }
