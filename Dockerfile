@@ -1,22 +1,36 @@
 # IMPORTANT: Node.js Version Maintenance
-# This Dockerfile uses Node.js 24.13.0-slim, which was the latest LTS version at the time of writing.
-# To ensure security and compatibility, regularly update the NODE_VERSION ARG to the latest LTS version.
-ARG NODE_VERSION=24.13.0-slim
+# Keep NODE_VERSION in sync with package.json "engines.node" and the
+# NODE_VERSION in .github/workflows/ci.yaml, and PNPM_VERSION (below) with
+# the PNPM_VERSION there. Update them regularly for security patches.
+# The `-trixie-slim` variant is Debian 13 without the build toolchain: a
+# smaller attack surface for the Trivy scan in CI than the full image.
+ARG NODE_VERSION=26.15.0-trixie-slim
 
 # ============================================
 # Base - Pinned to the Node major/minor in package.json's "engines" field.
 # ============================================
 FROM node:${NODE_VERSION} AS base
 
-RUN corepack enable
+# ============================================
+# pnpm. Node >= 25 no longer ships Corepack (so `corepack enable` fails with
+# "corepack: not found"), and package.json has no `packageManager` field for
+# it to read anyway. Install an exact pnpm from npm instead.
+# ============================================
+FROM base AS pnpm
+
+ARG PNPM_VERSION=12.29.0
+RUN npm install -g pnpm@${PNPM_VERSION}
 
 # ============================================
 # Dependencies Installation Stage. 
 # Isolated so `deps` is only re-run when lockfile/manifest actually change,
 # ============================================
-FROM base AS deps
+FROM pnpm AS deps
 
 WORKDIR /app
+
+# No git repo in the image: skip the husky `prepare` hook.
+ENV HUSKY=0
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
@@ -26,12 +40,20 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 # ============================================
 # Build Next.js application in standalone mode
 # ============================================
-FROM base AS builder
+FROM pnpm AS builder
 
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
+# NEXT_PUBLIC_* values are inlined into the client bundle at BUILD time, so
+# they are the one kind of setting that can't be changed at `docker run`.
+# Pass them with --build-arg (see docker-compose.yaml / `pnpm docker:build`).
+ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
+ARG NEXT_PUBLIC_APP_NAME=Acme
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME
 
 ENV NODE_ENV=production
 # Real env values are intentionally NOT required here: SKIP_ENV_VALIDATION
@@ -44,6 +66,23 @@ ENV SKIP_ENV_VALIDATION=1
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN pnpm build
+
+# ============================================
+# Migrator: applies Drizzle SQL migrations, then exits.
+# The standalone runtime image deliberately has no drizzle-kit, so run this
+# target as a one-off job before (or alongside) each deploy:
+#   docker build --target migrator -t nextjs-boilerplate-migrate .
+#   docker run --rm --env-file .env nextjs-boilerplate-migrate
+# ============================================
+FROM pnpm AS migrator
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json drizzle.config.ts ./
+COPY migrations ./migrations
+
+CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
 
 # ============================================
 # Runtime: Run Next.js app
@@ -60,8 +99,13 @@ ENV HOSTNAME="0.0.0.0"
 # Uncomment the following line in case you want to disable telemetry during the run time.
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Non-root user. The node base image only ships a `node` user, so the
+# `nodejs` user referenced by --chown/USER below has to be created here.
+RUN groupadd --system --gid 1001 nodejs \
+    && useradd --system --uid 1001 --gid nodejs --no-create-home nodejs
+
 # Set the correct permission for prerender cache
-RUN mkdir .next
+RUN mkdir .next && chown nodejs:nodejs .next
 
 COPY --from=builder --chown=nodejs:nodejs /app/public ./public
 # Automatically leverage output traces to reduce image size

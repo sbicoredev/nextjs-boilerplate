@@ -5,7 +5,6 @@
 
 .husky
 blob-report
-migrations/meta
 
 # Dependencies (installed inside Docker, never copied)
 node_modules/

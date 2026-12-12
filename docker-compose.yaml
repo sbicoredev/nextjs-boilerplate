@@ -1,25 +1,67 @@
 services:
+  # Applies Drizzle migrations against the compose postgres, then exits.
+  # `docker compose --profile app up` runs it before `app` starts.
+  migrate:
+    container_name: ${APP_PREFIX:-nextjs-boilerplate}-migrate
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    env_file:
+      - .env
+    environment:
+      # .env points at 127.0.0.1 for local `pnpm dev`; inside the compose
+      # network the database is reachable by its service name instead.
+      DB_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-postgres}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: "no"
+    profiles:
+      - app
+
   app:
     container_name: ${APP_PREFIX:-nextjs-boilerplate}-app
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # Inlined into the client bundle at build time (see Dockerfile).
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Acme}
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # Override the localhost values from .env: inside the container,
+      # 127.0.0.1 is the container itself, not the other compose services.
+      DB_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-postgres}
+      UPSTASH_REDIS_REST_URL: http://redis-http-proxy:80
+      UPSTASH_REDIS_REST_TOKEN: ${SRH_TOKEN:-local-dev-token-not-for-production}
+      SMTP_SERVER_HOST: mailpit
+      SMTP_SERVER_PORT: "1025"
+      SMTP_SERVER_TLS: none # Mailpit speaks plain SMTP
     ports:
       - 3000:3000
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       valkey:
         condition: service_healthy
+      redis-http-proxy:
+        condition: service_started
+      mailpit:
+        condition: service_started
     networks:
       - backend
     profiles:
-      - app # `docker compose up` (no profile) stays dev-infra-only, as before;
-      # run `docker compose --profile app up -d` to also build/run the app
-      # container itself.
+      - app # `docker compose up` (no profile) stays dev-infra-only;
+      # run `docker compose --profile app up -d --build` to also
+      # migrate, build and run the app container itself.
 
   postgres:
     container_name: ${APP_PREFIX:-nextjs-boilerplate}-db
@@ -64,8 +106,8 @@ services:
 
   # @upstash/ratelimit's client speaks Upstash's REST API over HTTPS,
   # not the raw Redis protocol — this shim puts a small REST server in
-  # front of the `redis` service above so the exact same
-  # core/rate-limit/upstash.ts code works unchanged against local Redis.
+  # front of the `valkey` service above so the exact same
+  # src/server/rate-limit code works unchanged against local Redis.
   # https://github.com/hiett/serverless-redis-http
   redis-http-proxy:
     container_name: ${APP_PREFIX:-nextjs-boilerplate}-redis-http-proxy
@@ -75,7 +117,7 @@ services:
         condition: service_healthy
     environment:
       SRH_MODE: env
-      SRH_TOKEN: local-dev-token-not-for-production
+      SRH_TOKEN: ${SRH_TOKEN:-local-dev-token-not-for-production}
       SRH_CONNECTION_STRING: redis://valkey:${REDIS_PORT:-6379}
     restart: unless-stopped
     ports:
