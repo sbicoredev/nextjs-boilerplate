@@ -8,13 +8,13 @@ such as `src/server/actions/client.ts` are relative to the repository root.
 
 ## Where to start
 
-| You are...                                   | Start here                                                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| New and want it running in five minutes      | [Installation](getting-started/installation.md)                                                                      |
-| Building a product on top of the template    | [Project structure](getting-started/project-structure.md), then [Adding a feature](guides/adding-a-feature.md)       |
-| Deploying it                                 | [Deployment](operations/deployment.md), [Docker](operations/docker.md) and the [production checklist](operations/security.md#production-checklist) |
-| Sending a pull request                       | [Development workflow](contributing/development-workflow.md)                                                         |
-| Looking up a variable, script or table       | [Reference](#reference)                                                                                              |
+| You are...                                | Start here                                                                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New and want it running in five minutes   | [Installation](getting-started/installation.md)                                                                                                    |
+| Building a product on top of the template | [Project structure](getting-started/project-structure.md), then [Adding a feature](guides/adding-a-feature.md)                                     |
+| Deploying it                              | [Deployment](operations/deployment.md), [Docker](operations/docker.md) and the [production checklist](operations/security.md#production-checklist) |
+| Sending a pull request                    | [Development workflow](contributing/development-workflow.md)                                                                                       |
+| Looking up a variable, script or table    | [Reference](#reference)                                                                                                                            |
 
 ## Getting started
 

@@ -25,14 +25,14 @@ Repository -> Drizzle -> PostgreSQL
 
 ## Layers and their responsibilities
 
-| Layer           | Location                          | Responsibility                                                        |
-| --------------- | --------------------------------- | --------------------------------------------------------------------- |
-| Proxy           | `src/proxy.ts`                    | Edge-style gate: general rate limit and a cookie-presence redirect. Never the real security check |
-| Route           | `src/app/**`                      | Routing, metadata, guards (`requireUser`, `requireAdmin`)             |
-| Action          | `features/*/actions`              | Public mutation API. Validates input, picks the right client         |
-| Service         | `features/*/server/*-service.ts`  | Business logic. Takes identity from the action context                |
-| Repository      | `features/*/server/repository.ts` | Queries only. Always scoped by owner id                               |
-| Infrastructure  | `src/server/**`                   | better-auth, database client, rate limiting, mailer                   |
+| Layer          | Location                          | Responsibility                                                                                    |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Proxy          | `src/proxy.ts`                    | Edge-style gate: general rate limit and a cookie-presence redirect. Never the real security check |
+| Route          | `src/app/**`                      | Routing, metadata, guards (`requireUser`, `requireAdmin`)                                         |
+| Action         | `features/*/actions`              | Public mutation API. Validates input, picks the right client                                      |
+| Service        | `features/*/server/*-service.ts`  | Business logic. Takes identity from the action context                                            |
+| Repository     | `features/*/server/repository.ts` | Queries only. Always scoped by owner id                                                           |
+| Infrastructure | `src/server/**`                   | better-auth, database client, rate limiting, mailer                                               |
 
 ## Request lifecycle
 
@@ -82,20 +82,20 @@ Repository -> Drizzle -> PostgreSQL
 
 ## Key technology choices
 
-| Concern        | Choice                       | Notes                                                              |
-| -------------- | ---------------------------- | ------------------------------------------------------------------ |
-| Auth           | better-auth                  | Email + password, email OTP, admin plugin, Google/GitHub OAuth     |
-| Database       | PostgreSQL, Drizzle ORM      | SQL migrations in `migrations/`                                    |
-| Mutations      | next-safe-action             | Middleware chain, Zod validation                                   |
-| Validation     | Zod 4                        | Shared by forms, actions and env parsing                           |
-| Server state   | TanStack Query               | Global error toast, optimistic updates                             |
-| UI state       | Zustand                      | Theme customizer, persisted in a cookie                            |
-| UI             | Tailwind CSS 4, shadcn/ui    | Components built on `@base-ui/react`                               |
-| Forms          | TanStack Form                |                                                                    |
-| Email          | Nodemailer, react-email      | Templates are React components                                     |
-| Rate limiting  | Upstash Ratelimit            | Local development uses Valkey behind a REST shim                   |
-| Config         | `@t3-oss/env-nextjs`         | Fails fast at boot                                                 |
-| Quality        | Biome via Ultracite, Vitest, Playwright | Husky and lint-staged on commit                         |
+| Concern       | Choice                                  | Notes                                                          |
+| ------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Auth          | better-auth                             | Email + password, email OTP, admin plugin, Google/GitHub OAuth |
+| Database      | PostgreSQL, Drizzle ORM                 | SQL migrations in `migrations/`                                |
+| Mutations     | next-safe-action                        | Middleware chain, Zod validation                               |
+| Validation    | Zod 4                                   | Shared by forms, actions and env parsing                       |
+| Server state  | TanStack Query                          | Global error toast, optimistic updates                         |
+| UI state      | Zustand                                 | Theme customizer, persisted in a cookie                        |
+| UI            | Tailwind CSS 4, shadcn/ui               | Components built on `@base-ui/react`                           |
+| Forms         | TanStack Form                           |                                                                |
+| Email         | Nodemailer, react-email                 | Templates are React components                                 |
+| Rate limiting | Upstash Ratelimit                       | Local development uses Valkey behind a REST shim               |
+| Config        | `@t3-oss/env-nextjs`                    | Fails fast at boot                                             |
+| Quality       | Biome via Ultracite, Vitest, Playwright | Husky and lint-staged on commit                                |
 
 ## Read next
 

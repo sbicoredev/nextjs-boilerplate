@@ -6,14 +6,14 @@ full-stack run of the app container.
 
 ## Compose services
 
-| Service            | Image                                | Profile | Purpose                                         |
-| ------------------ | ------------------------------------ | ------- | ----------------------------------------------- |
-| `postgres`         | `postgres:18.7-alpine`               | default | database, volume `postgres-data`, healthcheck   |
-| `valkey`           | `valkey/valkey:9.2.0-alpine`         | default | Redis-compatible store, healthcheck             |
-| `redis-http-proxy` | `hiett/serverless-redis-http:0.0.10` | default | REST API in front of Valkey for `@upstash/ratelimit` |
-| `mailpit`          | `axllent/mailpit:v1.30`              | default | SMTP catcher (1025) and web UI (8025)           |
-| `migrate`          | built from `Dockerfile`, target `migrator` | `app` | applies migrations, then exits            |
-| `app`              | built from `Dockerfile`, target `runner` | `app` | the application on port 3000                |
+| Service            | Image                                      | Profile | Purpose                                              |
+| ------------------ | ------------------------------------------ | ------- | ---------------------------------------------------- |
+| `postgres`         | `postgres:18.7-alpine`                     | default | database, volume `postgres-data`, healthcheck        |
+| `valkey`           | `valkey/valkey:9.2.0-alpine`               | default | Redis-compatible store, healthcheck                  |
+| `redis-http-proxy` | `hiett/serverless-redis-http:0.0.10`       | default | REST API in front of Valkey for `@upstash/ratelimit` |
+| `mailpit`          | `axllent/mailpit:v1.30`                    | default | SMTP catcher (1025) and web UI (8025)                |
+| `migrate`          | built from `Dockerfile`, target `migrator` | `app`   | applies migrations, then exits                       |
+| `app`              | built from `Dockerfile`, target `runner`   | `app`   | the application on port 3000                         |
 
 All services share the `backend` bridge network.
 
@@ -31,12 +31,12 @@ the infrastructure you need next to `pnpm dev`.
 Inside the compose network, `127.0.0.1` is the container itself, so the `app` and
 `migrate` services override values from your `.env`:
 
-| Variable                                        | Value inside compose                          |
-| ----------------------------------------------- | --------------------------------------------- |
-| `DB_URL`                                        | `postgresql://<user>:<password>@postgres:5432/<db>` |
-| `UPSTASH_REDIS_REST_URL`                        | `http://redis-http-proxy:80`                  |
-| `UPSTASH_REDIS_REST_TOKEN`                      | `SRH_TOKEN`                                   |
-| `SMTP_SERVER_HOST` / `_PORT` / `_TLS`           | `mailpit`, `1025`, `none`                     |
+| Variable                              | Value inside compose                                |
+| ------------------------------------- | --------------------------------------------------- |
+| `DB_URL`                              | `postgresql://<user>:<password>@postgres:5432/<db>` |
+| `UPSTASH_REDIS_REST_URL`              | `http://redis-http-proxy:80`                        |
+| `UPSTASH_REDIS_REST_TOKEN`            | `SRH_TOKEN`                                         |
+| `SMTP_SERVER_HOST` / `_PORT` / `_TLS` | `mailpit`, `1025`, `none`                           |
 
 A `.env` written for local `pnpm dev` therefore keeps working. `app` waits for
 `migrate` to complete successfully (`service_completed_successfully`) and for
@@ -46,14 +46,14 @@ Postgres, Valkey, the REST proxy and Mailpit.
 
 Stages:
 
-| Stage      | Based on  | What it does                                                       |
-| ---------- | --------- | ------------------------------------------------------------------ |
-| `base`     | `node:<NODE_VERSION>` | Debian 13 "trixie-slim" image without a build toolchain |
-| `pnpm`     | `base`    | Installs an exact pnpm from npm (`PNPM_VERSION`)                   |
-| `deps`     | `pnpm`    | `pnpm install --frozen-lockfile` with a cache mount; `HUSKY=0`     |
-| `builder`  | `pnpm`    | Copies the source and runs `pnpm build` in standalone mode         |
-| `migrator` | `pnpm`    | Runs `drizzle-kit migrate` against `DB_URL`, then exits            |
-| `runner`   | `base`    | Final image: standalone server, static assets, non-root user       |
+| Stage      | Based on              | What it does                                                   |
+| ---------- | --------------------- | -------------------------------------------------------------- |
+| `base`     | `node:<NODE_VERSION>` | Debian 13 "trixie-slim" image without a build toolchain        |
+| `pnpm`     | `base`                | Installs an exact pnpm from npm (`PNPM_VERSION`)               |
+| `deps`     | `pnpm`                | `pnpm install --frozen-lockfile` with a cache mount; `HUSKY=0` |
+| `builder`  | `pnpm`                | Copies the source and runs `pnpm build` in standalone mode     |
+| `migrator` | `pnpm`                | Runs `drizzle-kit migrate` against `DB_URL`, then exits        |
+| `runner`   | `base`                | Final image: standalone server, static assets, non-root user   |
 
 Runtime image details:
 
@@ -136,9 +136,9 @@ previous version can tolerate. See
 On pushes to `main` and version tags, CI publishes two images to GitHub Container
 Registry after the vulnerability scan passes:
 
-| Image                          | Contents      |
-| ------------------------------ | ------------- |
-| `ghcr.io/<owner>/<repo>`       | the app       |
+| Image                            | Contents     |
+| -------------------------------- | ------------ |
+| `ghcr.io/<owner>/<repo>`         | the app      |
 | `ghcr.io/<owner>/<repo>-migrate` | the migrator |
 
 ```bash
@@ -153,12 +153,12 @@ published image, because they are baked in at build time. See
 
 ## Troubleshooting
 
-| Symptom                                           | Likely cause and fix                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| App container cannot reach the database           | `DB_URL` still points at `127.0.0.1` (only compose overrides it)                      |
-| Links and emails show `localhost:3000`            | Image was built without the `NEXT_PUBLIC_*` build args                                |
-| `corepack: not found` in a custom Dockerfile      | Node 25+ has no Corepack; install pnpm with `npm install -g`                          |
-| Container marked unhealthy                        | `/api/health` returns 503: the database is unreachable or `DB_URL` is wrong           |
-| Everyone gets 429 behind a proxy                  | Client IP header misconfigured. See [Deployment](deployment.md#running-behind-a-reverse-proxy) |
-| Boot error about Upstash variables                | Rate limiting is on by default in production; supply Upstash credentials or disable it |
-| Port already in use                               | Change `DB_PORT`, `REDIS_PORT`, `REDIS_PROXY_PORT` or `MAIL_UI_PORT`                  |
+| Symptom                                      | Likely cause and fix                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| App container cannot reach the database      | `DB_URL` still points at `127.0.0.1` (only compose overrides it)                               |
+| Links and emails show `localhost:3000`       | Image was built without the `NEXT_PUBLIC_*` build args                                         |
+| `corepack: not found` in a custom Dockerfile | Node 25+ has no Corepack; install pnpm with `npm install -g`                                   |
+| Container marked unhealthy                   | `/api/health` returns 503: the database is unreachable or `DB_URL` is wrong                    |
+| Everyone gets 429 behind a proxy             | Client IP header misconfigured. See [Deployment](deployment.md#running-behind-a-reverse-proxy) |
+| Boot error about Upstash variables           | Rate limiting is on by default in production; supply Upstash credentials or disable it         |
+| Port already in use                          | Change `DB_PORT`, `REDIS_PORT`, `REDIS_PROXY_PORT` or `MAIL_UI_PORT`                           |

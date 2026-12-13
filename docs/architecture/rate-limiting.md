@@ -6,11 +6,11 @@ sliding window, backed by Redis so limits hold across instances.
 
 ## Three layers
 
-| Layer                  | Covers                                  | Key                          | Limit                               | Code                                          |
-| ---------------------- | --------------------------------------- | ---------------------------- | ----------------------------------- | --------------------------------------------- |
-| Proxy                  | page requests (not `/api`, assets, prefetch, server actions) | client IP | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s | `src/proxy.ts`                                |
-| Server actions         | every action, by client                 | IP, or user id + action name | general, auth, or per-user          | `src/server/actions/middleware/rate-limit.ts`, `client.ts` |
-| better-auth endpoints  | `/api/auth/*`                           | better-auth's key (IP and path) | `AUTH_RATE_LIMIT_MAX` per `AUTH_RATE_LIMIT_TTL` s | `rateLimit` in `src/server/auth/better-auth.ts` |
+| Layer                 | Covers                                                       | Key                             | Limit                                             | Code                                                       |
+| --------------------- | ------------------------------------------------------------ | ------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| Proxy                 | page requests (not `/api`, assets, prefetch, server actions) | client IP                       | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s           | `src/proxy.ts`                                             |
+| Server actions        | every action, by client                                      | IP, or user id + action name    | general, auth, or per-user                        | `src/server/actions/middleware/rate-limit.ts`, `client.ts` |
+| better-auth endpoints | `/api/auth/*`                                                | better-auth's key (IP and path) | `AUTH_RATE_LIMIT_MAX` per `AUTH_RATE_LIMIT_TTL` s | `rateLimit` in `src/server/auth/better-auth.ts`            |
 
 The proxy matcher excludes `/api`, so the third layer is what protects the
 better-auth HTTP endpoints. better-auth's own limiter defaults to in-process
@@ -25,11 +25,11 @@ is true (it is production-only by default).
 
 ## Limits
 
-| Policy        | Used by                                          | Variables                                  | Schema default      |
-| ------------- | ------------------------------------------------ | ------------------------------------------ | ------------------- |
-| General       | proxy, `rateLimitedPublicAction`                 | `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`         | 5 requests / 60 s   |
-| Auth routes   | `authRoutesActionClient`, better-auth endpoints  | `AUTH_RATE_LIMIT_TTL`, `AUTH_RATE_LIMIT_MAX` | 5 requests / 60 s |
-| Per user      | `rateLimitedAuthenticatedAction`                 | reuses `RATE_LIMIT_TTL` and `RATE_LIMIT_MAX` | 5 requests / 60 s |
+| Policy      | Used by                                         | Variables                                    | Schema default    |
+| ----------- | ----------------------------------------------- | -------------------------------------------- | ----------------- |
+| General     | proxy, `rateLimitedPublicAction`                | `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`           | 5 requests / 60 s |
+| Auth routes | `authRoutesActionClient`, better-auth endpoints | `AUTH_RATE_LIMIT_TTL`, `AUTH_RATE_LIMIT_MAX` | 5 requests / 60 s |
+| Per user    | `rateLimitedAuthenticatedAction`                | reuses `RATE_LIMIT_TTL` and `RATE_LIMIT_MAX` | 5 requests / 60 s |
 
 `.env.example` relaxes these to 30 requests per 10 s for development. The schema
 defaults are strict; tune them for real traffic. The proxy runs on every page
@@ -47,11 +47,11 @@ and false elsewhere**, so a forgotten variable cannot silently disable limiting
 in a real deployment. When it is on, `UPSTASH_REDIS_REST_URL` and
 `UPSTASH_REDIS_REST_TOKEN` are required; the app refuses to boot without them.
 
-| Environment      | Backend                                                                        |
-| ---------------- | ------------------------------------------------------------------------------ |
-| Local            | Valkey container behind `redis-http-proxy` (`http://localhost:8079`)           |
-| Production       | Upstash Redis REST URL and token                                               |
-| CI end-to-end    | disabled (`RATE_LIMIT_ENABLED=false`)                                          |
+| Environment   | Backend                                                              |
+| ------------- | -------------------------------------------------------------------- |
+| Local         | Valkey container behind `redis-http-proxy` (`http://localhost:8079`) |
+| Production    | Upstash Redis REST URL and token                                     |
+| CI end-to-end | disabled (`RATE_LIMIT_ENABLED=false`)                                |
 
 `@upstash/ratelimit` speaks Upstash's REST API, not the Redis protocol, which is
 why the compose file includes the REST shim.
@@ -61,11 +61,11 @@ why the compose file includes the REST shim.
 One constant decides what happens when Redis is unreachable:
 `FAIL_MODE` in `src/server/rate-limit/check.ts`, currently `"closed"`.
 
-| Surface           | Fail closed (default)             | Fail open                  |
-| ----------------- | --------------------------------- | -------------------------- |
-| Proxy             | HTTP 503 `Service Unavailable`    | request continues          |
-| Server actions    | "Too many requests" error         | action continues           |
-| better-auth       | request rejected                  | request allowed            |
+| Surface        | Fail closed (default)          | Fail open         |
+| -------------- | ------------------------------ | ----------------- |
+| Proxy          | HTTP 503 `Service Unavailable` | request continues |
+| Server actions | "Too many requests" error      | action continues  |
+| better-auth    | request rejected               | request allowed   |
 
 Every failure is reported through `reportError` with scope `rate-limit`.
 Closed is the safer default because the risk of unmetered abuse during an outage
@@ -89,11 +89,11 @@ Next.js 15 and later have no `request.ip`; the app reads a header.
 - `src/server/get-ip.ts` wraps it with the environment configuration
   (`resolveIp(headers)` and `getIP()` for server actions).
 
-| Your setup                                      | Configure                                                             |
-| ----------------------------------------------- | --------------------------------------------------------------------- |
-| Proxy sets a single-value header (Cloudflare `cf-connecting-ip`, nginx `X-Real-IP`) | `CLIENT_IP_HEADER=<that header>`. The last value is used |
-| Only `x-forwarded-for` (default)                | `TRUSTED_PROXY_HOPS=<number of proxies you run>` (default 1)          |
-| Relying on `x-forwarded-for` and better-auth    | also set `TRUSTED_PROXIES=<comma separated IPs/CIDRs>`                |
+| Your setup                                                                          | Configure                                                    |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Proxy sets a single-value header (Cloudflare `cf-connecting-ip`, nginx `X-Real-IP`) | `CLIENT_IP_HEADER=<that header>`. The last value is used     |
+| Only `x-forwarded-for` (default)                                                    | `TRUSTED_PROXY_HOPS=<number of proxies you run>` (default 1) |
+| Relying on `x-forwarded-for` and better-auth                                        | also set `TRUSTED_PROXIES=<comma separated IPs/CIDRs>`       |
 
 With `x-forwarded-for`, each trusted proxy appends the address it saw on the
 right. The client is therefore the entry `TRUSTED_PROXY_HOPS` places from the

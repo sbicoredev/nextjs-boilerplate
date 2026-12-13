@@ -6,28 +6,28 @@ theme customizer in the dashboard.
 
 ## How it is wired
 
-| Area                  | Mechanism                                                                    |
-| --------------------- | ---------------------------------------------------------------------------- |
-| Tokens                | CSS custom properties in `src/styles/globals.css` (`:root` and `.dark`)      |
-| Presets               | `src/styles/presets/theme-*.css`, selected with `data-theme-preset` on `<html>` |
+| Area                  | Mechanism                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Tokens                | CSS custom properties in `src/styles/globals.css` (`:root` and `.dark`)                                   |
+| Presets               | `src/styles/presets/theme-*.css`, selected with `data-theme-preset` on `<html>`                           |
 | Fonts                 | self-hosted through Fontsource, registered in `src/styles/fonts.css`, listed in `src/shared/lib/fonts.ts` |
-| Dashboard preferences | Zustand store persisted in the `dashboard-theme` cookie                      |
-| Server-side render    | `getThemePreference()` reads the cookie so the first paint is correct        |
-| Public pages          | `@wrksz/themes` `ThemeProvider` (class `dark` on `<html>`, system aware)     |
+| Dashboard preferences | Zustand store persisted in the `dashboard-theme` cookie                                                   |
+| Server-side render    | `getThemePreference()` reads the cookie so the first paint is correct                                     |
+| Public pages          | `@wrksz/themes` `ThemeProvider` (class `dark` on `<html>`, system aware)                                  |
 
 Defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`):
 
-| Preference           | Default       | Options                                                              |
-| -------------------- | ------------- | -------------------------------------------------------------------- |
-| `themeMode`          | `system`      | `system`, `dark`, `light`                                            |
-| `themePreset`        | `default`     | `default`, `caffeine`, `catppuccin`, `elegant-luxury`, `modern-minimal`, `ocean-breeze`, `solar-dusk` |
-| `fontPrimary`        | `geist`       | any key of `fontRegistry`                                            |
-| `fontHeading`        | `montserrat`  | any key of `fontRegistry`                                            |
-| `pageDirection`      | `ltr`         | `ltr`, `rtl`                                                         |
-| `pageLayout`         | `full-width`  | `full-width`, `centered`                                             |
-| `sidebarSide`        | `left`        | `left`, `right`                                                      |
-| `sidebarVariant`     | `sidebar`     | `sidebar`, `floating`, `inset`                                       |
-| `sidebarCollapsible` | `icon`        | `offcanvas`, `icon`, `none`                                          |
+| Preference           | Default      | Options                                                                                               |
+| -------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `themeMode`          | `system`     | `system`, `dark`, `light`                                                                             |
+| `themePreset`        | `default`    | `default`, `caffeine`, `catppuccin`, `elegant-luxury`, `modern-minimal`, `ocean-breeze`, `solar-dusk` |
+| `fontPrimary`        | `geist`      | any key of `fontRegistry`                                                                             |
+| `fontHeading`        | `montserrat` | any key of `fontRegistry`                                                                             |
+| `pageDirection`      | `ltr`        | `ltr`, `rtl`                                                                                          |
+| `pageLayout`         | `full-width` | `full-width`, `centered`                                                                              |
+| `sidebarSide`        | `left`       | `left`, `right`                                                                                       |
+| `sidebarVariant`     | `sidebar`    | `sidebar`, `floating`, `inset`                                                                        |
+| `sidebarCollapsible` | `icon`       | `offcanvas`, `icon`, `none`                                                                           |
 
 The cookie lasts 24 hours, `SameSite=Strict`. The customizer panel opens from the
 dashboard header.

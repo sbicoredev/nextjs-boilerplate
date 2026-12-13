@@ -72,16 +72,16 @@ changes.
 
 ## Naming
 
-| Thing                 | Convention                                          |
-| --------------------- | --------------------------------------------------- |
-| Files                 | kebab-case: `notification-service.ts`, `user-menu.tsx` |
-| React components      | PascalCase                                          |
-| Hooks                 | `use-xyz.ts` exporting `useXyz`                     |
-| Server actions        | `xyzAction`, in `actions/<feature>-action.ts`       |
-| Zod schemas           | `xyzSchema`, with `type XyzInput = z.infer<...>`    |
-| Constants             | `UPPER_SNAKE_CASE` for sets of values (`ROLES`)     |
-| Database              | snake_case columns, singular table names            |
-| Branches              | `<type>/<description>`, see [workflow](development-workflow.md#branch-names) |
+| Thing            | Convention                                                                   |
+| ---------------- | ---------------------------------------------------------------------------- |
+| Files            | kebab-case: `notification-service.ts`, `user-menu.tsx`                       |
+| React components | PascalCase                                                                   |
+| Hooks            | `use-xyz.ts` exporting `useXyz`                                              |
+| Server actions   | `xyzAction`, in `actions/<feature>-action.ts`                                |
+| Zod schemas      | `xyzSchema`, with `type XyzInput = z.infer<...>`                             |
+| Constants        | `UPPER_SNAKE_CASE` for sets of values (`ROLES`)                              |
+| Database         | snake_case columns, singular table names                                     |
+| Branches         | `<type>/<description>`, see [workflow](development-workflow.md#branch-names) |
 
 ## Biome suppressions
 

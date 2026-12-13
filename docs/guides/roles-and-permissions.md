@@ -7,14 +7,14 @@ For how checks are layered, read [Authorization](../architecture/authorization.m
 
 ## Using the existing roles
 
-| Need                                   | Do this                                                         |
-| -------------------------------------- | --------------------------------------------------------------- |
-| Page for signed-in users               | `const user = await requireUser();`                             |
-| Page for admins only                   | `const admin = await requireAdmin();` (404 for everyone else)   |
-| Action for signed-in users             | `rateLimitedAuthenticatedAction`                                |
-| Action for admins                      | `adminAction`                                                   |
-| Hide a sidebar link from non-admins    | `adminOnly: true` in `src/configs/dashboard-config.ts`          |
-| Branch in a client component           | `const { user } = useAuth();` then `user.role` (dashboard only) |
+| Need                                | Do this                                                         |
+| ----------------------------------- | --------------------------------------------------------------- |
+| Page for signed-in users            | `const user = await requireUser();`                             |
+| Page for admins only                | `const admin = await requireAdmin();` (404 for everyone else)   |
+| Action for signed-in users          | `rateLimitedAuthenticatedAction`                                |
+| Action for admins                   | `adminAction`                                                   |
+| Hide a sidebar link from non-admins | `adminOnly: true` in `src/configs/dashboard-config.ts`          |
+| Branch in a client component        | `const { user } = useAuth();` then `user.role` (dashboard only) |
 
 The sidebar flag is cosmetic. Always enforce on the server as well.
 

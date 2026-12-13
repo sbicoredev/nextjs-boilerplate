@@ -15,14 +15,14 @@ publicAction                       logging + error handling (base)
       adminAction                  + requires role === "admin"
 ```
 
-| Client                           | Use for                                                        | Context added |
-| -------------------------------- | -------------------------------------------------------------- | ------------- |
-| `publicAction`                   | rare public actions that need no limit                         | none          |
-| `rateLimitedPublicAction`        | public actions (contact form, newsletter)                      | none          |
-| `authRoutesActionClient`         | sign-in, sign-up, OTP, password reset                          | none          |
-| `authenticatedAction`            | signed-in actions that need no limit                           | `ctx.user`    |
-| `rateLimitedAuthenticatedAction` | the default for signed-in actions                              | `ctx.user`    |
-| `adminAction`                    | admin-only actions                                             | `ctx.user`, `ctx.isAdmin` |
+| Client                           | Use for                                   | Context added             |
+| -------------------------------- | ----------------------------------------- | ------------------------- |
+| `publicAction`                   | rare public actions that need no limit    | none                      |
+| `rateLimitedPublicAction`        | public actions (contact form, newsletter) | none                      |
+| `authRoutesActionClient`         | sign-in, sign-up, OTP, password reset     | none                      |
+| `authenticatedAction`            | signed-in actions that need no limit      | `ctx.user`                |
+| `rateLimitedAuthenticatedAction` | the default for signed-in actions         | `ctx.user`                |
+| `adminAction`                    | admin-only actions                        | `ctx.user`, `ctx.isAdmin` |
 
 `ctx.user` is an `AuthUser` (`id`, `name`, `email`, `image`, `role`, `banned`).
 
@@ -57,11 +57,11 @@ Rules:
 
 `handleServerError` in `client.ts` decides what the user sees:
 
-| Thrown error                     | User sees                             | Reported? |
-| -------------------------------- | ------------------------------------- | --------- |
-| better-auth `APIError`           | its message                           | no        |
-| `ActionError`                    | its message                           | no        |
-| anything else                    | `Internal server error.`              | yes, via `reportError` |
+| Thrown error           | User sees                | Reported?              |
+| ---------------------- | ------------------------ | ---------------------- |
+| better-auth `APIError` | its message              | no                     |
+| `ActionError`          | its message              | no                     |
+| anything else          | `Internal server error.` | yes, via `reportError` |
 
 Use `ActionError` (`src/server/actions/action-error.ts`) for expected,
 user-safe failures: not found, forbidden, rate limited, unauthorized. Without it
@@ -89,7 +89,13 @@ See [Rate limiting](rate-limiting.md).
 `loggerMiddleware` runs on every action and writes one JSON line:
 
 ```json
-{"level":"info","scope":"action","action":"deleteNotificationAction","durationMs":12,"ok":true}
+{
+  "level": "info",
+  "scope": "action",
+  "action": "deleteNotificationAction",
+  "durationMs": 12,
+  "ok": true
+}
 ```
 
 Inputs and results are deliberately not logged: they contain passwords, OTP codes

@@ -60,12 +60,12 @@ usual.
 
 ## Applying migrations in other environments
 
-| Where                | How                                                                  |
-| -------------------- | -------------------------------------------------------------------- |
-| Local                | `pnpm db:migrate`                                                    |
-| Docker compose       | the `migrate` service runs first and must exit successfully          |
-| CI end-to-end        | `pnpm db:migrate` against the Postgres service container             |
-| Production           | run the `migrator` image as a one-off job before each deploy         |
+| Where          | How                                                          |
+| -------------- | ------------------------------------------------------------ |
+| Local          | `pnpm db:migrate`                                            |
+| Docker compose | the `migrate` service runs first and must exit successfully  |
+| CI end-to-end  | `pnpm db:migrate` against the Postgres service container     |
+| Production     | run the `migrator` image as a one-off job before each deploy |
 
 The runtime image does not contain `drizzle-kit`. Build and run the migrator:
 

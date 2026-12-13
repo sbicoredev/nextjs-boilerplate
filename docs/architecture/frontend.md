@@ -7,11 +7,11 @@ React 19 with the Next.js App Router, Tailwind CSS 4 and shadcn/ui components.
 The root layout renders only `<Providers>` (TanStack Query client, tooltip
 provider, toaster). It has no `<html>`; each route group supplies its own.
 
-| Group         | `<html>` set up by                                 | Theme source                                    | Rendering                         |
-| ------------- | -------------------------------------------------- | ----------------------------------------------- | --------------------------------- |
-| `(site)`      | `(site)/layout.tsx`                                | `@wrksz/themes` `ThemeProvider` (class on `<html>`) | eligible for static rendering |
-| `(auth)`      | `(auth)/layout.tsx`                                | same                                            | eligible for static rendering     |
-| `(dashboard)` | `(dashboard)/layout.tsx`                           | `dashboard-theme` cookie read on the server     | dynamic                           |
+| Group         | `<html>` set up by       | Theme source                                        | Rendering                     |
+| ------------- | ------------------------ | --------------------------------------------------- | ----------------------------- |
+| `(site)`      | `(site)/layout.tsx`      | `@wrksz/themes` `ThemeProvider` (class on `<html>`) | eligible for static rendering |
+| `(auth)`      | `(auth)/layout.tsx`      | same                                                | eligible for static rendering |
+| `(dashboard)` | `(dashboard)/layout.tsx` | `dashboard-theme` cookie read on the server         | dynamic                       |
 
 Why the root layout stays free of `cookies()` and `headers()`: Next.js decides
 whether a route is static from its whole layout tree. A single cookie read in the
@@ -54,12 +54,12 @@ TanStack Query configuration (`src/shared/lib/query-client.ts`):
 
 ## State
 
-| Kind              | Tool                    | Example                                                  |
-| ----------------- | ----------------------- | -------------------------------------------------------- |
-| Server state      | TanStack Query          | notifications, sessions list                             |
-| UI preferences    | Zustand with cookie persistence | theme customizer (`src/shared/contexts/theme-context.tsx`) |
-| Forms             | TanStack Form + Zod     | sign-in, sign-up, settings forms                         |
-| Session in dashboard | React context        | `useAuth()`                                              |
+| Kind                 | Tool                            | Example                                                    |
+| -------------------- | ------------------------------- | ---------------------------------------------------------- |
+| Server state         | TanStack Query                  | notifications, sessions list                               |
+| UI preferences       | Zustand with cookie persistence | theme customizer (`src/shared/contexts/theme-context.tsx`) |
+| Forms                | TanStack Form + Zod             | sign-in, sign-up, settings forms                           |
+| Session in dashboard | React context                   | `useAuth()`                                                |
 
 The theme store persists to a cookie (`dashboard-theme`, `SameSite=Strict`,
 24 hours) through `createCookieStorage` (`src/shared/lib/zustand-cookie-storage.ts`,

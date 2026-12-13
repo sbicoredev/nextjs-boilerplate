@@ -5,12 +5,12 @@ Templates are React components rendered by [react-email](https://react.email).
 
 ## Files
 
-| File                                           | Role                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| `src/server/email/mailer.ts`                   | Nodemailer transport, TLS mode, startup verification          |
-| `src/server/email/send-email.ts`               | `sendEmail({ sendTo, subject, react })`                       |
-| `src/server/email/templates/verify-otp-email.tsx` | The one-time-code email                                    |
-| `src/instrumentation.ts`                       | Calls `verifyMailer()` once at boot (Node runtime)            |
+| File                                              | Role                                                 |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| `src/server/email/mailer.ts`                      | Nodemailer transport, TLS mode, startup verification |
+| `src/server/email/send-email.ts`                  | `sendEmail({ sendTo, subject, react })`              |
+| `src/server/email/templates/verify-otp-email.tsx` | The one-time-code email                              |
+| `src/instrumentation.ts`                          | Calls `verifyMailer()` once at boot (Node runtime)   |
 
 `sendEmail` renders both an HTML body and a plain-text alternative, which
 improves deliverability and is what text-only clients and the e2e helper read.
@@ -29,11 +29,11 @@ EMAIL_FROM="Acme <no-reply@acme.com>"
 
 ### TLS modes
 
-| `SMTP_SERVER_TLS` | Behaviour                                                         | Typical port |
-| ----------------- | ----------------------------------------------------------------- | ------------ |
-| `implicit`        | TLS from the first byte (SMTPS)                                   | 465          |
-| `starttls`        | plain connect, then a **required** upgrade; a downgrade fails     | 587          |
-| `none`            | no TLS. Local catchers such as Mailpit only                       | 1025         |
+| `SMTP_SERVER_TLS` | Behaviour                                                          | Typical port |
+| ----------------- | ------------------------------------------------------------------ | ------------ |
+| `implicit`        | TLS from the first byte (SMTPS)                                    | 465          |
+| `starttls`        | plain connect, then a **required** upgrade; a downgrade fails      | 587          |
+| `none`            | no TLS. Local catchers such as Mailpit only                        | 1025         |
 | `auto` (default)  | `implicit` on port 465, `starttls` in production, `none` otherwise | any          |
 
 `starttls` sets Nodemailer's `requireTLS`, so a server that does not offer the

@@ -7,16 +7,16 @@ OAuth, and database-backed sessions.
 
 ## Building blocks
 
-| Piece                | File                                              | Role                                                       |
-| -------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
-| Server instance      | `src/server/auth/better-auth.ts`                  | The `auth` object: plugins, session policy, rate limit, hooks |
-| Browser client       | `src/server/auth/auth-client.ts`                  | `authClient` with the `emailOTP` and `admin` client plugins |
-| Session helper       | `src/server/auth/get-current-session.ts`          | `getCurrentSession()`, cached per request with React `cache` |
-| Guards               | `src/server/auth/guards.ts`                       | `requireUser()`, `requireAdmin()` for pages                |
-| Auth service         | `src/features/auth/server/auth-service.ts`        | Thin wrappers over `auth.api.*` used by actions            |
-| Auth actions         | `src/features/auth/actions/auth-action.ts`        | Server actions behind the auth forms                       |
-| Configuration        | `src/configs/auth-config.ts`                      | Which sign-in methods and OAuth providers are enabled      |
-| Route handler        | `src/app/api/auth/[...all]/route.ts`              | Exposes better-auth's HTTP API under `/api/auth/*`         |
+| Piece           | File                                       | Role                                                          |
+| --------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| Server instance | `src/server/auth/better-auth.ts`           | The `auth` object: plugins, session policy, rate limit, hooks |
+| Browser client  | `src/server/auth/auth-client.ts`           | `authClient` with the `emailOTP` and `admin` client plugins   |
+| Session helper  | `src/server/auth/get-current-session.ts`   | `getCurrentSession()`, cached per request with React `cache`  |
+| Guards          | `src/server/auth/guards.ts`                | `requireUser()`, `requireAdmin()` for pages                   |
+| Auth service    | `src/features/auth/server/auth-service.ts` | Thin wrappers over `auth.api.*` used by actions               |
+| Auth actions    | `src/features/auth/actions/auth-action.ts` | Server actions behind the auth forms                          |
+| Configuration   | `src/configs/auth-config.ts`               | Which sign-in methods and OAuth providers are enabled         |
+| Route handler   | `src/app/api/auth/[...all]/route.ts`       | Exposes better-auth's HTTP API under `/api/auth/*`            |
 
 The database adapter is Drizzle (`provider: "pg"`, singular table names). The
 auth tables live in `src/features/auth/server/db-schema.ts`; see
@@ -24,19 +24,19 @@ auth tables live in `src/features/auth/server/db-schema.ts`; see
 
 ## Configuration summary
 
-| Setting                          | Value                                                              |
-| -------------------------------- | ------------------------------------------------------------------ |
-| Email and password               | enabled (`authConfig.email.enabled`)                               |
-| Sign-up                          | open (`authConfig.enableSignUp = true`)                            |
-| Email verification               | required before sign-in                                            |
-| Session lifetime                 | 7 days, refreshed at most once a day                               |
-| Fresh session window             | better-auth default: 1 day                                         |
-| Secure cookies                   | on when `NODE_ENV=production`                                      |
-| OTP storage                      | encrypted                                                          |
-| OTP lifetime / attempts          | `AUTH_OTP_EXPIRES` (300 s) / `AUTH_OTP_ALLOWED_ATTEMPT` (3)        |
-| Revoke sessions on password reset| yes                                                                |
-| Account deletion                 | enabled                                                            |
-| Trusted origins                  | `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL`                        |
+| Setting                           | Value                                                       |
+| --------------------------------- | ----------------------------------------------------------- |
+| Email and password                | enabled (`authConfig.email.enabled`)                        |
+| Sign-up                           | open (`authConfig.enableSignUp = true`)                     |
+| Email verification                | required before sign-in                                     |
+| Session lifetime                  | 7 days, refreshed at most once a day                        |
+| Fresh session window              | better-auth default: 1 day                                  |
+| Secure cookies                    | on when `NODE_ENV=production`                               |
+| OTP storage                       | encrypted                                                   |
+| OTP lifetime / attempts           | `AUTH_OTP_EXPIRES` (300 s) / `AUTH_OTP_ALLOWED_ATTEMPT` (3) |
+| Revoke sessions on password reset | yes                                                         |
+| Account deletion                  | enabled                                                     |
+| Trusted origins                   | `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL`                 |
 
 To close sign-up, set `enableSignUp` to `false` in `src/configs/auth-config.ts`.
 It is wired to better-auth's `disableSignUp`.
@@ -118,12 +118,12 @@ the server and render one button each. Clicking calls
 
 `sendVerificationOTP` in `better-auth.ts` maps the OTP type to the email copy:
 
-| Type                 | Used for                                  | Subject                              |
-| -------------------- | ----------------------------------------- | ------------------------------------ |
-| `email-verification` | sign-up verification, step 1 of email change | Verify your email                 |
-| `forget-password`    | password reset                            | Reset your password                  |
-| `sign-in`            | OTP sign-in (supported by the plugin)     | Your sign-in code                    |
-| `change-email`       | confirming the new address                | Confirm your new email address       |
+| Type                 | Used for                                     | Subject                        |
+| -------------------- | -------------------------------------------- | ------------------------------ |
+| `email-verification` | sign-up verification, step 1 of email change | Verify your email              |
+| `forget-password`    | password reset                               | Reset your password            |
+| `sign-in`            | OTP sign-in (supported by the plugin)        | Your sign-in code              |
+| `change-email`       | confirming the new address                   | Confirm your new email address |
 
 The subject is suffixed with the app name. Emails render the
 `verify-otp-email` template; see [Email](../guides/email.md). OTP sign-up

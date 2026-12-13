@@ -83,13 +83,13 @@ delegates most logic to better-auth). The
 
 ## Where does new code go?
 
-| You are adding...                          | Put it in                                                      |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| A user-facing capability with data and UI  | a new folder in `src/features/`                                |
-| A page                                     | `src/app/...`, calling into the feature                        |
-| A sidebar entry                            | `src/configs/dashboard-config.ts`                              |
-| A UI primitive                             | `pnpm ui:add <name>` (lands in `src/shared/components/ui/`)    |
-| A helper used by several features          | `src/shared/utils/` or `src/shared/lib/`                       |
-| An environment variable                    | `src/shared/env/server.ts` or `client.ts`, plus `.env.example` and [the reference](../reference/environment-variables.md) |
-| An email                                   | `src/server/email/templates/`                                  |
-| A cross-cutting server concern             | `src/server/`                                                  |
+| You are adding...                         | Put it in                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A user-facing capability with data and UI | a new folder in `src/features/`                                                                                           |
+| A page                                    | `src/app/...`, calling into the feature                                                                                   |
+| A sidebar entry                           | `src/configs/dashboard-config.ts`                                                                                         |
+| A UI primitive                            | `pnpm ui:add <name>` (lands in `src/shared/components/ui/`)                                                               |
+| A helper used by several features         | `src/shared/utils/` or `src/shared/lib/`                                                                                  |
+| An environment variable                   | `src/shared/env/server.ts` or `client.ts`, plus `.env.example` and [the reference](../reference/environment-variables.md) |
+| An email                                  | `src/server/email/templates/`                                                                                             |
+| A cross-cutting server concern            | `src/server/`                                                                                                             |

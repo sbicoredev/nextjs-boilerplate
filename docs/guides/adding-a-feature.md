@@ -28,7 +28,9 @@ export const bookmark = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("bookmark_user_id_created_at_idx").on(table.userId, table.createdAt)]
+  (table) => [
+    index("bookmark_user_id_created_at_idx").on(table.userId, table.createdAt),
+  ]
 );
 ```
 
@@ -104,7 +106,9 @@ session.
 import { z } from "zod";
 
 export const bookmarkIdSchema = z.object({ id: z.string().min(1) });
-export const createBookmarkSchema = z.object({ url: z.url({ protocol: /^https?$/u }) });
+export const createBookmarkSchema = z.object({
+  url: z.url({ protocol: /^https?$/u }),
+});
 ```
 
 ## 5. Write the actions

@@ -8,14 +8,14 @@ so you can add one in minutes.
 `reportError(error, context?)` in `src/shared/lib/error-reporter.ts` is the one
 entry point for errors. It is called by:
 
-| Caller                                  | Context added                                    |
-| --------------------------------------- | ------------------------------------------------ |
-| Server actions (`handleServerError`)    | none; only for unexpected errors                 |
-| `onRequestError` in `instrumentation.ts`| `scope: "request"`, `path`, `method`, `routePath`, `routeType` |
-| Rate limiting (`check.ts`, `better-auth-storage.ts`) | `scope: "rate-limit"`, identifier or store |
-| Mailer startup check                    | `scope: "mailer"`, host, port, user (never the password) |
-| Welcome-notification hook               | `scope: "welcome-notification"`                  |
-| Error boundaries (`global-error.tsx`, dashboard `error.tsx`) | `boundary` and Next.js `digest` |
+| Caller                                                       | Context added                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| Server actions (`handleServerError`)                         | none; only for unexpected errors                               |
+| `onRequestError` in `instrumentation.ts`                     | `scope: "request"`, `path`, `method`, `routePath`, `routeType` |
+| Rate limiting (`check.ts`, `better-auth-storage.ts`)         | `scope: "rate-limit"`, identifier or store                     |
+| Mailer startup check                                         | `scope: "mailer"`, host, port, user (never the password)       |
+| Welcome-notification hook                                    | `scope: "welcome-notification"`                                |
+| Error boundaries (`global-error.tsx`, dashboard `error.tsx`) | `boundary` and Next.js `digest`                                |
 
 Error boundaries are Client Components, so for them `reportError` runs **in the
 user's browser** and writes to the browser console, not to your server logs. The
@@ -49,11 +49,11 @@ schema and docs.
 
 ## Logs
 
-| Source        | Format                                                                 | Example fields                            |
-| ------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
-| Server action | JSON on stdout, one line per call                                       | `level`, `scope: "action"`, `action`, `durationMs`, `ok` |
-| Error         | JSON on stderr (production)                                             | see above                                 |
-| Email         | `Email sent <message id>`                                               | no addresses or bodies                    |
+| Source        | Format                            | Example fields                                           |
+| ------------- | --------------------------------- | -------------------------------------------------------- |
+| Server action | JSON on stdout, one line per call | `level`, `scope: "action"`, `action`, `durationMs`, `ok` |
+| Error         | JSON on stderr (production)       | see above                                                |
+| Email         | `Email sent <message id>`         | no addresses or bodies                                   |
 
 Rules that keep logs safe:
 

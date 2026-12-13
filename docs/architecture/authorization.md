@@ -15,15 +15,15 @@ promote a user in the database or with another admin through
 
 ## Where checks happen
 
-| Layer              | Mechanism                                  | What it does                                                  |
-| ------------------ | ------------------------------------------ | ------------------------------------------------------------- |
-| Proxy              | cookie presence for `/dashboard/**`        | Redirects anonymous visitors to sign-in. **Optimistic only**  |
-| Dashboard layout   | `getCurrentSession()`                      | Validates the session against the database; redirects to sign-in |
-| Page               | `requireUser()` / `requireAdmin()`         | Redirects anonymous users; returns **404** to non-admins      |
-| Navigation         | `adminOnly: true` in `dashboard-config.ts` | Hides admin links from non-admins (cosmetic)                  |
-| Server action      | `authenticatedAction` / `adminAction`      | Rejects with "Unauthorized!" / "Forbidden!"                   |
-| better-auth API    | admin plugin                               | Re-checks the caller's role from the session headers          |
-| Repository         | owner id in every `WHERE`                  | Prevents reading or changing another user's rows              |
+| Layer            | Mechanism                                  | What it does                                                     |
+| ---------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| Proxy            | cookie presence for `/dashboard/**`        | Redirects anonymous visitors to sign-in. **Optimistic only**     |
+| Dashboard layout | `getCurrentSession()`                      | Validates the session against the database; redirects to sign-in |
+| Page             | `requireUser()` / `requireAdmin()`         | Redirects anonymous users; returns **404** to non-admins         |
+| Navigation       | `adminOnly: true` in `dashboard-config.ts` | Hides admin links from non-admins (cosmetic)                     |
+| Server action    | `authenticatedAction` / `adminAction`      | Rejects with "Unauthorized!" / "Forbidden!"                      |
+| better-auth API  | admin plugin                               | Re-checks the caller's role from the session headers             |
+| Repository       | owner id in every `WHERE`                  | Prevents reading or changing another user's rows                 |
 
 Treat the proxy and the sidebar as usability features. The action client,
 guards and repository scoping are the security boundary.
@@ -39,13 +39,13 @@ users.
 `adminAction` extends `rateLimitedAuthenticatedAction` and rejects anyone whose
 `role` is not `admin`. The admin feature (`src/features/admin`) offers:
 
-| Action                      | Effect                                           | Self-target blocked |
-| --------------------------- | ------------------------------------------------ | ------------------- |
-| `setUserRoleAction`         | change a user's role                             | yes                 |
-| `banUserAction`             | ban with optional reason (max 200 chars) and duration (1 to 365 days, omit for permanent) | yes |
-| `unbanUserAction`           | lift a ban                                       | no                  |
-| `removeUserAction`          | delete a user                                    | yes                 |
-| `revokeUserSessionsAction`  | sign a user out everywhere                       | no                  |
+| Action                     | Effect                                                                                    | Self-target blocked |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------- |
+| `setUserRoleAction`        | change a user's role                                                                      | yes                 |
+| `banUserAction`            | ban with optional reason (max 200 chars) and duration (1 to 365 days, omit for permanent) | yes                 |
+| `unbanUserAction`          | lift a ban                                                                                | no                  |
+| `removeUserAction`         | delete a user                                                                             | yes                 |
+| `revokeUserSessionsAction` | sign a user out everywhere                                                                | no                  |
 
 `assertNotSelf` stops an admin from demoting, banning or deleting their own
 account by accident. The service layer calls better-auth's admin API, which

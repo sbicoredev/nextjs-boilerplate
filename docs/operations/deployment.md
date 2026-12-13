@@ -6,14 +6,14 @@ where it runs (a VM, Kubernetes, ECS, Fly, Render and so on).
 
 ## What you need
 
-| Component        | Requirement                                                                |
-| ---------------- | -------------------------------------------------------------------------- |
-| App runtime      | The `runner` image, or Node >= 26.15 running the standalone build          |
-| PostgreSQL       | Reachable through `DB_URL`; managed Postgres is fine                       |
-| Redis (Upstash)  | An Upstash Redis REST URL and token, because rate limiting is on by default in production |
-| SMTP             | A transactional email provider                                             |
-| HTTPS            | Terminated by your proxy or platform. HSTS and secure cookies assume it    |
-| Migration job    | The `migrator` image, run before each deploy                               |
+| Component       | Requirement                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| App runtime     | The `runner` image, or Node >= 26.15 running the standalone build                         |
+| PostgreSQL      | Reachable through `DB_URL`; managed Postgres is fine                                      |
+| Redis (Upstash) | An Upstash Redis REST URL and token, because rate limiting is on by default in production |
+| SMTP            | A transactional email provider                                                            |
+| HTTPS           | Terminated by your proxy or platform. HSTS and secure cookies assume it                   |
+| Migration job   | The `migrator` image, run before each deploy                                              |
 
 ## Deploy steps
 
@@ -38,17 +38,17 @@ where it runs (a VM, Kubernetes, ECS, Fly, Render and so on).
 
 Set these in your platform's secret store, never in the image:
 
-| Variable                                   | Value                                                          |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `NODE_ENV`                                 | `production` (set by the image)                                |
-| `DB_URL`                                   | production connection string, with SSL if your provider needs it |
-| `BETTER_AUTH_URL`                          | the public base URL, `https://...`                             |
-| `BETTER_AUTH_SECRET`                       | a unique random value: `openssl rand -base64 32`               |
-| `SMTP_SERVER_*`, `EMAIL_FROM`              | your provider. Use port 587 (`starttls`) or 465 (`implicit`)   |
-| `UPSTASH_REDIS_REST_URL`, `_TOKEN`         | from the Upstash console                                       |
-| `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_*` | tuned for real traffic (schema defaults are 5 per 60 s) |
-| `CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS` / `TRUSTED_PROXIES` | see below                                |
-| `GOOGLE_*`, `GITHUB_*`                     | optional OAuth credentials                                     |
+| Variable                                                      | Value                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `NODE_ENV`                                                    | `production` (set by the image)                                  |
+| `DB_URL`                                                      | production connection string, with SSL if your provider needs it |
+| `BETTER_AUTH_URL`                                             | the public base URL, `https://...`                               |
+| `BETTER_AUTH_SECRET`                                          | a unique random value: `openssl rand -base64 32`                 |
+| `SMTP_SERVER_*`, `EMAIL_FROM`                                 | your provider. Use port 587 (`starttls`) or 465 (`implicit`)     |
+| `UPSTASH_REDIS_REST_URL`, `_TOKEN`                            | from the Upstash console                                         |
+| `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_*`       | tuned for real traffic (schema defaults are 5 per 60 s)          |
+| `CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS` / `TRUSTED_PROXIES` | see below                                                        |
+| `GOOGLE_*`, `GITHUB_*`                                        | optional OAuth credentials                                       |
 
 `BETTER_AUTH_SECRET` signs sessions and encrypts stored OTPs. Rotating it signs
 every user out. Use a different value per environment.
@@ -62,11 +62,11 @@ and later cannot read it from the socket, so the app reads a header, and that
 header must be one **only your proxy can set**. A header a client can send freely
 lets it pick its own rate-limit bucket.
 
-| Your proxy                                         | Configure                                                       |
-| -------------------------------------------------- | --------------------------------------------------------------- |
-| Sets a single-value header (Cloudflare `cf-connecting-ip`; nginx `proxy_set_header X-Real-IP $remote_addr;`) | `CLIENT_IP_HEADER` to that header. The last value is used |
-| Only appends to `x-forwarded-for`                  | `TRUSTED_PROXY_HOPS` = number of proxies and load balancers you run in front of the app |
-| Chain with `x-forwarded-for` and you use better-auth's limiter | also `TRUSTED_PROXIES` with the proxies' IPs or CIDRs |
+| Your proxy                                                                                                   | Configure                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Sets a single-value header (Cloudflare `cf-connecting-ip`; nginx `proxy_set_header X-Real-IP $remote_addr;`) | `CLIENT_IP_HEADER` to that header. The last value is used                               |
+| Only appends to `x-forwarded-for`                                                                            | `TRUSTED_PROXY_HOPS` = number of proxies and load balancers you run in front of the app |
+| Chain with `x-forwarded-for` and you use better-auth's limiter                                               | also `TRUSTED_PROXIES` with the proxies' IPs or CIDRs                                   |
 
 For `x-forwarded-for` the client is the entry `TRUSTED_PROXY_HOPS` places from
 the **right**: each proxy appends what it saw, and everything to its left may have

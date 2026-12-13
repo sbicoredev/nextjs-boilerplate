@@ -17,14 +17,14 @@ How to keep `docs/` useful and accurate.
 
 ## Where things go
 
-| Folder            | Purpose                                                                  | Voice                    |
-| ----------------- | ------------------------------------------------------------------------ | ------------------------ |
-| `getting-started/`| Orientation and first run                                                | tutorial                 |
-| `architecture/`   | How and why the system works                                             | explanation              |
-| `guides/`         | Step-by-step tasks ("add a feature", "add a provider")                    | how-to                   |
-| `reference/`      | Lookup tables: variables, scripts, routes, schema                         | dry, complete, scannable |
-| `operations/`     | Running it: deploy, Docker, CI, security, monitoring                      | runbook                  |
-| `contributing/`   | Working on the repository itself                                          | process                  |
+| Folder             | Purpose                                                | Voice                    |
+| ------------------ | ------------------------------------------------------ | ------------------------ |
+| `getting-started/` | Orientation and first run                              | tutorial                 |
+| `architecture/`    | How and why the system works                           | explanation              |
+| `guides/`          | Step-by-step tasks ("add a feature", "add a provider") | how-to                   |
+| `reference/`       | Lookup tables: variables, scripts, routes, schema      | dry, complete, scannable |
+| `operations/`      | Running it: deploy, Docker, CI, security, monitoring   | runbook                  |
+| `contributing/`    | Working on the repository itself                       | process                  |
 
 Keep each page to one purpose. If a guide turns into explanation, move the
 explanation to `architecture/` and link.
@@ -86,19 +86,19 @@ process.exit(bad ? 1 : 0);
 
 When you change one of these, update the matching page:
 
-| You changed                                  | Update                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| `src/shared/env/*` or `.env.example`         | [Environment variables](../reference/environment-variables.md)      |
-| `package.json` scripts                       | [Scripts](../reference/scripts.md), [Makefile](../reference/makefile.md) |
-| `Makefile` targets                           | [Makefile](../reference/makefile.md)                                |
-| Routes, redirects or the proxy               | [Routes](../reference/routes.md)                                    |
-| A server action or schema                    | [Server actions catalogue](../reference/server-actions.md)          |
-| Tables or migrations                         | [Database schema](../reference/database-schema.md)                  |
-| Rate limits, fail mode, IP handling          | [Rate limiting](../architecture/rate-limiting.md), [Deployment](../operations/deployment.md) |
-| Auth flows or session policy                 | [Authentication](../architecture/authentication.md)                 |
-| Dockerfile or compose                        | [Docker](../operations/docker.md)                                   |
-| `.github/workflows/ci.yaml`                  | [CI/CD](../operations/ci-cd.md)                                     |
-| Headers or the CSP                           | [Security](../operations/security.md)                               |
+| You changed                          | Update                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `src/shared/env/*` or `.env.example` | [Environment variables](../reference/environment-variables.md)                               |
+| `package.json` scripts               | [Scripts](../reference/scripts.md), [Makefile](../reference/makefile.md)                     |
+| `Makefile` targets                   | [Makefile](../reference/makefile.md)                                                         |
+| Routes, redirects or the proxy       | [Routes](../reference/routes.md)                                                             |
+| A server action or schema            | [Server actions catalogue](../reference/server-actions.md)                                   |
+| Tables or migrations                 | [Database schema](../reference/database-schema.md)                                           |
+| Rate limits, fail mode, IP handling  | [Rate limiting](../architecture/rate-limiting.md), [Deployment](../operations/deployment.md) |
+| Auth flows or session policy         | [Authentication](../architecture/authentication.md)                                          |
+| Dockerfile or compose                | [Docker](../operations/docker.md)                                                            |
+| `.github/workflows/ci.yaml`          | [CI/CD](../operations/ci-cd.md)                                                              |
+| Headers or the CSP                   | [Security](../operations/security.md)                                                        |
 
 ## Docs and the Docker build
 

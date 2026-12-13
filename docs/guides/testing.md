@@ -33,14 +33,14 @@ Configuration: `vitest.config.mts`.
 
 ### What is tested today
 
-| Area                    | Files                                                                  |
-| ----------------------- | ---------------------------------------------------------------------- |
-| Validation schemas      | `src/features/auth/schemas.test.ts`, `src/features/notification/schemas.test.ts`, `src/features/settings/schemas/profile-schema.test.ts`, `src/shared/lib/validators/common.test.ts` |
-| Rate limiting           | `src/server/rate-limit/check.test.ts`, `better-auth-storage.test.ts`   |
-| Client IP resolution    | `src/server/resolve-client-ip.test.ts`                                 |
-| Open-redirect defence   | `src/shared/utils/safe-redirect.test.ts`                               |
-| Utilities               | `debounce`, `throttle`, `string` tests                                 |
-| Metadata routes         | `src/app/metadata-routes.test.ts` (sitemap, robots, manifest)          |
+| Area                  | Files                                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Validation schemas    | `src/features/auth/schemas.test.ts`, `src/features/notification/schemas.test.ts`, `src/features/settings/schemas/profile-schema.test.ts`, `src/shared/lib/validators/common.test.ts` |
+| Rate limiting         | `src/server/rate-limit/check.test.ts`, `better-auth-storage.test.ts`                                                                                                                 |
+| Client IP resolution  | `src/server/resolve-client-ip.test.ts`                                                                                                                                               |
+| Open-redirect defence | `src/shared/utils/safe-redirect.test.ts`                                                                                                                                             |
+| Utilities             | `debounce`, `throttle`, `string` tests                                                                                                                                               |
+| Metadata routes       | `src/app/metadata-routes.test.ts` (sitemap, robots, manifest)                                                                                                                        |
 
 ### Patterns
 
@@ -94,10 +94,10 @@ Install the browser once with `pnpm exec playwright install chromium`.
 
 ### Existing specs
 
-| Spec                  | Covers                                                                                   |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `e2e/smoke.spec.ts`   | health endpoint, anonymous redirect with the full `callback-url`, admin page protection, custom 404 with `<html lang>`, security headers (and that the proxy does not echo `Cookie`), sitemap URLs resolve, robots rules |
-| `e2e/auth.spec.ts`    | sign up, verify email through the Mailpit OTP, sign in, sign out, forgot password, reset password |
+| Spec                | Covers                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `e2e/smoke.spec.ts` | health endpoint, anonymous redirect with the full `callback-url`, admin page protection, custom 404 with `<html lang>`, security headers (and that the proxy does not echo `Cookie`), sitemap URLs resolve, robots rules |
+| `e2e/auth.spec.ts`  | sign up, verify email through the Mailpit OTP, sign in, sign out, forgot password, reset password                                                                                                                        |
 
 `e2e/helpers/mailpit.ts` exposes `getLatestOtpFor(email)`. It polls Mailpit's API
 and extracts the six-digit code from the plain-text body. It only works against

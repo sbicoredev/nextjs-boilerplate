@@ -5,12 +5,12 @@ catcher.
 
 ## Prerequisites
 
-| Tool    | Version   | Why                                                           |
-| ------- | --------- | ------------------------------------------------------------- |
-| Node.js | >= 26.15  | `engines.node` in `package.json`                              |
-| pnpm    | >= 12.29  | the only supported package manager (`pnpm-lock.yaml`)         |
-| Docker  | recent    | runs Postgres, Valkey and Mailpit through `docker-compose.yaml` |
-| Git     | any       | the Husky pre-commit hook needs a repository                  |
+| Tool    | Version  | Why                                                             |
+| ------- | -------- | --------------------------------------------------------------- |
+| Node.js | >= 26.15 | `engines.node` in `package.json`                                |
+| pnpm    | >= 12.29 | the only supported package manager (`pnpm-lock.yaml`)           |
+| Docker  | recent   | runs Postgres, Valkey and Mailpit through `docker-compose.yaml` |
+| Git     | any      | the Husky pre-commit hook needs a repository                    |
 
 ## Quick start
 
@@ -46,12 +46,12 @@ well-known password. Never run it against a real database.
 
 ### What the Docker services give you
 
-| Service            | Port (default) | Purpose                                                        |
-| ------------------ | -------------- | -------------------------------------------------------------- |
-| `postgres`         | 5432           | application database                                           |
-| `valkey`           | 6379           | Redis-compatible store                                         |
-| `redis-http-proxy` | 8079           | REST shim so `@upstash/ratelimit` works against local Valkey   |
-| `mailpit`          | 8025 / 1025    | web UI and SMTP catcher                                        |
+| Service            | Port (default) | Purpose                                                      |
+| ------------------ | -------------- | ------------------------------------------------------------ |
+| `postgres`         | 5432           | application database                                         |
+| `valkey`           | 6379           | Redis-compatible store                                       |
+| `redis-http-proxy` | 8079           | REST shim so `@upstash/ratelimit` works against local Valkey |
+| `mailpit`          | 8025 / 1025    | web UI and SMTP catcher                                      |
 
 Ports can be changed with the compose variables listed at the bottom of
 `.env.example`. See [Docker](../operations/docker.md).

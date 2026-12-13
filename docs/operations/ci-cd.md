@@ -17,14 +17,14 @@ Dockerfile.
 
 ## Jobs
 
-| Job              | Needs         | Runs on                    | What it does                                                         |
-| ---------------- | ------------- | -------------------------- | -------------------------------------------------------------------- |
-| `quality`        |               | every trigger              | `pnpm install --frozen-lockfile`, typecheck, lint, unit tests        |
-| `build`          |               | every trigger              | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache |
-| `e2e`            | `quality`     | every trigger              | Postgres and Mailpit service containers, migrations, build with real env validation, Playwright, report upload |
-| `docker-scan`    | `quality`     | every trigger              | Builds the `app` and `migrate` images (matrix) and scans each with Trivy |
-| `docker-publish` | `docker-scan` | pushes only                | Pushes both images to GHCR                                           |
-| `audit`          |               | every trigger              | `pnpm audit --prod --audit-level high`                               |
+| Job              | Needs         | Runs on       | What it does                                                                                                   |
+| ---------------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `quality`        |               | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, unit tests                                                  |
+| `build`          |               | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                          |
+| `e2e`            | `quality`     | every trigger | Postgres and Mailpit service containers, migrations, build with real env validation, Playwright, report upload |
+| `docker-scan`    | `quality`     | every trigger | Builds the `app` and `migrate` images (matrix) and scans each with Trivy                                       |
+| `docker-publish` | `docker-scan` | pushes only   | Pushes both images to GHCR                                                                                     |
+| `audit`          |               | every trigger | `pnpm audit --prod --audit-level high`                                                                         |
 
 ### e2e environment
 
@@ -64,10 +64,10 @@ pnpm test:e2e`.
 `docker-publish` runs only after the scan passes and only on pushes (never on pull
 requests). It logs in to GHCR with `GITHUB_TOKEN` and needs `packages: write`.
 
-| Event            | Tags                              |
-| ---------------- | --------------------------------- |
-| push to `main`   | `latest`, `sha-<short>`           |
-| tag `v1.2.3`     | `1.2.3`, `1.2`, `sha-<short>`     |
+| Event          | Tags                          |
+| -------------- | ----------------------------- |
+| push to `main` | `latest`, `sha-<short>`       |
+| tag `v1.2.3`   | `1.2.3`, `1.2`, `sha-<short>` |
 
 Images: `ghcr.io/<owner>/<repo>` (app, target `runner`) and
 `ghcr.io/<owner>/<repo>-migrate` (target `migrator`). The image name is
@@ -85,15 +85,15 @@ into one PR, up to 10 open), GitHub Actions, Docker and docker-compose.
 
 ## Local equivalents
 
-| CI step           | Locally                                     |
-| ----------------- | ------------------------------------------- |
-| typecheck         | `pnpm typecheck`                            |
-| lint              | `pnpm lint`                                 |
-| unit tests        | `pnpm test`                                 |
-| build             | `SKIP_ENV_VALIDATION=1 pnpm build`          |
-| e2e               | `pnpm test:e2e`                             |
-| audit             | `pnpm audit --prod --audit-level high`      |
-| image build       | `pnpm docker:build`                         |
+| CI step     | Locally                                |
+| ----------- | -------------------------------------- |
+| typecheck   | `pnpm typecheck`                       |
+| lint        | `pnpm lint`                            |
+| unit tests  | `pnpm test`                            |
+| build       | `SKIP_ENV_VALIDATION=1 pnpm build`     |
+| e2e         | `pnpm test:e2e`                        |
+| audit       | `pnpm audit --prod --audit-level high` |
+| image build | `pnpm docker:build`                    |
 
 ## Changing the pipeline
 
