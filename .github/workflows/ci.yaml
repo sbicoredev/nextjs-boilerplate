@@ -208,6 +208,7 @@ jobs:
         with:
           context: .
           target: ${{ matrix.target }}
+          pull: true
           load: true
           push: false
           provenance: false

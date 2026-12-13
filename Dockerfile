@@ -89,6 +89,18 @@ CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
 # ============================================
 FROM base AS runner
 
+# Upgrade Debian packages to their latest security-patched versions.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+# npm and npx are only needed during build/install.
+# The production runtime executes Node directly.
+RUN rm -rf \
+    /usr/local/lib/node_modules/npm \
+    /usr/local/bin/npm \
+    /usr/local/bin/npx
+
 WORKDIR /app
 
 ENV NODE_ENV=production
