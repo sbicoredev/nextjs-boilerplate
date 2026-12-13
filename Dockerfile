@@ -11,6 +11,10 @@ ARG NODE_VERSION=26.15.0-trixie-slim
 # ============================================
 FROM node:${NODE_VERSION} AS base
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # ============================================
 # pnpm. Node >= 25 no longer ships Corepack (so `corepack enable` fails with
 # "corepack: not found"), and package.json has no `packageManager` field for
@@ -88,11 +92,6 @@ CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
 # Runtime: Run Next.js app
 # ============================================
 FROM base AS runner
-
-# Upgrade Debian packages to their latest security-patched versions.
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
 
 # npm and npx are only needed during build/install.
 # The production runtime executes Node directly.
