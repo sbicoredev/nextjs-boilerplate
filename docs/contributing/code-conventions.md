@@ -80,7 +80,7 @@ changes.
 | Server actions   | `xyzAction`, in `actions/<feature>-action.ts`                                |
 | Zod schemas      | `xyzSchema`, with `type XyzInput = z.infer<...>`                             |
 | Constants        | `UPPER_SNAKE_CASE` for sets of values (`ROLES`)                              |
-| Database         | snake_case columns, singular table names                                     |
+| Database         | snake_case columns, plural table names                                       |
 | Branches         | `<type>/<description>`, see [workflow](development-workflow.md#branch-names) |
 
 ## Biome suppressions

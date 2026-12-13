@@ -42,6 +42,6 @@ export const updatePreferencesAction = rateLimitedAuthenticatedAction
   .inputSchema(updatePreferencesSchema)
   .action(async ({ parsedInput, ctx }) => {
     const preferences = await updatePreferences(ctx.user.id, parsedInput);
-    revalidatePath("/dashboard/settings/notification");
+    revalidatePath("/dashboard/settings/notifications");
     return preferences;
   });

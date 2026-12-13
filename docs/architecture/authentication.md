@@ -18,7 +18,7 @@ OAuth, and database-backed sessions.
 | Configuration   | `src/configs/auth-config.ts`               | Which sign-in methods and OAuth providers are enabled         |
 | Route handler   | `src/app/api/auth/[...all]/route.ts`       | Exposes better-auth's HTTP API under `/api/auth/*`            |
 
-The database adapter is Drizzle (`provider: "pg"`, singular table names). The
+The database adapter is Drizzle (`provider: "pg"`). The
 auth tables live in `src/features/auth/server/db-schema.ts`; see
 [Database schema](../reference/database-schema.md).
 

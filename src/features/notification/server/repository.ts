@@ -5,7 +5,7 @@ import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "~/server/db/client";
 
 import type { NotificationAction } from "../types";
-import { notification, notificationPreference } from "./db-schema";
+import { notificationPreferences, notifications } from "./db-schema";
 
 /**
  * Queries only. Every function takes the owning `userId` explicitly and puts
@@ -13,24 +13,24 @@ import { notification, notificationPreference } from "./db-schema";
  * rows by guessing an id.
  */
 
-export type NotificationRow = typeof notification.$inferSelect;
-export type PreferenceRow = typeof notificationPreference.$inferSelect;
+export type NotificationRow = typeof notifications.$inferSelect;
+export type PreferenceRow = typeof notificationPreferences.$inferSelect;
 
 export function listByUser(userId: string, limit: number) {
   return db
     .select()
-    .from(notification)
-    .where(eq(notification.userId, userId))
-    .orderBy(desc(notification.createdAt))
+    .from(notifications)
+    .where(eq(notifications.userId, userId))
+    .orderBy(desc(notifications.createdAt))
     .limit(limit);
 }
 
 export async function countUnread(userId: string) {
   const [row] = await db
     .select({ value: count() })
-    .from(notification)
+    .from(notifications)
     .where(
-      and(eq(notification.userId, userId), eq(notification.status, "unread"))
+      and(eq(notifications.userId, userId), eq(notifications.status, "unread"))
     );
   return row?.value ?? 0;
 }
@@ -40,40 +40,40 @@ export function insert(
   input: { title: string; body: string; actions?: NotificationAction[] }
 ) {
   return db
-    .insert(notification)
+    .insert(notifications)
     .values({ userId, ...input })
     .returning();
 }
 
 export function markRead(userId: string, id: string) {
   return db
-    .update(notification)
+    .update(notifications)
     .set({ status: "read" })
-    .where(and(eq(notification.userId, userId), eq(notification.id, id)))
-    .returning({ id: notification.id });
+    .where(and(eq(notifications.userId, userId), eq(notifications.id, id)))
+    .returning({ id: notifications.id });
 }
 
 export function markAllRead(userId: string) {
   return db
-    .update(notification)
+    .update(notifications)
     .set({ status: "read" })
     .where(
-      and(eq(notification.userId, userId), eq(notification.status, "unread"))
+      and(eq(notifications.userId, userId), eq(notifications.status, "unread"))
     );
 }
 
 export function remove(userId: string, id: string) {
   return db
-    .delete(notification)
-    .where(and(eq(notification.userId, userId), eq(notification.id, id)))
-    .returning({ id: notification.id });
+    .delete(notifications)
+    .where(and(eq(notifications.userId, userId), eq(notifications.id, id)))
+    .returning({ id: notifications.id });
 }
 
 export async function findPreferences(userId: string) {
   const [row] = await db
     .select()
-    .from(notificationPreference)
-    .where(eq(notificationPreference.userId, userId))
+    .from(notificationPreferences)
+    .where(eq(notificationPreferences.userId, userId))
     .limit(1);
   return row;
 }
@@ -83,9 +83,9 @@ export async function upsertPreferences(
   values: Omit<PreferenceRow, "userId" | "updatedAt">
 ) {
   const [row] = await db
-    .insert(notificationPreference)
+    .insert(notificationPreferences)
     .values({ userId, ...values })
-    .onConflictDoUpdate({ target: notificationPreference.userId, set: values })
+    .onConflictDoUpdate({ target: notificationPreferences.userId, set: values })
     .returning();
   return row;
 }

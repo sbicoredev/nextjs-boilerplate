@@ -80,6 +80,13 @@ RUN pnpm build
 # ============================================
 FROM pnpm AS migrator
 
+# npm and npx are only needed during build/install.
+# The production runtime executes Node directly.
+RUN rm -rf \
+    /usr/local/lib/node_modules/npm \
+    /usr/local/bin/npm \
+    /usr/local/bin/npx
+
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules

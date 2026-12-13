@@ -44,8 +44,8 @@ const ADMIN_NAME = "Admin";
 async function main() {
   // Imported after `config()` so these modules see the loaded env vars.
   const { db } = await import("../src/server/db/client");
-  const { user } = await import("../src/features/auth/server/db-schema");
-  const { notification } = await import(
+  const { users } = await import("../src/features/auth/server/db-schema");
+  const { notifications } = await import(
     "../src/features/notification/server/db-schema"
   );
 
@@ -79,9 +79,9 @@ async function main() {
   }
 
   const [updated] = await db
-    .update(user)
+    .update(users)
     .set({ emailVerified: true, role: "admin" })
-    .where(eq(user.email, ADMIN_EMAIL))
+    .where(eq(users.email, ADMIN_EMAIL))
     .returning();
 
   if (!updated) {
@@ -93,12 +93,12 @@ async function main() {
   // The welcome notification is created by a better-auth hook on sign-up;
   // add a couple of extra ones so the notification UI has content to show.
   const existing = await db
-    .select({ id: notification.id })
-    .from(notification)
-    .where(eq(notification.userId, updated.id))
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(eq(notifications.userId, updated.id))
     .limit(2);
   if (existing.length < 2) {
-    await db.insert(notification).values([
+    await db.insert(notifications).values([
       {
         userId: updated.id,
         title: "Your seeded admin account",
@@ -114,13 +114,13 @@ async function main() {
       },
       {
         userId: updated.id,
-        title: "Notification preferences",
+        title: "Notifications preferences",
         body: "Choose which emails you want to receive.",
         actions: [
           {
             id: "prefs",
             label: "Open settings",
-            href: "/dashboard/settings/notification",
+            href: "/dashboard/settings/notifications",
           },
         ],
       },

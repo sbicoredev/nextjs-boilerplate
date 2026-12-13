@@ -2,21 +2,21 @@
 
 ## Pages
 
-| Path                               | Group         | Access    | Notes                                                           |
-| ---------------------------------- | ------------- | --------- | --------------------------------------------------------------- |
-| `/`                                | `(site)`      | public    | landing page                                                    |
-| `/signin`                          | `(auth)`      | anonymous | signed-in users are redirected to `/`. Accepts `?callback-url=` |
-| `/signup`                          | `(auth)`      | anonymous | redirected away when signed in                                  |
-| `/verify-email`                    | `(auth)`      | anonymous | needs the `sign-up-email` cookie, else redirects to `/signup`   |
-| `/forgot-password`                 | `(auth)`      | anonymous |                                                                 |
-| `/reset-password`                  | `(auth)`      | anonymous | uses the `email-otp` cookie                                     |
-| `/dashboard`                       | `(dashboard)` | signed in | overview (sample data)                                          |
-| `/dashboard/notifications`         | `(dashboard)` | signed in | full notification list                                          |
-| `/dashboard/settings/account`      | `(dashboard)` | signed in | profile, email change, delete account                           |
-| `/dashboard/settings/security`     | `(dashboard)` | signed in | password, device sessions                                       |
-| `/dashboard/settings/notification` | `(dashboard)` | signed in | delivery preferences                                            |
-| `/dashboard/users`                 | `(dashboard)` | admin     | `?q=` email search, `?page=`; 404 for non-admins                |
-| `/dashboard/permissions`           | `(dashboard)` | admin     | role and permission matrix; 404 for non-admins                  |
+| Path                                | Group         | Access    | Notes                                                           |
+| ----------------------------------- | ------------- | --------- | --------------------------------------------------------------- |
+| `/`                                 | `(site)`      | public    | landing page                                                    |
+| `/signin`                           | `(auth)`      | anonymous | signed-in users are redirected to `/`. Accepts `?callback-url=` |
+| `/signup`                           | `(auth)`      | anonymous | redirected away when signed in                                  |
+| `/verify-email`                     | `(auth)`      | anonymous | needs the `sign-up-email` cookie, else redirects to `/signup`   |
+| `/forgot-password`                  | `(auth)`      | anonymous |                                                                 |
+| `/reset-password`                   | `(auth)`      | anonymous | uses the `email-otp` cookie                                     |
+| `/dashboard`                        | `(dashboard)` | signed in | overview (sample data)                                          |
+| `/dashboard/notifications`          | `(dashboard)` | signed in | full notification list                                          |
+| `/dashboard/settings/account`       | `(dashboard)` | signed in | profile, email change, delete account                           |
+| `/dashboard/settings/security`      | `(dashboard)` | signed in | password, device sessions                                       |
+| `/dashboard/settings/notifications` | `(dashboard)` | signed in | delivery preferences                                            |
+| `/dashboard/users`                  | `(dashboard)` | admin     | `?q=` email search, `?page=`; 404 for non-admins                |
+| `/dashboard/permissions`            | `(dashboard)` | admin     | role and permission matrix; 404 for non-admins                  |
 
 Anonymous visitors requesting `/dashboard/**` are redirected to
 `/signin?callback-url=<original path and query>`. The original query string is

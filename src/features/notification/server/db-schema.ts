@@ -7,7 +7,7 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-import { user } from "~/features/auth/server/db-schema";
+import { users } from "~/features/auth/server/db-schema";
 
 import type {
   NotificationAction,
@@ -15,15 +15,15 @@ import type {
   NotificationStatus,
 } from "../types";
 
-export const notification = pgTable(
-  "notification",
+export const notifications = pgTable(
+  "notifications",
   {
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     userId: text("user_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     body: text("body").notNull(),
     status: text("status")
@@ -37,17 +37,17 @@ export const notification = pgTable(
   },
   // Every query is "this user's notifications, newest first".
   (table) => [
-    index("notification_user_id_created_at_idx").on(
+    index("notifications_user_id_created_at_idx").on(
       table.userId,
       table.createdAt
     ),
   ]
 );
 
-export const notificationPreference = pgTable("notification_preference", {
+export const notificationPreferences = pgTable("notification_preferences", {
   userId: text("user_id")
     .primaryKey()
-    .references(() => user.id, { onDelete: "cascade" }),
+    .references(() => users.id, { onDelete: "cascade" }),
   type: text("type").$type<NotificationChannel>().default("all").notNull(),
   mobile: boolean("mobile").default(false).notNull(),
   communicationEmails: boolean("communication_emails").default(false).notNull(),

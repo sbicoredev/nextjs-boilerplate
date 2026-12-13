@@ -17,7 +17,7 @@ const settingsNavItem = [
   },
   {
     title: "Notifications",
-    href: "/dashboard/settings/notification",
+    href: "/dashboard/settings/notifications",
     icon: <BellIcon size={18} />,
   },
 ];

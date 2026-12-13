@@ -7,6 +7,12 @@ import { authConfig } from "~/configs/auth-config";
 import { siteConfig } from "~/configs/site-config";
 import { clientEnv } from "~/env/client";
 import { DEFAULT_CLIENT_IP_HEADER, serverEnv } from "~/env/server";
+import {
+  accounts,
+  sessions,
+  users,
+  verifications,
+} from "~/features/auth/server/db-schema";
 import { createNotification } from "~/features/notification/server/notification-service";
 import { reportError } from "~/lib/error-reporter";
 import { db } from "~/server/db/client";
@@ -31,6 +37,7 @@ const OTP_EMAIL_COPY = {
 } as const;
 
 export const auth = betterAuth({
+  appName: clientEnv.NEXT_PUBLIC_APP_NAME,
   baseURL: serverEnv.BETTER_AUTH_URL,
   secret: serverEnv.BETTER_AUTH_SECRET,
   // The browser client talks to NEXT_PUBLIC_APP_URL; trust it as well so a
@@ -38,7 +45,15 @@ export const auth = betterAuth({
   trustedOrigins: [
     ...new Set([serverEnv.BETTER_AUTH_URL, clientEnv.NEXT_PUBLIC_APP_URL]),
   ],
-  database: drizzleAdapter(db, { provider: "pg", usePlural: false }),
+  database: drizzleAdapter(db, {
+    provider: "pg",
+    schema: {
+      user: users,
+      session: sessions,
+      account: accounts,
+      verification: verifications,
+    },
+  }),
   advanced: {
     useSecureCookies: serverEnv.NODE_ENV === "production",
     // Which header carries the client IP (rate limiting + session ip_address).
