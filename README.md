@@ -320,6 +320,12 @@ With compose, the `migrate` service builds the same target, points at the
 compose Postgres and must finish successfully before `app` starts
 (`service_completed_successfully`). Locally, `pnpm db:migrate` does the same.
 
+The migrator image deletes the Go-built native binaries that come with the dev
+dependencies (esbuild and the native `tsc`; see the `migrator-deps` stage in the
+`Dockerfile`). `drizzle-kit migrate` does not use them, and they would otherwise
+make the Trivy gate fail on every Go standard-library CVE. Do not run
+`drizzle-kit generate` or `studio` inside that image; run those locally.
+
 ### `NEXT_PUBLIC_*` build args
 
 `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME` are inlined into the client
@@ -427,4 +433,4 @@ To tighten it, follow the
 
 ## License
 
-MIT
+See [MIT](LICENSE).
