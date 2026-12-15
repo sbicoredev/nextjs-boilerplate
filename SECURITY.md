@@ -2,25 +2,25 @@
 
 ## Reporting a vulnerability
 
-Please **do not** open a public issue for security problems. Report them
+Please **don't** open a public issue for a security problem. Report it
 privately through GitHub's
 ["Report a vulnerability"](../../security/advisories/new) form on this
 repository, or email the maintainer listed in `package.json`.
 
-Include what you found, how to reproduce it, and the impact you expect. You
-will get an acknowledgement within a few days.
+Tell us what you found, how to reproduce it and what impact you expect. You'll
+get an acknowledgement within a few days.
 
-## What is built in
+## What's built in
 
-See the "Security" section of the [README](README.md) for the controls this
-template ships with (security headers incl. CSP, rate limiting, hardened
-cookies, OTP-verified email changes, role-guarded admin actions) and the
-settings you must configure for production (`CLIENT_IP_HEADER`,
-`TRUSTED_PROXY_HOPS`, `BETTER_AUTH_SECRET`).
+The "Security" section of the [README](README.md) lists the controls this
+template ships with: security headers including a CSP, rate limiting, hardened
+cookies, OTP-verified email changes and role-guarded admin actions. It also
+names the settings you have to configure for production (`CLIENT_IP_HEADER`,
+`TRUSTED_PROXY_HOPS` and `BETTER_AUTH_SECRET`).
 
-For the full list of controls, the CSP upgrade path and a production checklist, see
-[docs/operations/security.md](docs/operations/security.md).
+For the full list of controls, the CSP upgrade path and a production checklist,
+see [docs/operations/security.md](docs/operations/security.md).
 
 ## Supported versions
 
-Only the latest commit on `main` receives security fixes.
+Only the latest commit on `main` gets security fixes.

@@ -1,19 +1,22 @@
 # Next.js Boilerplate
 
-Production-ready Next.js 16 starter with better-auth, Drizzle ORM,
-next-safe-action, Tailwind CSS 4, shadcn/ui, Vitest, Playwright, and Docker.
+A Next.js 16 starter with the boring parts already done: sign-in with email
+codes and OAuth, a Postgres database, rate limiting, an admin dashboard, tests
+and a Docker setup. It's built on better-auth, Drizzle ORM, next-safe-action,
+Tailwind CSS 4, shadcn/ui, Vitest and Playwright.
 
 ## Documentation
 
-Run `make help` for developer shortcuts (see [Makefile](docs/reference/makefile.md)).
-Full documentation lives in [`docs/`](docs/README.md):
+Run `make help` to see the developer shortcuts (details in the
+[Makefile reference](docs/reference/makefile.md)). The full documentation lives
+in [`docs/`](docs/README.md):
 [getting started](docs/getting-started/installation.md),
 [architecture](docs/architecture/overview.md),
 [guides](docs/guides/adding-a-feature.md),
 [reference](docs/reference/environment-variables.md),
 [operations](docs/operations/deployment.md) and
 [contributing](docs/contributing/development-workflow.md). The sections below
-are a summary.
+are a short version of the same material.
 
 ## Tech Stack
 
@@ -33,36 +36,38 @@ are a summary.
 | Testing        | Vitest + Testing Library, Playwright (e2e)     |
 | Dev Infra      | Docker Compose (PG 18 + Valkey + Mailpit)      |
 
-Requires **Node >= 26.15** and **pnpm >= 12.29** (see `engines` in
+You need **Node >= 26.15** and **pnpm >= 12.29** (see `engines` in
 `package.json`).
 
 ## Features
 
-- **Authentication** - email + password with OTP email verification, password
-  reset, session management (list and revoke devices), "remember me".
-- **OAuth** - Google and GitHub. A provider turns on by itself when both its
-  client id and secret are set; there is nothing else to enable. See
+- **Authentication.** Email and password with an emailed one-time code (OTP) to
+  verify the address, password reset, a device list where you can revoke
+  sessions, and "remember me".
+- **OAuth.** Google and GitHub. A provider switches on as soon as both its
+  client id and secret are set, and there's nothing else to enable. See
   [OAuth providers](#oauth-providers).
-- **Account settings** - update name and profile picture (http(s) URL or
-  remove it), change password, **change email** (two steps: a code goes to
-  the current address, then another to the new one), and **delete account**
-  (password, or a recently signed-in session).
-- **Notifications** - stored in Postgres per user, with a bell menu, a
-  full-page list (mark read, dismiss, action buttons) and per-user delivery
-  preferences. New accounts get a welcome notification. This feature is the
-  reference for [adding your own](#adding-a-new-feature).
-- **Admin** - `/dashboard/users` (search, change role, ban/unban, revoke
-  sessions, delete users) and `/dashboard/permissions` (role/permission
+- **Account settings.** Change your name and profile picture (an http(s) URL,
+  or none), change your password, **change your email** (a code goes to the
+  current address first, then another to the new one) and **delete your
+  account** (with your password, or with a recently signed-in session).
+- **Notifications.** Stored in Postgres per user, with a bell menu, a full-page
+  list (mark as read, dismiss, action buttons) and per-user delivery
+  preferences. New accounts get a welcome notification. This feature is also
+  the worked example for [adding your own](#adding-a-new-feature).
+- **Admin.** `/dashboard/users` (search, change role, ban and unban, revoke
+  sessions, delete users) and `/dashboard/permissions` (a role and permission
   matrix). Both are hidden from non-admins in the sidebar and return a 404 to
-  them; every admin action is also checked on the server.
-- **Security defaults** - rate limiting (edge + server actions + better-auth),
-  static CSP and security headers, safe redirects, no secrets or PII in logs,
-  a seed script that refuses to run in production.
-- **Observability hooks** - one `reportError` entry point (`src/shared/lib/error-reporter.ts`)
-  used by error boundaries, server actions and `instrumentation.ts`; plug your
-  error tracker in there.
-- **Ops** - `/api/health` (database check), standalone Docker image with a
-  separate migrator target, CI, Dependabot, issue/PR templates.
+  them, and every admin action is checked again on the server.
+- **Security defaults.** Rate limiting (proxy, server actions and
+  better-auth), a static CSP and security headers, safe redirects, no secrets
+  or personal data in logs, and a seed script that refuses to run in
+  production.
+- **Error reporting hook.** One `reportError` function
+  (`src/shared/lib/error-reporter.ts`) is used by the error boundaries, the
+  server actions and `instrumentation.ts`. Plug your error tracker in there.
+- **Ops.** `/api/health` (checks the database), a standalone Docker image with
+  a separate migrator target, CI, Dependabot and issue and PR templates.
 
 ## Quick Start
 
@@ -76,20 +81,19 @@ pnpm dev                    # http://localhost:3000 - leave this running
 
 Mail sent in development lands in Mailpit at http://localhost:8025.
 
-In another terminal, once the dev server is up:
+Once the dev server is up, run this in a second terminal:
 
 ```bash
 pnpm db:seed                # admin@example.com / Admin123! + demo notifications
 ```
 
 `db:seed` signs up through the real `/api/auth/sign-up/email` endpoint
-(better-auth's cookie plugin needs an actual request context), so the dev
-server has to already be running - see `scripts/seed.ts`. It refuses to run
-with `NODE_ENV=production` unless `SEED_ALLOW_PRODUCTION=true`, because it
-creates a well-known admin password.
+(better-auth's cookie plugin needs an actual request), so the dev server has to
+be running first. See `scripts/seed.ts`. The script refuses to run with
+`NODE_ENV=production` unless `SEED_ALLOW_PRODUCTION=true`, because it creates
+an admin with a well-known password.
 
-To run the whole stack in Docker instead of `pnpm dev`, see
-[Docker](#docker).
+To run the whole stack in Docker instead of `pnpm dev`, see [Docker](#docker).
 
 ## Scripts
 
@@ -117,23 +121,23 @@ To run the whole stack in Docker instead of `pnpm dev`, see
 
 ## Environment variables
 
-Copy `.env.example` to `.env`; it has a comment for every variable. They are
-validated at boot by `src/shared/env/server.ts` and `src/shared/env/client.ts`
-(t3-env + Zod), so a missing or malformed value fails fast with a readable
-error. Empty strings count as unset.
+Copy `.env.example` to `.env`. Every variable has a comment there. The app
+checks them at boot in `src/shared/env/server.ts` and
+`src/shared/env/client.ts` (t3-env + Zod), so a missing or malformed value
+stops it right away with a readable error. Empty strings count as unset.
 
 | Variable                                                 | Required               | Default                            | Purpose                                                                                                                                                          |
 | -------------------------------------------------------- | ---------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`                                               | no                     | `development`                      | `development` / `test` / `production`                                                                                                                            |
-| `NEXT_PUBLIC_APP_URL`                                    | yes                    | -                                  | Public URL; **build time**, see [build args](#nextpublic-build-args)                                                                                             |
-| `NEXT_PUBLIC_APP_NAME`                                   | yes                    | -                                  | App name; **build time**                                                                                                                                         |
+| `NEXT_PUBLIC_APP_URL`                                    | yes                    | -                                  | Public URL. Set at **build time**, see [build args](#next_public_-build-args)                                                                                    |
+| `NEXT_PUBLIC_APP_NAME`                                   | yes                    | -                                  | App name. Set at **build time**                                                                                                                                  |
 | `DB_URL`                                                 | yes                    | -                                  | Postgres connection string                                                                                                                                       |
 | `BETTER_AUTH_URL`                                        | yes                    | -                                  | Public base URL of the app (also used to build OAuth redirect URIs)                                                                                              |
 | `BETTER_AUTH_SECRET`                                     | yes                    | -                                  | Signing secret: `openssl rand -base64 32`                                                                                                                        |
 | `AUTH_OTP_EXPIRES`                                       | no                     | `300`                              | Seconds an OTP stays valid                                                                                                                                       |
 | `AUTH_OTP_ALLOWED_ATTEMPT`                               | no                     | `3`                                | Wrong guesses before an OTP is invalidated                                                                                                                       |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`              | no                     | -                                  | Enable Google sign-in (set both or neither)                                                                                                                      |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`              | no                     | -                                  | Enable GitHub sign-in (set both or neither)                                                                                                                      |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`              | no                     | -                                  | Turns on Google sign-in (set both or neither)                                                                                                                    |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`              | no                     | -                                  | Turns on GitHub sign-in (set both or neither)                                                                                                                    |
 | `SMTP_SERVER_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | yes                    | -                                  | SMTP server                                                                                                                                                      |
 | `SMTP_SERVER_TLS`                                        | no                     | `auto`                             | `auto` \| `implicit` (465) \| `starttls` (587, upgrade required) \| `none` (dev catchers only). `auto` = implicit on 465, STARTTLS in production, none otherwise |
 | `EMAIL_FROM`                                             | yes                    | -                                  | From address, e.g. `Acme <no-reply@acme.com>`                                                                                                                    |
@@ -142,15 +146,16 @@ error. Empty strings count as unset.
 | `RATE_LIMIT_TTL` / `RATE_LIMIT_MAX`                      | no                     | `60` / `5`                         | General limit: window (s) / requests per window                                                                                                                  |
 | `AUTH_RATE_LIMIT_TTL` / `AUTH_RATE_LIMIT_MAX`            | no                     | `60` / `5`                         | Stricter limit for auth routes                                                                                                                                   |
 | `CLIENT_IP_HEADER`                                       | no                     | `x-forwarded-for`                  | Header that carries the client IP, see [proxies](#running-behind-a-proxy)                                                                                        |
-| `TRUSTED_PROXY_HOPS`                                     | no                     | `1`                                | Trusted proxies that append to `x-forwarded-for`                                                                                                                 |
-| `TRUSTED_PROXIES`                                        | no                     | -                                  | Comma separated proxy IPs/CIDRs for better-auth                                                                                                                  |
-| `SEED_ALLOW_PRODUCTION`                                  | no                     | -                                  | Let `db:seed` run with `NODE_ENV=production`                                                                                                                     |
+| `TRUSTED_PROXY_HOPS`                                     | no                     | `1`                                | How many trusted proxies append to `x-forwarded-for`                                                                                                             |
+| `TRUSTED_PROXIES`                                        | no                     | -                                  | Comma-separated proxy IPs/CIDRs for better-auth                                                                                                                  |
+| `SEED_ALLOW_PRODUCTION`                                  | no                     | -                                  | Lets `db:seed` run with `NODE_ENV=production`                                                                                                                    |
 | `MAILPIT_URL`                                            | no                     | `http://localhost:8025`            | e2e only: Mailpit API for reading OTP emails                                                                                                                     |
 | `E2E_BASE_URL`                                           | no                     | `http://localhost:3000`            | e2e only: test an already running deployment                                                                                                                     |
 
-`docker-compose.yaml` also reads optional `APP_PREFIX`, `DB_USER`,
-`DB_PASSWORD`, `DB_NAME`, `DB_PORT`, `REDIS_PORT`, `REDIS_PROXY_PORT`,
-`MAIL_UI_PORT` and `SRH_TOKEN`; they are listed at the bottom of `.env.example`.
+`docker-compose.yaml` also reads a few optional variables: `APP_PREFIX`,
+`DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT`, `REDIS_PORT`,
+`REDIS_PROXY_PORT`, `MAIL_UI_PORT` and `SRH_TOKEN`. They're listed at the
+bottom of `.env.example`.
 
 ### OAuth providers
 
@@ -162,43 +167,43 @@ Create an OAuth app with the provider and register this redirect URI
 | Google   | `${BETTER_AUTH_URL}/api/auth/callback/google` |
 | GitHub   | `${BETTER_AUTH_URL}/api/auth/callback/github` |
 
-For local development that is `http://localhost:3000/api/auth/callback/google`
-(and `.../github`). Then set the provider's `*_CLIENT_ID` and `*_CLIENT_SECRET`
-and restart. The sign-in and sign-up pages read the configured providers at
-request time, so no rebuild is needed.
+Locally that's `http://localhost:3000/api/auth/callback/google` (and
+`.../github`). Then set the provider's `*_CLIENT_ID` and `*_CLIENT_SECRET` and
+restart. The sign-in and sign-up pages read the configured providers on each
+request, so you don't need to rebuild.
 
 ### Running behind a proxy
 
-Rate limits are keyed by client IP. Next.js 15+ has no `request.ip`, so the app
-reads the address from a request header, and that header must be one **only
-your proxy can set**. Anything a client can send freely lets it pick its own
-rate-limit bucket.
+Rate limits are keyed by client IP. Next.js 15 and later have no `request.ip`,
+so the app reads the address from a request header. That header has to be one
+**only your proxy can set**. If a client can send it freely, it can pick its
+own rate-limit bucket.
 
-- **Your proxy sets a single-value header** (Cloudflare `cf-connecting-ip`,
-  nginx `proxy_set_header X-Real-IP $remote_addr`, ...): set
-  `CLIENT_IP_HEADER` to it. The last value of that header is used.
-- **Only `x-forwarded-for`** (the default): set `TRUSTED_PROXY_HOPS` to the
-  number of proxies/load balancers you run in front of the app. The client is
-  the entry that many places from the **right**, because each proxy appends
-  what it saw and everything to the left may have been written by the client.
-  With one proxy (the default of `1`) the last entry is used.
-- **`TRUSTED_PROXIES`** (comma separated IPs/CIDRs) is passed to better-auth as
-  `advanced.ipAddress.trustedProxies`. better-auth skips multi-value headers
-  (such as a chained `x-forwarded-for`) unless it is told which proxies to
-  trust, so set it when you rely on `x-forwarded-for`; without it better-auth's
-  own rate limit and the session `ip_address` may not see a client IP.
-- If the configured header is missing, the request is counted under a single
-  shared `anonymous` bucket, so a wrong header name shows up quickly as
+- **Your proxy sets a single-value header** (Cloudflare's `cf-connecting-ip`,
+  or nginx with `proxy_set_header X-Real-IP $remote_addr`): set
+  `CLIENT_IP_HEADER` to that header. The last value in it is used.
+- **You only have `x-forwarded-for`** (the default): set `TRUSTED_PROXY_HOPS`
+  to the number of proxies and load balancers in front of the app. The client
+  is the entry that many places from the **right**. Each proxy appends what it
+  saw, so anything further left might have been written by the client. With one
+  proxy (the default of `1`) the last entry is used.
+- **`TRUSTED_PROXIES`** (comma-separated IPs or CIDRs) is passed to better-auth
+  as `advanced.ipAddress.trustedProxies`. better-auth ignores multi-value
+  headers like a chained `x-forwarded-for` unless it knows which proxies to
+  trust. Set it whenever you rely on `x-forwarded-for`, otherwise better-auth's
+  own rate limit and the session's `ip_address` may not see a client IP.
+- If the configured header is missing, the request goes into one shared
+  `anonymous` bucket. A wrong header name therefore shows up quickly as
   "everyone is rate limited together".
 
-The IP also ends up in each session's `ip_address`. Resolution logic and its
-tests: `src/server/resolve-client-ip.ts`.
+The IP is also saved in each session's `ip_address`. The logic and its tests
+are in `src/server/resolve-client-ip.ts`.
 
 ## Project Structure
 
 ```
 src/
-  app/                    Routing only (thin - pages/layouts call into features/server)
+  app/                    Routing only (thin: pages and layouts call into features/server)
     (auth)/ (dashboard)/ (site)/   route groups, each with its own <html> layout
     api/                  better-auth handler, /api/health
     sitemap.ts robots.ts manifest.ts global-error.tsx not-found.tsx
@@ -222,8 +227,8 @@ src/
     constants/ hooks/ lib/ utils/
   configs/                site, dashboard navigation and auth configuration
   instrumentation.ts      boot: verifies the mailer; onRequestError -> reportError
-  proxy.ts                Next.js proxy (rate limit + optimistic auth redirect -
-                          never the real security gate; see features/auth/server)
+  proxy.ts                Next.js proxy (rate limit + optimistic auth redirect.
+                          Never the real security gate; see features/auth/server)
 migrations/               Drizzle SQL migrations
 e2e/                      Playwright specs (smoke + auth flow)
 scripts/                  seed.ts, start-standalone.sh
@@ -233,82 +238,85 @@ scripts/                  seed.ts, start-standalone.sh
 
 ### Server Action client hierarchy (`src/server/actions/client.ts`)
 
-```
-publicAction                       -> logging + error handling (base)
-  rateLimitedPublicAction          -> + general IP rate limit
-  authRoutesActionClient           -> + stricter auth-route rate limit
-  authenticatedAction              -> + requires a valid session
-    rateLimitedAuthenticatedAction -> + per-user rate limit
-      adminAction                  -> + requires role === "admin"
+Each client adds one thing on top of the one before it:
+
+```mermaid
+flowchart TD
+    A["publicAction<br/>logging + error handling"]
+    A --> B["rateLimitedPublicAction<br/>+ general IP rate limit"]
+    A --> C["authRoutesActionClient<br/>+ stricter auth-route rate limit"]
+    A --> D["authenticatedAction<br/>+ requires a valid session"]
+    D --> E["rateLimitedAuthenticatedAction<br/>+ per-user rate limit"]
+    E --> F["adminAction<br/>+ requires role = admin"]
 ```
 
-`adminAction` is built on `rateLimitedAuthenticatedAction`, so admin
-mutations are rate limited per user as well.
+`adminAction` sits on top of `rateLimitedAuthenticatedAction`, so admin
+mutations are rate limited per user too.
 
-Errors: throw a better-auth `APIError`, or `ActionError` (`src/server/actions/action-error.ts`)
-for anything else you want shown to the user verbatim (not found, forbidden,
-etc). Any other thrown error is masked to a generic message and reported -
-see the comment in `action-error.ts` for why that distinction exists.
+For errors, throw a better-auth `APIError`, or an `ActionError`
+(`src/server/actions/action-error.ts`) for anything else you want the user to
+see as written: not found, forbidden and so on. Any other error is replaced with
+a generic message and reported. The comment in `action-error.ts` explains why
+the two are treated differently.
 
 ### Adding a new feature
 
-`src/features/notification` is the complete, working example: copy its shape.
+`src/features/notification` is a complete, working feature. Copy its shape.
 
-1. `server/db-schema.ts` - table, with an indexed FK back to `user` if it's
-   user-owned. Re-export it from `src/server/db/schema.ts`, then
-   `pnpm db:generate` and commit the new file in `migrations/`
-   (`migrations/0001_add_notifications.sql` came from exactly this).
-2. `server/repository.ts` - queries, each taking the scoping id (`userId`,
-   later `organizationId`) as an explicit parameter.
-3. `server/<name>-service.ts` - business logic, calls the repository.
-4. `schemas.ts` - Zod schemas, no `userId` field (it comes from `ctx.user.id`,
-   never from client input).
-5. `actions/<name>-action.ts` - `next-safe-action` actions using
+1. `server/db-schema.ts`: the table, with an indexed foreign key back to `user`
+   if users own the rows. Re-export it from `src/server/db/schema.ts`, run
+   `pnpm db:generate` and commit the new folder in `migrations/`.
+2. `server/repository.ts`: the queries. Each one takes the scoping id (`userId`,
+   or later `organizationId`) as an explicit parameter.
+3. `server/<name>-service.ts`: business logic, which calls the repository.
+4. `schemas.ts`: Zod schemas with no `userId` field. The id comes from
+   `ctx.user.id`, never from client input.
+5. `actions/<name>-action.ts`: `next-safe-action` actions built on
    `authenticatedAction` / `rateLimitedAuthenticatedAction` (or `adminAction`).
-6. `hooks/` - TanStack Query hooks that call the actions. Server Components
-   read through the service directly and can pass the result as `initialData`
-   (the dashboard layout does this for notifications); only mutations go
+6. `hooks/`: TanStack Query hooks that call the actions. Server Components read
+   through the service directly and can pass the result in as `initialData`
+   (the dashboard layout does this for notifications). Only mutations go
    through actions.
-7. `components/` and an `index.ts` exporting the client-safe public API (keep
-   server-only modules out of that barrel).
-8. Add tests next to the code (`schemas.test.ts` is the pattern) and a nav
-   entry in `src/configs/dashboard-config.ts` (`adminOnly: true` for admin
-   pages, guarded on the page with `requireAdmin`).
+7. `components/`, plus an `index.ts` that exports the client-safe public API.
+   Keep server-only modules out of that barrel.
+8. Tests next to the code (`schemas.test.ts` is the pattern) and a nav entry in
+   `src/configs/dashboard-config.ts`. For admin pages set `adminOnly: true` and
+   guard the page with `requireAdmin`.
 
 ## Docker
 
-Compose runs the dev infrastructure by default; the `app` profile adds the
-migration job and the app itself:
+By default, Compose runs only the development infrastructure. The `app` profile
+adds the migration job and the app itself:
 
 ```bash
 pnpm docker:up                                  # postgres, valkey, redis-http-proxy, mailpit
 docker compose --profile app up -d --build      # + migrate (runs first, then exits) + app
 ```
 
-Inside the compose network the `app` service overrides `DB_URL`, the Upstash
-URL/token and the SMTP host/port/TLS so a `.env` written for `pnpm dev`
-(`127.0.0.1`) keeps working.
+Inside the compose network, the `app` service overrides `DB_URL`, the Upstash
+URL and token, and the SMTP host, port and TLS mode. That way a `.env` written
+for `pnpm dev` (with `127.0.0.1`) keeps working.
 
-Standalone image (multi-stage, non-root `nodejs` user, healthcheck on
-`/api/health`):
+The standalone image is multi-stage, runs as the non-root `nodejs` user and has
+a healthcheck on `/api/health`:
 
 ```bash
 docker build -t nextjs-boilerplate .
 docker run -p 3000:3000 --env-file .env nextjs-boilerplate
 ```
 
-The image installs an exact pnpm from npm (`--build-arg PNPM_VERSION=...`,
-default matches CI) because Node 25+ images no longer ship Corepack. Keep
+The image installs a pinned pnpm from npm (`--build-arg PNPM_VERSION=...`, and
+the default matches CI) because Node 25+ images no longer ship Corepack. Keep
 `NODE_VERSION` and `PNPM_VERSION` in the Dockerfile in step with
 `.github/workflows/ci.yaml`.
 
-`docker run --env-file` takes values literally: it does not strip quotes or
-trailing `# comments`, unlike compose and dotenv. Use plain `KEY=value` lines
-there.
+`docker run --env-file` takes values literally. Unlike compose and dotenv, it
+doesn't strip quotes or trailing `# comments`, so use plain `KEY=value` lines
+in that file.
 
 ### Migrations in Docker
 
-The runtime image deliberately has no `drizzle-kit`. Migrations run from a
+The runtime image has no `drizzle-kit` on purpose. Migrations run from a
 separate `migrator` target, as a one-off job before (or alongside) each deploy:
 
 ```bash
@@ -316,21 +324,22 @@ docker build --target migrator -t nextjs-boilerplate-migrate .
 docker run --rm -e DB_URL=postgresql://user:pass@host:5432/db nextjs-boilerplate-migrate
 ```
 
-With compose, the `migrate` service builds the same target, points at the
-compose Postgres and must finish successfully before `app` starts
-(`service_completed_successfully`). Locally, `pnpm db:migrate` does the same.
+With compose, the `migrate` service builds the same target, points it at the
+compose Postgres and has to finish successfully before `app` starts
+(`service_completed_successfully`). Locally, `pnpm db:migrate` does the same
+job.
 
-The migrator image deletes the Go-built native binaries that come with the dev
-dependencies (esbuild and the native `tsc`; see the `migrator-deps` stage in the
-`Dockerfile`). `drizzle-kit migrate` does not use them, and they would otherwise
-make the Trivy gate fail on every Go standard-library CVE. Do not run
-`drizzle-kit generate` or `studio` inside that image; run those locally.
+The migrator image deletes two Go-built binaries that come with the dev
+dependencies: esbuild and the native `tsc` (see the `migrator-deps` stage in the
+`Dockerfile`). `drizzle-kit migrate` doesn't use them, and if they stayed, the
+Trivy gate would fail on every Go standard-library CVE. Don't run
+`drizzle-kit generate` or `studio` inside that image. Run those locally.
 
 ### `NEXT_PUBLIC_*` build args
 
-`NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME` are inlined into the client
-bundle by `next build`, so they cannot be changed at `docker run`. Pass them
-when building:
+`next build` copies `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME` into the
+client bundle, so you can't change them with `docker run`. Pass them when you
+build:
 
 ```bash
 docker build \
@@ -339,18 +348,20 @@ docker build \
   -t nextjs-boilerplate .
 ```
 
-Defaults are `http://localhost:3000` and `Acme`. `docker compose ... --build`
-reads them from your shell or `.env`; `pnpm docker:build` forwards
-`NEXT_PUBLIC_APP_URL` only (edit the script to add more).
+The defaults are `http://localhost:3000` and `Acme`. `docker compose ... --build`
+reads them from your shell or `.env`. `pnpm docker:build` only forwards
+`NEXT_PUBLIC_APP_URL`, so edit the script if you want it to pass more.
 
-The image build runs with `SKIP_ENV_VALIDATION=1`, so no secrets are needed at
-build time and one image can be promoted across environments. Code that runs
-at import time must therefore not rely on schema defaults (that is why the
-rate limiters in `src/server/rate-limit/policies.ts` are created lazily).
+The image build runs with `SKIP_ENV_VALIDATION=1`. No secrets are needed at
+build time, so one image can be promoted from one environment to the next. The
+catch is that code running at import time can't count on schema defaults, which
+is why the rate limiters in `src/server/rate-limit/policies.ts` are created
+lazily.
 
 ## CI/CD
 
-`.github/workflows/ci.yaml` runs on every push/PR with these jobs:
+`.github/workflows/ci.yaml` runs on every push and pull request. It has these
+jobs:
 
 | Job              | What it does                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -365,70 +376,70 @@ rate limiters in `src/server/rate-limit/policies.ts` are created lazily).
 
 - **Base image:** `node:<version>-trixie-slim` (Debian 13, no build toolchain).
 - **Trivy gate:** `docker-scan` fails on **HIGH/CRITICAL vulnerabilities that
-  already have a fix** (OS packages and libraries). Unfixed ones are ignored
-  so a base-image CVE you cannot patch does not block CI. To accept a fixed
+  already have a fix** (OS packages and libraries). Unfixed ones are ignored,
+  so a base-image CVE you can't patch doesn't block CI. To accept a fixed
   finding, add its CVE id to `.trivyignore` with a reason and a review date.
-- **Reports:** the log shows a table; a SARIF report is also uploaded to the
-  repository's **Security > Code scanning** tab. That upload is skipped for
-  fork PRs and does not fail the build on a private repo without GitHub
-  Advanced Security.
-- **Pinned scanner:** `aquasecurity/trivy-action` is pinned to a full commit
-  SHA (v0.36.0, an immutable release) because its tags were hijacked in
-  March 2026. Verify and update the SHA by hand, do not point it at a tag.
-  The job that runs it holds no registry credentials.
-- **Publishing:** `main` pushes get `latest` and `sha-<short>`; a `v1.2.3` tag
-  gets `1.2.3`, `1.2` and `sha-<short>`. Images are
+- **Reports:** the log shows a table, and a SARIF report is also uploaded to the
+  repository's **Security > Code scanning** tab. That upload is skipped for fork
+  PRs, and on a private repo without GitHub Advanced Security it fails quietly
+  without breaking the build.
+- **Pinned scanner:** `aquasecurity/trivy-action` is pinned to a full commit SHA
+  (v0.36.0, an immutable release), because its tags were hijacked in March 2026.
+  Check and update the SHA by hand instead of pointing it at a tag. The job
+  that runs it holds no registry credentials.
+- **Publishing:** pushes to `main` get `latest` and `sha-<short>`. A `v1.2.3`
+  tag gets `1.2.3`, `1.2` and `sha-<short>`. The images are
   `ghcr.io/<owner>/<repo>` (app) and `ghcr.io/<owner>/<repo>-migrate`
-  (migrator). New GHCR packages are private: change their visibility in the
-  package settings if they should be public.
+  (migrator). New GHCR packages start out private, so change their visibility
+  in the package settings if they should be public.
 - **`NEXT_PUBLIC_*`:** these are baked into the client bundle, so set the
   repository **variables** `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME`
-  (Settings > Secrets and variables > Actions > Variables) before relying on a
-  published image. Without them the defaults (`http://localhost:3000`,
-  `Acme`) are baked in.
+  (Settings > Secrets and variables > Actions > Variables) before you rely on a
+  published image. Without them, the defaults (`http://localhost:3000` and
+  `Acme`) get baked in.
 
 ```bash
 docker pull ghcr.io/<owner>/<repo>:latest
 ```
 
 Dependabot (`.github/dependabot.yml`) keeps npm, GitHub Actions, Docker and
-compose dependencies current. Keep the Node version in `package.json`, `Dockerfile` and
-`ci.yaml` in sync.
+compose dependencies up to date. Keep the Node version the same in
+`package.json`, the `Dockerfile` and `ci.yaml`.
 
 ## Security
 
 - [x] Security headers (HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
-- [x] Content-Security-Policy - static, set in `next.config.ts` (see below)
+- [x] Content-Security-Policy, static, set in `next.config.ts` (see below)
 - [x] poweredByHeader: false
 - [x] Non-root Docker user + container healthcheck (`/api/health`)
 - [x] .env excluded from image and git
-- [x] Rate limiting (proxy + server actions + better-auth endpoints), fail mode in one place (`rate-limit/check.ts`)
-- [x] Client IP taken from a configured trusted header, never from a spoofable one
+- [x] Rate limiting (proxy + server actions + better-auth endpoints), with the fail mode set in one place (`rate-limit/check.ts`)
+- [x] Client IP taken from a configured trusted header, never from one a client can spoof
 - [x] Zod validation on all server actions; admin actions re-checked on the server
 - [x] scrypt password hashing (via better-auth)
-- [x] No secrets in logs, no PII in email logs, generic error pages
+- [x] No secrets in logs, no personal data in email logs, generic error pages
 - [x] Seed script refuses to run in production by default
 - [ ] Nonce- or hash-based CSP without `'unsafe-inline'` (optional, see below)
 
 ### Content-Security-Policy and the upgrade path
 
-The CSP is a static header in `next.config.ts`
-(`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, ...). It
-still allows `'unsafe-inline'` for scripts and styles because Next.js emits
-inline bootstrap scripts, and `img-src https:` because a profile picture can
-be any https URL. It is static on purpose: a nonce has to be generated per
+The CSP is a static header set in `next.config.ts` (`default-src 'self'`,
+`frame-ancestors 'none'`, `object-src 'none'`, and so on). It still allows
+`'unsafe-inline'` for scripts and styles, because Next.js emits inline
+bootstrap scripts, and `img-src https:`, because a profile picture can be any
+https URL. It's static on purpose. A nonce has to be generated for every
 request, which forces every page to render dynamically and turns off static
 optimization for the public pages.
 
 To tighten it, follow the
 [Next.js CSP guide](https://nextjs.org/docs/app/guides/content-security-policy):
 
-1. **Nonces** - generate a nonce per request in `src/proxy.ts`, put it in the
+1. **Nonces.** Generate a nonce per request in `src/proxy.ts`, put it in the
    CSP header (`script-src 'self' 'nonce-...' 'strict-dynamic'`) and drop
-   `'unsafe-inline'` for scripts. Cost: all pages become dynamic.
-2. **Subresource Integrity** (experimental in Next.js) - hash-based policy that
-   keeps static rendering. Check its current status before relying on it.
-3. Either way, list third-party origins you add (analytics, fonts, avatar
+   `'unsafe-inline'` for scripts. The cost is that every page becomes dynamic.
+2. **Subresource Integrity** (experimental in Next.js). A hash-based policy that
+   keeps static rendering. Check its current status before you rely on it.
+3. Either way, list any third-party origins you add (analytics, fonts, avatar
    CDNs) in the matching directive, and consider narrowing `img-src`.
 
 ## License

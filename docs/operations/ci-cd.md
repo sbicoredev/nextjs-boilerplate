@@ -4,18 +4,28 @@ The pipeline is `.github/workflows/ci.yaml` (GitHub Actions).
 
 ## Triggers
 
-- Push to `main`.
-- Push of a tag matching `v*.*.*`.
-- Pull requests targeting `main`.
+- A push to `main`.
+- A push of a tag that matches `v*.*.*`.
+- Pull requests that target `main`.
 
-Runs of the same branch or PR cancel earlier ones (`concurrency`). The default
-token permission is `contents: read`; jobs that need more declare it.
+A new run for the same branch or PR cancels the earlier one (`concurrency`). The
+default token permission is `contents: read`, and jobs that need more declare it
+themselves.
 
-Tool versions are set once at the top: `NODE_VERSION: 26.15.0` and
-`PNPM_VERSION: 12.29.0`. Keep them identical to `package.json` `engines` and the
-Dockerfile.
+The tool versions are set once at the top: `NODE_VERSION: 26.15.0` and
+`PNPM_VERSION: 12.29.0`. Keep them identical to `engines` in `package.json` and
+to the Dockerfile.
 
 ## Jobs
+
+```mermaid
+flowchart LR
+    quality --> e2e
+    quality --> scan["docker-scan<br/>(app and migrate images)"]
+    scan -->|"pushes only"| publish["docker-publish"]
+    build
+    audit
+```
 
 | Job              | Needs         | Runs on       | What it does                                                                                                   |
 | ---------------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -30,58 +40,59 @@ Dockerfile.
 
 The job sets `NODE_ENV=production`, the public URL and name, a throwaway
 `BETTER_AUTH_SECRET`, SMTP pointing at Mailpit on `127.0.0.1:1025` with
-`SMTP_SERVER_TLS=none`, and `RATE_LIMIT_ENABLED=false` (the suite does not use
+`SMTP_SERVER_TLS=none`, and `RATE_LIMIT_ENABLED=false` (the suite doesn't use
 Redis). The Playwright config starts `pnpm start` itself and waits for
-`/api/health`. The HTML report is uploaded as the `playwright-report` artifact
-for 7 days.
+`/api/health`. The HTML report is uploaded as the `playwright-report` artifact and
+kept for 7 days.
 
-Reproduce it locally: `pnpm docker:up && pnpm db:migrate && pnpm build &&
+To reproduce it locally, run `pnpm docker:up && pnpm db:migrate && pnpm build &&
 pnpm test:e2e`.
 
 ### Docker scan
 
-- Builds each image once with Buildx and the GitHub Actions layer cache, using the
-  same build arguments as publishing so layers are reused.
+- Each image is built once with Buildx and the GitHub Actions layer cache, using
+  the same build arguments as publishing, so the layers get reused.
 - **SARIF step**: runs Trivy (vulnerabilities only, HIGH and CRITICAL, unfixed
-  ignored) and never fails, then uploads the report to **Security, Code
-  scanning**. The upload is skipped for fork PRs and tolerated on private
-  repositories without GitHub Advanced Security.
+  ones ignored) and never fails. It then uploads the report to **Security, Code
+  scanning**. The upload is skipped for fork PRs, and on private repositories
+  without GitHub Advanced Security it's allowed to fail.
 - **Gate step**: runs Trivy again and fails the job on HIGH or CRITICAL
-  vulnerabilities **that already have a fix**. Vulnerabilities without a fix are
-  not shown, so a base-image issue you cannot patch does not block CI.
-- To accept a finding, add its CVE id to `.trivyignore` with a reason and a
-  review date.
+  vulnerabilities **that already have a fix**. Vulnerabilities without a fix
+  aren't shown, so a base-image issue you can't patch doesn't block CI.
+- To accept a finding, add its CVE id to `.trivyignore` with a reason and a review
+  date.
 - The scanner action is pinned to a full commit SHA (v0.36.0, an immutable
   release), because its tags were force-pushed to malicious code in March 2026.
-  Verify a new SHA yourself before updating it (for example with
+  Verify a new SHA yourself before you update it (for example with
   `git ls-remote https://github.com/aquasecurity/trivy-action <tag>`), and never
   point it at a moving tag. This job holds **no registry credentials**.
-- Other third-party actions are pinned by major version, except
+- The other third-party actions are pinned by major version, except
   `pnpm/action-setup`, which is pinned by SHA.
 
 ### Publishing
 
-`docker-publish` runs only after the scan passes and only on pushes (never on pull
-requests). It logs in to GHCR with `GITHUB_TOKEN` and needs `packages: write`.
+`docker-publish` runs only after the scan passes, and only on pushes (never on
+pull requests). It logs in to GHCR with `GITHUB_TOKEN` and needs
+`packages: write`.
 
 | Event          | Tags                          |
 | -------------- | ----------------------------- |
 | push to `main` | `latest`, `sha-<short>`       |
 | tag `v1.2.3`   | `1.2.3`, `1.2`, `sha-<short>` |
 
-Images: `ghcr.io/<owner>/<repo>` (app, target `runner`) and
-`ghcr.io/<owner>/<repo>-migrate` (target `migrator`). The image name is
-lower-cased automatically.
+The images are `ghcr.io/<owner>/<repo>` (the app, target `runner`) and
+`ghcr.io/<owner>/<repo>-migrate` (the migrator, target `migrator`). The image name
+is lowercased automatically.
 
-Set the repository **variables** `NEXT_PUBLIC_APP_URL` and
-`NEXT_PUBLIC_APP_NAME` (Settings, Secrets and variables, Actions, Variables).
-They are build arguments; without them `http://localhost:3000` and `Acme` are
-baked into the published image.
+Set the repository **variables** `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME`
+(Settings, Secrets and variables, Actions, Variables). They're build arguments.
+Without them, `http://localhost:3000` and `Acme` get baked into the published
+image.
 
 ## Dependabot
 
 `.github/dependabot.yml` checks weekly for npm (minor and patch updates grouped
-into one PR, up to 10 open), GitHub Actions, Docker and docker-compose.
+into one PR, with up to 10 open), GitHub Actions, Docker and docker-compose.
 
 ## Local equivalents
 
@@ -97,11 +108,11 @@ into one PR, up to 10 open), GitHub Actions, Docker and docker-compose.
 
 ## Changing the pipeline
 
-- Update Node or pnpm versions in the workflow, `Dockerfile` and `package.json`
-  together.
-- Pin new third-party actions to a commit SHA where they run with elevated
+- Update the Node and pnpm versions in the workflow, the `Dockerfile` and
+  `package.json` together.
+- Pin new third-party actions to a commit SHA when they run with elevated
   permissions or touch credentials.
-- Keep scanning and publishing in separate jobs so scanner code never sees
+- Keep scanning and publishing in separate jobs, so scanner code never sees
   registry credentials.
-- Add a job to `needs` chains deliberately: `e2e` and `docker-scan` wait on
-  `quality`, so a type error fails fast.
+- Be deliberate when you add a job to a `needs` chain. `e2e` and `docker-scan`
+  wait on `quality`, so a type error fails fast.

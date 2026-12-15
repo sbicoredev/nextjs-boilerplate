@@ -1,24 +1,24 @@
 # Deployment
 
-The recommended artifact is the Docker image produced by the repository's
-`Dockerfile`. This page covers what a production environment needs, regardless of
-where it runs (a VM, Kubernetes, ECS, Fly, Render and so on).
+The recommended way to ship this app is the Docker image built from the
+repository's `Dockerfile`. This page covers what a production environment needs,
+wherever it runs (a VM, Kubernetes, ECS, Fly, Render and so on).
 
 ## What you need
 
-| Component       | Requirement                                                                               |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| App runtime     | The `runner` image, or Node >= 26.15 running the standalone build                         |
-| PostgreSQL      | Reachable through `DB_URL`; managed Postgres is fine                                      |
-| Redis (Upstash) | An Upstash Redis REST URL and token, because rate limiting is on by default in production |
-| SMTP            | A transactional email provider                                                            |
-| HTTPS           | Terminated by your proxy or platform. HSTS and secure cookies assume it                   |
-| Migration job   | The `migrator` image, run before each deploy                                              |
+| Component       | Requirement                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| App runtime     | The `runner` image, or Node >= 26.15 running the standalone build                                |
+| PostgreSQL      | Reachable through `DB_URL`; managed Postgres is fine                                             |
+| Redis (Upstash) | An Upstash Redis REST URL and token, because rate limiting is on by default in production        |
+| SMTP            | A transactional email provider                                                                   |
+| HTTPS           | Terminated by your proxy or platform. HSTS and secure cookies assume it                          |
+| Migration job   | The `migrator` image, run before each deploy                                                     |
 
 ## Deploy steps
 
-1. **Build** the image with the production `NEXT_PUBLIC_*` values (they are baked
-   in):
+1. **Build** the image with your production `NEXT_PUBLIC_*` values, because they
+   get baked in:
 
    ```bash
    docker build \
@@ -27,11 +27,12 @@ where it runs (a VM, Kubernetes, ECS, Fly, Render and so on).
      -t my-app .
    ```
 
-   Or pull the image CI published to GHCR. No secrets are needed at build time.
+   Or pull the image CI published to GHCR. You don't need any secrets at build
+   time.
 2. **Migrate** the database with the migrator image. See
    [Docker](docker.md#migrations).
 3. **Start** the app container with the environment below.
-4. **Verify** `GET /api/health` returns `200`, then sign up and check that a
+4. **Verify** that `GET /api/health` returns `200`. Then sign up and check that a
    verification email arrives.
 
 ## Production environment
@@ -40,27 +41,27 @@ Set these in your platform's secret store, never in the image:
 
 | Variable                                                      | Value                                                            |
 | ------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `NODE_ENV`                                                    | `production` (set by the image)                                  |
+| `NODE_ENV`                                                    | `production` (the image sets it)                                 |
 | `DB_URL`                                                      | production connection string, with SSL if your provider needs it |
 | `BETTER_AUTH_URL`                                             | the public base URL, `https://...`                               |
 | `BETTER_AUTH_SECRET`                                          | a unique random value: `openssl rand -base64 32`                 |
 | `SMTP_SERVER_*`, `EMAIL_FROM`                                 | your provider. Use port 587 (`starttls`) or 465 (`implicit`)     |
 | `UPSTASH_REDIS_REST_URL`, `_TOKEN`                            | from the Upstash console                                         |
-| `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_*`       | tuned for real traffic (schema defaults are 5 per 60 s)          |
+| `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_*`       | tuned for real traffic (the schema defaults are 5 per 60 s)      |
 | `CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS` / `TRUSTED_PROXIES` | see below                                                        |
 | `GOOGLE_*`, `GITHUB_*`                                        | optional OAuth credentials                                       |
 
 `BETTER_AUTH_SECRET` signs sessions and encrypts stored OTPs. Rotating it signs
-every user out. Use a different value per environment.
+every user out. Use a different value in each environment.
 
-Full list: [Environment variables](../reference/environment-variables.md).
+The full list is in [Environment variables](../reference/environment-variables.md).
 
 ## Running behind a reverse proxy
 
-Rate limits and the session's `ip_address` come from the client IP. Next.js 15
-and later cannot read it from the socket, so the app reads a header, and that
-header must be one **only your proxy can set**. A header a client can send freely
-lets it pick its own rate-limit bucket.
+Rate limits and the session's `ip_address` both come from the client IP. Next.js
+15 and later can't read it from the socket, so the app reads a header. That header
+has to be one **only your proxy can set**. If a client can send it freely, it can
+pick its own rate-limit bucket.
 
 | Your proxy                                                                                                   | Configure                                                                               |
 | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -68,40 +69,48 @@ lets it pick its own rate-limit bucket.
 | Only appends to `x-forwarded-for`                                                                            | `TRUSTED_PROXY_HOPS` = number of proxies and load balancers you run in front of the app |
 | Chain with `x-forwarded-for` and you use better-auth's limiter                                               | also `TRUSTED_PROXIES` with the proxies' IPs or CIDRs                                   |
 
-For `x-forwarded-for` the client is the entry `TRUSTED_PROXY_HOPS` places from
-the **right**: each proxy appends what it saw, and everything to its left may have
-been written by the client. Example: with client, Cloudflare, load balancer, app,
-the app receives `x-forwarded-for: <client>, <cloudflare ip>`. There are two
-trusted proxies, so set `TRUSTED_PROXY_HOPS=2` and the client is the second entry
+With `x-forwarded-for`, the client is the entry `TRUSTED_PROXY_HOPS` places from
+the **right**. Each proxy appends what it saw, and everything to the left of that
+may have been written by the client. Here's an example with the client,
+Cloudflare, a load balancer and the app:
+
+```mermaid
+flowchart LR
+    C["Client"] --> CF["Cloudflare"]
+    CF --> LB["Load balancer"]
+    LB -->|"x-forwarded-for: CLIENT_IP, CLOUDFLARE_IP"| App
+```
+
+The app receives `x-forwarded-for: CLIENT_IP, CLOUDFLARE_IP`. Two proxies are
+trusted, so set `TRUSTED_PROXY_HOPS=2`, which makes the client the second entry
 from the right.
 
-better-auth skips multi-value headers such as a chained `x-forwarded-for` unless it
-is told which proxies to trust, so set `TRUSTED_PROXIES` when you rely on that
-header; otherwise better-auth's own limiter and the session IP may not see a
+better-auth ignores multi-value headers such as a chained `x-forwarded-for`
+unless you tell it which proxies to trust. Set `TRUSTED_PROXIES` when you rely on
+that header. Otherwise better-auth's own limiter and the session IP may not see a
 client address.
 
 If the configured header is missing, requests share a single `anonymous` bucket.
 "Everyone is rate limited together" almost always means a wrong header name or a
-proxy that does not set it.
+proxy that doesn't set it.
 
-Resolution logic and tests: `src/server/resolve-client-ip.ts`.
+The resolution logic and its tests are in `src/server/resolve-client-ip.ts`.
 
 ## Health checks and probes
 
-`GET /api/health` returns `200` when the database answers `select 1` and `503`
-otherwise, with no detail in the body. The image's `HEALTHCHECK` uses it. Use it
-for Kubernetes readiness and liveness probes or load balancer checks.
+`GET /api/health` returns `200` when the database answers `select 1`, and `503`
+otherwise, with no detail in the body. The image's `HEALTHCHECK` uses it. You can
+use it for Kubernetes readiness and liveness probes or for load balancer checks.
 
-It requires no authentication and is not rate limited. It does not check Redis or
-SMTP.
+It needs no authentication and isn't rate limited. It doesn't check Redis or SMTP.
 
 ## Scaling out
 
-The app is stateless: sessions live in Postgres and rate-limit counters in Redis.
-You can run several instances behind a load balancer. Requirements:
+The app is stateless. Sessions live in Postgres, and the rate-limit counters live
+in Redis. You can run several instances behind a load balancer, as long as:
 
-- the same `BETTER_AUTH_SECRET` everywhere;
-- a shared Redis (Upstash) so limits are global;
+- every instance has the same `BETTER_AUTH_SECRET`;
+- they share one Redis (Upstash), so the limits are global;
 - migrations run once per release, not once per instance.
 
 The Next.js build cache and any ISR cache are per instance.
@@ -110,18 +119,18 @@ The Next.js build cache and any ISR cache are per instance.
 
 - Tag releases `vX.Y.Z` to get semver image tags from CI.
 - Deploy by image tag or digest, not `latest`.
-- Roll back by redeploying the previous image. Schema changes must be backward
-  compatible for that to be safe: see
+- To roll back, redeploy the previous image. That's only safe if your schema
+  changes are backward compatible. See
   [safe schema changes](../guides/database-and-migrations.md#safe-schema-changes).
 
 ## First admin in production
 
-Do not run `pnpm db:seed` against production; it creates a public, well-known
-password. Create the account through the sign-up page and verify the email, then
-promote it in the database:
+Don't run `pnpm db:seed` against production, because it creates an account with a
+public, well-known password. Instead, create the account on the sign-up page and
+verify the email, then promote it in the database:
 
 ```sql
-UPDATE "user" SET role = 'admin' WHERE email = 'you@example.com';
+UPDATE "users" SET role = 'admin' WHERE email = 'you@example.com';
 ```
 
 ## Post-deploy smoke test
@@ -131,9 +140,9 @@ curl -fsS https://app.example.com/api/health
 curl -sI https://app.example.com/signin | grep -i -E 'content-security-policy|strict-transport'
 ```
 
-You can also run the Playwright suite against the deployment:
+You can also run the Playwright suite against the deployment with
 `E2E_BASE_URL=https://staging.example.com pnpm test:e2e`. The auth spec reads OTPs
-from Mailpit, so it only works against environments that deliver to Mailpit.
+from Mailpit, so it only works against environments that deliver mail to Mailpit.
 
-Go through the [production checklist](security.md#production-checklist) before
+Go through the [production checklist](security.md#production-checklist) before you
 launch.

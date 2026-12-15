@@ -12,32 +12,34 @@ How to change the schema, apply migrations and work with the local database.
    pnpm db:generate
    ```
 
-4. Read the generated SQL in `migrations/`. Check it does what you meant,
-   especially renames (Drizzle may generate drop and add) and `NOT NULL`
-   columns on tables that already have rows.
+4. Read the SQL it generated in `migrations/`. Check that it does what you meant,
+   especially for renames (Drizzle may generate a drop and an add) and for
+   `NOT NULL` columns on tables that already have rows.
 5. Apply it:
 
    ```bash
    pnpm db:migrate
    ```
 
-6. Commit **both** the new `.sql` file and the changes under `migrations/meta/`
-   (`_journal.json` and the snapshot). The journal is what orders migrations.
+6. Commit the whole new folder under `migrations/`. It's named with a timestamp
+   and holds a `migration.sql` file and a `snapshot.json` file. The snapshot is
+   what Drizzle compares against the next time you generate a migration.
 
-Never edit a migration that has already been applied elsewhere. Add a new one.
+Never edit a migration that has already been applied somewhere else. Add a new
+one instead.
 
 ## Quick iteration
 
-For a throwaway local database you can skip migration files:
+On a throwaway local database you can skip the migration files:
 
 ```bash
 pnpm db:push
 ```
 
-Do not use it against shared or production databases, and do not commit schema
-changes without generating a migration afterwards.
+Don't use it on shared or production databases, and don't commit schema changes
+without generating a migration afterwards.
 
-`pnpm db:studio` opens Drizzle Studio for browsing data.
+`pnpm db:studio` opens Drizzle Studio, where you can browse the data.
 
 ## Resetting local data
 
@@ -50,13 +52,16 @@ pnpm db:migrate
 pnpm db:seed                     # with pnpm dev running
 ```
 
+`make db-reset` does the same in one step. See the
+[Makefile reference](../reference/makefile.md).
+
 ## Changing the better-auth schema
 
-better-auth tables (`user`, `session`, `account`, `verification`) are defined in
-`src/features/auth/server/db-schema.ts`. After adding a better-auth plugin that
-needs new fields, update that file to match what the plugin expects (the
-better-auth CLI can print the required schema), then generate a migration as
-usual.
+The better-auth tables (`users`, `sessions`, `accounts` and `verifications`) are
+defined in `src/features/auth/server/db-schema.ts`. Suppose you add a
+better-auth plugin that needs new fields. Update that file to match what the
+plugin expects (the better-auth CLI can print the schema it needs), then
+generate a migration as usual.
 
 ## Applying migrations in other environments
 
@@ -67,7 +72,8 @@ usual.
 | CI end-to-end  | `pnpm db:migrate` against the Postgres service container     |
 | Production     | run the `migrator` image as a one-off job before each deploy |
 
-The runtime image does not contain `drizzle-kit`. Build and run the migrator:
+The runtime image doesn't contain `drizzle-kit`. Build and run the migrator
+instead:
 
 ```bash
 docker build --target migrator -t nextjs-boilerplate-migrate .
@@ -78,25 +84,27 @@ CI publishes the same image as `ghcr.io/<owner>/<repo>-migrate`.
 
 ## Safe schema changes
 
-Deploys overlap: for a short time the old app version runs against the new
-schema. Prefer changes that are compatible with both:
+Deploys overlap. For a short time, the old version of the app runs against the
+new schema. Prefer changes that work with both:
 
 - **Add, then backfill, then constrain.** Add a nullable column, deploy code that
-  writes it, backfill, then add `NOT NULL` in a later migration.
-- **Rename in steps.** Add the new column, copy, switch reads, drop the old one
-  later.
-- **Drop last.** Remove code that uses a column before dropping it.
+  writes to it, backfill the old rows, and add `NOT NULL` in a later migration.
+- **Rename in steps.** Add the new column, copy the data, switch the reads over,
+  and drop the old column later.
+- **Drop last.** Remove the code that uses a column before you drop it.
 
 ## Seed data
 
 `pnpm db:seed` (`scripts/seed.ts`) creates the admin account and two demo
-notifications. It needs the dev server running because it signs up through the
-real HTTP endpoint. Extend it for your own fixtures; keep the production guard
-at the top of the file.
+notifications. It needs the dev server running, because it signs up through the
+real HTTP endpoint. Extend it for your own fixtures, and keep the production
+guard at the top of the file.
 
 ## Connection settings
 
-`DB_URL` is the only database setting. The `pg` pool uses its defaults; if you
-need limits, SSL options or a read replica, change
-`src/server/db/client.ts`. Managed Postgres providers usually need
-`?sslmode=require` in the connection string.
+`DB_URL` is the only database setting you configure through the environment. The
+pool itself is set up in `src/server/db/client.ts`: at most 10 connections, a
+30 s idle timeout, a 5 s wait to get a connection and a 30 s statement timeout.
+If you need different limits, SSL options or a read replica, change that file.
+Managed Postgres providers usually need `?sslmode=require` in the connection
+string.

@@ -1,6 +1,6 @@
 # Configuration files
 
-What each file in the repository root and `src/configs` does.
+What each file in the repository root and in `src/configs` does.
 
 ## Application configuration (`src/configs`)
 
@@ -10,14 +10,14 @@ What each file in the repository root and `src/configs` does.
 | `dashboard-config.ts` | Sidebar navigation (`dashboardNav`): links, groups and `adminOnly` flags                                                                                          |
 | `auth-config.ts`      | Sign-up switch, email and password settings, OTP limits, enabled OAuth providers (server-only)                                                                    |
 
-Edit `site-config.ts` when you rebrand the template: it still contains the
-original author's name and links.
+Edit `site-config.ts` when you rebrand the template. It still has the original
+author's name and links.
 
 ## Next.js
 
 **`next.config.ts`**
 
-- Imports the env modules so `next build` validates configuration.
+- Imports the env modules, so `next build` validates the configuration.
 - `output: "standalone"` for the minimal Docker runtime.
 - `poweredByHeader: false`, `compress: true`, `reactStrictMode: true`.
 - `images.formats`: AVIF and WebP.
@@ -26,10 +26,10 @@ original author's name and links.
 - Security headers on every route, including the static
   Content-Security-Policy. See [Security](../operations/security.md).
 
-**`src/proxy.ts`**: request proxy (rate limit and optimistic redirect). See
-[Routes](routes.md#proxy-behaviour-srcproxyts).
+**`src/proxy.ts`**: the request proxy (rate limit and optimistic redirect). See
+[Routes](routes.md#proxy-behavior-srcproxyts).
 
-**`src/instrumentation.ts`**: `register()` verifies the mailer at boot;
+**`src/instrumentation.ts`**: `register()` verifies the mailer at boot, and
 `onRequestError` forwards uncaught errors to `reportError`.
 
 ## TypeScript (`tsconfig.json`)
@@ -39,11 +39,12 @@ original author's name and links.
   `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`,
   `noImplicitOverride`, `useUnknownInCatchVariables`.
 - `allowJs` and `checkJs` are on.
-- Path aliases, which Vitest mirrors: `~/components/*`, `~/constants/*`,
+- Path aliases, which Vitest repeats: `~/components/*`, `~/constants/*`,
   `~/contexts/*`, `~/env/*`, `~/hooks/*`, `~/lib/*`, `~/utils/*` (all under
-  `src/shared/`) and `~/*` (under `src/`).
+  `src/shared/`) and `~/*` (under `src/`). There's also `~/stores/*`, but
+  `src/shared/stores/` doesn't exist yet.
 
-`types.d.ts` declares global helper types: `Prettify`, `Nullable`, `Nullish`,
+`types.d.ts` declares some global helper types: `Prettify`, `Nullable`, `Nullish`,
 `UndefinedToNullable`, `NullableToUndefined` and `NullableToOptional`.
 
 ## Lint and format
@@ -52,13 +53,16 @@ original author's name and links.
 
 - 2 spaces, line width 80, LF.
 - Tailwind class sorting is a warning with a safe auto-fix (`cn`, `clsx`, `cva`,
-  `twMerge` and friends are recognised).
-- Import order: Node and URL imports, packages, `~/` aliases, relative paths,
-  each group separated by a blank line.
-- Barrel files, namespace imports and cognitive complexity are warnings. Existing
-  barrels carry a `biome-ignore` comment with the reason.
+  `twMerge` and similar functions are recognized).
+- Import order: Node and URL imports, packages, `~/` aliases, then relative paths,
+  with a blank line between the groups.
+- Barrel files, namespace imports and cognitive complexity are warnings. The
+  existing barrels carry a `biome-ignore` comment with the reason.
 - `e2e/` and `scripts/` relax `useTopLevelRegex` and `noAwaitInLoops`.
-- Ignored: `node_modules`, `.next`, `dist`, `build`, `public`, `migrations/meta`.
+- Ignored: `node_modules`, `.next`, `dist`, `build`, `public` and
+  `migrations/meta`. That last entry dates from Drizzle's older migration layout.
+  The current `snapshot.json` files live inside each migration folder, so it
+  doesn't cover them.
 
 **`lint-staged`** (in `package.json`) runs `ultracite fix` on staged files.
 **`.husky/pre-commit`** checks the branch name and then runs `lint-staged`.
@@ -77,32 +81,32 @@ original author's name and links.
 | File                | Purpose                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------ |
 | `drizzle.config.ts` | Schema at `src/server/db/schema.ts`, output to `migrations/`, PostgreSQL dialect, `DB_URL` from `.env` |
-| `migrations/`       | Generated SQL and `meta/` (journal and snapshots). Commit all of it                                    |
+| `migrations/`       | Generated SQL: one timestamped folder per migration, with `migration.sql` and `snapshot.json`. Commit all of it |
 
 ## UI tooling
 
 | File                 | Purpose                                                                                                                                         |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components.json`    | shadcn/ui: style `base-vega`, RSC on, base colour `neutral`, CSS variables, Lucide icons, RTL, path aliases, CSS entry `src/styles/globals.css` |
+| `components.json`    | shadcn/ui: style `base-vega`, RSC on, base color `neutral`, CSS variables, Lucide icons, RTL, path aliases, CSS entry `src/styles/globals.css` |
 | `postcss.config.mjs` | Tailwind CSS 4 PostCSS plugin                                                                                                                   |
 
 ## Packaging and containers
 
-| File                  | Purpose                                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Makefile`            | Shortcuts and multi-step workflows. See [Makefile](makefile.md)                                                         |
-| `package.json`        | Scripts, dependencies, `engines` (Node >= 26.15, pnpm >= 12.29), `lint-staged`                                          |
-| `pnpm-workspace.yaml` | Build-script allow list (`@parcel/watcher`, `@swc/core`, `esbuild`, `sharp`) and an Ultracite setting (`skills: false`) |
-| `pnpm-lock.yaml`      | Lockfile; CI installs with `--frozen-lockfile`                                                                          |
-| `Dockerfile`          | Multi-stage build: `deps`, `builder`, `migrator`, `runner`                                                              |
-| `docker-compose.yaml` | Local infrastructure and an optional `app` profile                                                                      |
-| `.dockerignore`       | Keeps tests, docs, markdown, `.env*` and CI files out of the build context                                              |
-| `.env.example`        | Template for every environment variable                                                                                 |
-| `.trivyignore`        | Accepted CVEs for the image scan, with reasons                                                                          |
+| File                  | Purpose                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Makefile`            | Shortcuts and multi-step workflows. See [Makefile](makefile.md)                                                          |
+| `package.json`        | Scripts, dependencies, `engines` (Node >= 26.15, pnpm >= 12.29), `lint-staged`                                           |
+| `pnpm-workspace.yaml` | Build-script allow list (`@parcel/watcher`, `@swc/core`, `esbuild`, `sharp`) and an Ultracite setting (`skills: false`)  |
+| `pnpm-lock.yaml`      | Lockfile; CI installs with `--frozen-lockfile`                                                                           |
+| `Dockerfile`          | Multi-stage build: `deps`, `builder`, `migrator-deps`, `migrator` and `runner`                                           |
+| `docker-compose.yaml` | Local infrastructure and an optional `app` profile                                                                       |
+| `.dockerignore`       | Keeps tests, docs, markdown, `.env*` and CI files out of the build context                                               |
+| `.env.example`        | Template for every environment variable                                                                                  |
+| `.trivyignore`        | Accepted CVEs for the image scan, with reasons                                                                           |
 
-Keep the Node version in `package.json` (`engines`), `Dockerfile`
-(`NODE_VERSION`) and `.github/workflows/ci.yaml` (`NODE_VERSION`) identical, and
-likewise the pnpm version.
+Keep the Node version the same in `package.json` (`engines`), the `Dockerfile`
+(`NODE_VERSION`) and `.github/workflows/ci.yaml` (`NODE_VERSION`), and do the same
+for the pnpm version.
 
 ## GitHub (`.github/`)
 
@@ -116,4 +120,4 @@ likewise the pnpm version.
 ## Repository documents
 
 `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and `LICENSE` (MIT) live in the
-root. Long-form documentation is in `docs/`.
+root. The long-form documentation is in `docs/`.

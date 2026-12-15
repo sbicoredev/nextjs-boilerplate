@@ -1,18 +1,21 @@
 # Server actions
 
 Every mutation goes through [next-safe-action](https://next-safe-action.dev).
-The shared clients live in `src/server/actions/client.ts`. Choosing the right
-client is how an action gets logging, rate limiting and access control.
+The shared clients live in `src/server/actions/client.ts`, and the client you
+pick decides whether an action gets logging, rate limiting and access control.
 
 ## Client hierarchy
 
-```
-publicAction                       logging + error handling (base)
-  rateLimitedPublicAction          + general rate limit, keyed by client IP
-  authRoutesActionClient           + stricter auth-route limit, keyed by client IP
-  authenticatedAction              + requires a valid session
-    rateLimitedAuthenticatedAction + per-user rate limit, keyed by user and action name
-      adminAction                  + requires role === "admin"
+Each client adds one thing to the client it extends:
+
+```mermaid
+flowchart TD
+    A["publicAction<br/>logging + error handling (the base)"]
+    A --> B["rateLimitedPublicAction<br/>+ general rate limit, keyed by client IP"]
+    A --> C["authRoutesActionClient<br/>+ stricter auth-route limit, keyed by client IP"]
+    A --> D["authenticatedAction<br/>+ requires a valid session"]
+    D --> E["rateLimitedAuthenticatedAction<br/>+ per-user limit, keyed by user and action name"]
+    E --> F["adminAction<br/>+ requires role = admin"]
 ```
 
 | Client                           | Use for                                   | Context added             |
@@ -44,13 +47,14 @@ export const deleteNotificationAction = rateLimitedAuthenticatedAction
   });
 ```
 
-Rules:
+A few rules:
 
-- **`metadata({ actionName })` is required.** The metadata schema demands it. The
-  name appears in logs and is the rate-limit identifier for per-user limits.
+- **`metadata({ actionName })` is required.** The metadata schema won't compile
+  without it. The name shows up in logs, and it's also the identifier for the
+  per-user rate limit.
 - **No `userId` in the schema.** Use `ctx.user.id`.
-- **Keep actions thin.** Validate, authorise, then call a service function.
-- **Hooks import actions directly** from `actions/<name>-action.ts`; the files
+- **Keep actions thin.** Validate, authorize, then call a service function.
+- **Hooks import actions directly** from `actions/<name>-action.ts`. Those files
   start with `"use server"`.
 
 ## Error handling
@@ -63,20 +67,22 @@ Rules:
 | `ActionError`          | its message              | no                     |
 | anything else          | `Internal server error.` | yes, via `reportError` |
 
-Use `ActionError` (`src/server/actions/action-error.ts`) for expected,
-user-safe failures: not found, forbidden, rate limited, unauthorized. Without it
-those would be masked as internal errors and pollute the error logs.
+Use `ActionError` (`src/server/actions/action-error.ts`) for failures you expect
+and that are safe to show: not found, forbidden, rate limited, unauthorized.
+Without it, those would be hidden behind the generic message and would fill your
+error logs.
 
 Validation errors use the `flattened` shape (`fieldErrors` and `formErrors`).
 
-Error strings live in `src/shared/constants/error-message.ts`.
+The error strings live in `src/shared/constants/error-message.ts`.
 
 ## Rate limiting in actions
 
 - `authRoutesActionClient` and `rateLimitedPublicAction` look up the client IP
   (`getIP()`) and check the auth or general limiter.
-- `rateLimitedAuthenticatedAction` builds a per-user limiter and uses the
-  action name as the identifier, so each action has its own bucket per user.
+- `rateLimitedAuthenticatedAction` creates a per-user limiter and uses the
+  action name as the identifier, so each action gets its own bucket for each
+  user.
 - Both throw `ActionError("Too many requests. Please try again later.")` when
   the limit is hit **or when the rate-limit backend is unavailable** (fail
   closed).
@@ -98,16 +104,16 @@ See [Rate limiting](rate-limiting.md).
 }
 ```
 
-Inputs and results are deliberately not logged: they contain passwords, OTP codes
-and email addresses.
+Inputs and results are left out of the log on purpose, because they contain
+passwords, OTP codes and email addresses.
 
 ## Calling actions from the client
 
-Client components do not call actions directly in event handlers. They wrap them
-in TanStack Query hooks under `features/<name>/hooks/`. Because next-safe-action
-returns `{ data, serverError, validationErrors }` instead of throwing, hooks turn
-`serverError` into a thrown `Error` so TanStack Query's global handler shows a
-toast:
+Client components don't call actions straight from event handlers. They wrap
+them in TanStack Query hooks under `features/<name>/hooks/`. next-safe-action
+returns `{ data, serverError, validationErrors }` instead of throwing, so the
+hooks turn `serverError` into a thrown `Error`. That lets TanStack Query's global
+handler show a toast:
 
 ```ts
 const result = await listNotificationsAction();
@@ -118,17 +124,17 @@ return result?.data ?? EMPTY;
 ```
 
 See `src/features/notification/hooks/use-notifications.ts`. The global handler
-in `src/shared/lib/query-client.ts` ignores Next.js redirect errors and honours
-`meta: { skipGlobalHandler: true }` for background polling.
+in `src/shared/lib/query-client.ts` ignores Next.js redirect errors, and it
+respects `meta: { skipGlobalHandler: true }` for background polling.
 
 ## Redirects inside actions
 
-Auth actions call `redirect()` after success. Any user-supplied target must go
-through `getSafeRedirectPath(candidate, fallback)`
-(`src/shared/utils/safe-redirect.ts`), which accepts only same-origin relative
-paths and rejects absolute URLs, `//host`, backslash tricks and encoded variants.
+Auth actions call `redirect()` after they succeed. Any target that comes from the
+user has to go through `getSafeRedirectPath(candidate, fallback)`
+(`src/shared/utils/safe-redirect.ts`). It accepts only same-origin relative paths
+and rejects absolute URLs, `//host`, backslash tricks and encoded variants.
 
-## Catalogue
+## Catalog
 
-Every action with its client and schema is listed in
-[Server actions catalogue](../reference/server-actions.md).
+[Server actions catalog](../reference/server-actions.md) lists every action with
+its client and schema.

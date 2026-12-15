@@ -1,8 +1,8 @@
 # Project structure
 
-The codebase is organised by **feature** for product code and by **layer** for
-infrastructure. Routing files stay thin; behaviour lives in `features/` and
-`server/`.
+Product code is organized by **feature**, and infrastructure is organized by
+**layer**. Routing files stay thin, and the real behavior lives in `features/`
+and `server/`.
 
 ```
 src/
@@ -38,14 +38,14 @@ docs/                     this documentation
 ## Route groups
 
 Each group under `src/app` renders its own `<html>` and `<body>`. The root
-layout (`src/app/layout.tsx`) renders only `<Providers>` and deliberately reads
-no cookies or headers, so public pages stay eligible for static rendering.
-`src/app/global-not-found.tsx` returns a complete document for URLs that match
-no route. See [Frontend](../architecture/frontend.md).
+layout (`src/app/layout.tsx`) renders only `<Providers>`, and it reads no
+cookies or headers on purpose, so public pages can still be rendered
+statically. `src/app/global-not-found.tsx` returns a complete document for URLs
+that match no route. See [Frontend](../architecture/frontend.md).
 
 ## Anatomy of a feature
 
-Every folder in `src/features` follows the same shape. `src/features/notification`
+Every folder in `src/features` has the same shape. `src/features/notification`
 is the complete reference:
 
 ```
@@ -62,24 +62,28 @@ features/<name>/
   index.ts              client-safe public API of the feature
 ```
 
-Not every feature needs every folder (`theme` has no database table, `auth`
-delegates most logic to better-auth). The
-[Adding a feature](../guides/adding-a-feature.md) guide explains each step.
+Not every feature needs every folder. `theme` has no database table, and `auth`
+leaves most of its logic to better-auth. The
+[Adding a feature](../guides/adding-a-feature.md) guide walks through each
+step.
 
 ## Import rules
 
 - **Path aliases.** `~/components/*`, `~/constants/*`, `~/contexts/*`, `~/env/*`,
-  `~/hooks/*`, `~/lib/*` and `~/utils/*` map into `src/shared/`. Everything else
-  uses `~/*`, which maps to `src/`. Defined in `tsconfig.json`; Vitest mirrors
-  them in `vitest.config.mts`, so change both together.
+  `~/hooks/*`, `~/lib/*` and `~/utils/*` point into `src/shared/`. Everything
+  else uses `~/*`, which points at `src/`. They're defined in `tsconfig.json`,
+  and Vitest repeats them in `vitest.config.mts`, so change both together. A
+  `~/stores/*` alias is set up as well, but `src/shared/stores/` doesn't exist
+  yet.
 - **Feature barrels are client-safe.** `features/<name>/index.ts` exports only
   what client code may import. Server code imports from
-  `~/features/<name>/server/...` directly so it never lands in a client bundle.
+  `~/features/<name>/server/...` directly, so it never ends up in a client
+  bundle.
 - **`server-only`.** Modules that must never reach the browser start with
-  `import "server-only"`. Vitest stubs it (`vitest.server-only.ts`) so those
-  modules can still be unit tested.
+  `import "server-only"`. Vitest swaps it for a stub (`vitest.server-only.ts`),
+  so you can still unit test those modules.
 - **Keep `app/` thin.** Pages fetch through a feature's service, check access
-  with a guard, and render feature components.
+  with a guard and render feature components.
 
 ## Where does new code go?
 

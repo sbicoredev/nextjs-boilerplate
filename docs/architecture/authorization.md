@@ -1,43 +1,44 @@
 # Authorization
 
-Authentication answers "who are you"; authorization answers "what may you do".
-The template has two roles and several independent checks.
+Authentication answers "who are you?" and authorization answers "what are you
+allowed to do?". The template has two roles and several checks that work
+independently of each other.
 
 ## Roles
 
-`ROLES = ["admin", "user"]` in `src/shared/constants/auth.ts`. better-auth's
-admin plugin stores the role on `user.role` and defaults new users to `user`.
-The `AuthUser` type (`src/features/auth/types.ts`) exposes it as `role`.
+`ROLES = ["admin", "user"]` in `src/shared/constants/auth.ts`. The better-auth
+admin plugin stores the role in the `role` column of the `users` table, and new
+users get `user`. The `AuthUser` type (`src/features/auth/types.ts`) exposes it
+as `role`.
 
-The first admin is created by `pnpm db:seed` in development. In production,
-promote a user in the database or with another admin through
-**Dashboard, Users**.
+In development, `pnpm db:seed` creates the first admin. In production, promote a
+user in the database, or have another admin do it from **Dashboard, Users**.
 
 ## Where checks happen
 
 | Layer            | Mechanism                                  | What it does                                                     |
 | ---------------- | ------------------------------------------ | ---------------------------------------------------------------- |
 | Proxy            | cookie presence for `/dashboard/**`        | Redirects anonymous visitors to sign-in. **Optimistic only**     |
-| Dashboard layout | `getCurrentSession()`                      | Validates the session against the database; redirects to sign-in |
+| Dashboard layout | `getCurrentSession()`                      | Checks the session against the database; redirects to sign-in    |
 | Page             | `requireUser()` / `requireAdmin()`         | Redirects anonymous users; returns **404** to non-admins         |
 | Navigation       | `adminOnly: true` in `dashboard-config.ts` | Hides admin links from non-admins (cosmetic)                     |
 | Server action    | `authenticatedAction` / `adminAction`      | Rejects with "Unauthorized!" / "Forbidden!"                      |
-| better-auth API  | admin plugin                               | Re-checks the caller's role from the session headers             |
-| Repository       | owner id in every `WHERE`                  | Prevents reading or changing another user's rows                 |
+| better-auth API  | admin plugin                               | Checks the caller's role again from the session headers          |
+| Repository       | owner id in every `WHERE`                  | Stops one user from reading or changing another user's rows      |
 
-Treat the proxy and the sidebar as usability features. The action client,
-guards and repository scoping are the security boundary.
+Treat the proxy and the sidebar as conveniences. The security boundary is the
+action client, the guards and the repository scoping.
 
 ### Why a 404 for admin pages
 
-`requireAdmin()` calls `notFound()` rather than returning 403, so the existence
-of `/dashboard/users` and `/dashboard/permissions` is not revealed to ordinary
-users.
+`requireAdmin()` calls `notFound()` instead of returning a 403. That way
+ordinary users can't tell that `/dashboard/users` and `/dashboard/permissions`
+exist.
 
 ## Admin actions
 
-`adminAction` extends `rateLimitedAuthenticatedAction` and rejects anyone whose
-`role` is not `admin`. The admin feature (`src/features/admin`) offers:
+`adminAction` builds on `rateLimitedAuthenticatedAction` and rejects anyone whose
+`role` isn't `admin`. The admin feature (`src/features/admin`) offers:
 
 | Action                     | Effect                                                                                    | Self-target blocked |
 | -------------------------- | ----------------------------------------------------------------------------------------- | ------------------- |
@@ -47,33 +48,34 @@ users.
 | `removeUserAction`         | delete a user                                                                             | yes                 |
 | `revokeUserSessionsAction` | sign a user out everywhere                                                                | no                  |
 
-`assertNotSelf` stops an admin from demoting, banning or deleting their own
+`assertNotSelf` keeps an admin from demoting, banning or deleting their own
 account by accident. The service layer calls better-auth's admin API, which
-verifies the caller's role again.
+checks the caller's role once more.
 
-The user list (`listUsers`) is paginated (10 per page), sorted by creation date,
-and searchable by email (`contains`). The `q` and `page` query parameters are
-parsed by `listUsersQuerySchema` and fall back to safe defaults if malformed.
+The user list (`listUsers`) has 10 users per page, is sorted by creation date
+and can be searched by email (`contains`). `listUsersQuerySchema` parses the `q`
+and `page` query parameters and falls back to safe defaults when they're
+malformed.
 
 ## Permission matrix
 
 **Dashboard, Permissions** renders `roleStatements()`
-(`src/shared/lib/permissions.ts`), which flattens better-auth's default admin
-statements and roles into one row per `resource:action` with a yes/no per role.
-It is a display of better-auth's access control. To define your own permissions,
-see [Roles and permissions](../guides/roles-and-permissions.md).
+(`src/shared/lib/permissions.ts`). It flattens better-auth's default admin
+statements and roles into one row per `resource:action`, with a yes or no for
+each role. The page only displays better-auth's access control. To define your
+own permissions, see [Roles and permissions](../guides/roles-and-permissions.md).
 
 ## Ownership rules for new code
 
 1. Take the user id from `ctx.user.id`. Never accept `userId` in an input schema.
 2. Pass it to the repository, which puts it in the `WHERE` clause of every query.
-3. When a row is not found for that owner, throw `ActionError("... not found.")`
-   instead of revealing that it exists for someone else.
+3. When no row matches for that owner, throw `ActionError("... not found.")`.
+   Don't reveal that the row exists for someone else.
 4. Use `adminAction` for anything only admins may do, and guard the page with
    `requireAdmin()`.
 
 ## Banned users
 
-The `banned`, `banReason` and `banExpires` columns on `user` are managed by
-better-auth. A banned user cannot sign in, and banning also revokes their
-sessions through better-auth's admin plugin.
+better-auth manages the `banned`, `ban_reason` and `ban_expires` columns on
+`users`. A banned user can't sign in, and banning also revokes their sessions
+through better-auth's admin plugin.

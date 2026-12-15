@@ -1,9 +1,8 @@
 # Adding a feature
 
 `src/features/notification` is a complete, working feature: schema, repository,
-service, actions, hooks and UI. This guide walks through building a new
-user-owned feature in the same shape. The running example is a `bookmark`
-feature.
+service, actions, hooks and UI. This guide builds a new user-owned feature in the
+same shape, using a `bookmark` feature as the running example.
 
 ## 1. Define the table
 
@@ -12,24 +11,24 @@ feature.
 ```ts
 import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-import { user } from "~/features/auth/server/db-schema";
+import { users } from "~/features/auth/server/db-schema";
 
-export const bookmark = pgTable(
-  "bookmark",
+export const bookmarks = pgTable(
+  "bookmarks",
   {
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     userId: text("user_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: "cascade" }),
     url: text("url").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
-    index("bookmark_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("bookmarks_user_id_created_at_idx").on(table.userId, table.createdAt),
   ]
 );
 ```
@@ -40,7 +39,8 @@ Re-export it from `src/server/db/schema.ts`:
 export * from "~/features/bookmark/server/db-schema";
 ```
 
-Generate and commit the migration (the SQL file **and** `migrations/meta`):
+Generate the migration, commit it (it's a new folder under `migrations/`), and
+apply it:
 
 ```bash
 pnpm db:generate
@@ -49,7 +49,8 @@ pnpm db:migrate
 
 ## 2. Write the repository
 
-`server/repository.ts`: queries only, each taking the owner id explicitly.
+`server/repository.ts` holds queries only, and each one takes the owner id
+explicitly.
 
 ```ts
 import "server-only";
@@ -58,29 +59,29 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "~/server/db/client";
 
-import { bookmark } from "./db-schema";
+import { bookmarks } from "./db-schema";
 
 export function listByUser(userId: string, limit: number) {
   return db
     .select()
-    .from(bookmark)
-    .where(eq(bookmark.userId, userId))
-    .orderBy(desc(bookmark.createdAt))
+    .from(bookmarks)
+    .where(eq(bookmarks.userId, userId))
+    .orderBy(desc(bookmarks.createdAt))
     .limit(limit);
 }
 
 export function remove(userId: string, id: string) {
   return db
-    .delete(bookmark)
-    .where(and(eq(bookmark.userId, userId), eq(bookmark.id, id)))
-    .returning({ id: bookmark.id });
+    .delete(bookmarks)
+    .where(and(eq(bookmarks.userId, userId), eq(bookmarks.id, id)))
+    .returning({ id: bookmarks.id });
 }
 ```
 
 ## 3. Write the service
 
-`server/bookmark-service.ts`: business logic, mapping rows to serialisable
-types, and `ActionError` for expected failures.
+`server/bookmark-service.ts` holds the business logic. It turns rows into types
+that can be serialized, and throws `ActionError` for failures you expect.
 
 ```ts
 import "server-only";
@@ -99,8 +100,8 @@ export async function deleteBookmark(userId: string, id: string) {
 
 ## 4. Define the schemas
 
-`schemas.ts`: Zod 4 schemas. **No `userId` field**; the user comes from the
-session.
+`schemas.ts` holds the Zod 4 schemas. **Don't add a `userId` field.** The user
+comes from the session.
 
 ```ts
 import { z } from "zod";
@@ -113,7 +114,7 @@ export const createBookmarkSchema = z.object({
 
 ## 5. Write the actions
 
-`actions/bookmark-action.ts`: pick the client that gives the right guarantees
+`actions/bookmark-action.ts`. Pick the client that gives the guarantees you need
 (see [Server actions](../architecture/server-actions.md)).
 
 ```ts
@@ -133,22 +134,22 @@ export const deleteBookmarkAction = rateLimitedAuthenticatedAction
 ```
 
 Use `adminAction` for admin-only mutations. Use `authRoutesActionClient` only for
-sign-in style flows that must be limited by IP.
+sign-in style flows that need an IP-based limit.
 
 ## 6. Add hooks
 
-`hooks/use-bookmarks.ts`: TanStack Query. Turn `serverError` into a thrown
-`Error` so the global toast handler fires. Copy
-`src/features/notification/hooks/use-notifications.ts` for optimistic updates.
+`hooks/use-bookmarks.ts` is where the TanStack Query hooks go. Turn `serverError`
+into a thrown `Error`, so the global toast handler fires. If you want optimistic
+updates, copy `src/features/notification/hooks/use-notifications.ts`.
 
-Server Components should read through the service and pass the result as
+Server Components should read through the service and pass the result in as
 `initialData`. Only mutations go through actions.
 
 ## 7. Build the UI and the public API
 
-Put components in `components/` and export only client-safe symbols from
+Put the components in `components/`, and export only client-safe symbols from
 `index.ts`. Keep `server/` modules out of that barrel, and import them directly
-(`~/features/bookmark/server/bookmark-service`) from server code.
+from server code (`~/features/bookmark/server/bookmark-service`).
 
 ## 8. Add the page and navigation
 
@@ -162,25 +163,25 @@ export default async function BookmarksPage() {
 ```
 
 Add an entry to `dashboardNav` in `src/configs/dashboard-config.ts`. For an
-admin page set `adminOnly: true` **and** call `requireAdmin()` in the page.
+admin page, set `adminOnly: true` **and** call `requireAdmin()` in the page.
 
 ## 9. Test it
 
-- Unit tests next to the code. `schemas.test.ts` is the pattern.
-- An e2e spec in `e2e/` for any user flow.
+- Write unit tests next to the code. `schemas.test.ts` is the pattern to follow.
+- Add an e2e spec in `e2e/` for any user flow.
 
 See [Testing](testing.md).
 
 ## Checklist
 
 - [ ] Table re-exported from `src/server/db/schema.ts`
-- [ ] Migration generated and committed with `migrations/meta`
+- [ ] Migration generated and committed (the whole new folder in `migrations/`)
 - [ ] Every repository function takes the owner id and uses it in `WHERE`
 - [ ] No `userId` in any input schema
-- [ ] Each action has `metadata({ actionName })` and the correct client
-- [ ] Barrel exports nothing server-only
+- [ ] Each action has `metadata({ actionName })` and the right client
+- [ ] The barrel exports nothing server-only
 - [ ] Page guarded (`requireUser` / `requireAdmin`), nav entry added
 - [ ] New environment variables added to the env schema, `.env.example` and the
       [reference](../reference/environment-variables.md)
 - [ ] Tests added; `pnpm typecheck && pnpm lint && pnpm test` pass
-- [ ] Docs updated if behaviour or configuration changed
+- [ ] Docs updated if behavior or configuration changed

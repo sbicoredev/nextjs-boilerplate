@@ -14,16 +14,23 @@
 | `/dashboard/notifications`          | `(dashboard)` | signed in | full notification list                                          |
 | `/dashboard/settings/account`       | `(dashboard)` | signed in | profile, email change, delete account                           |
 | `/dashboard/settings/security`      | `(dashboard)` | signed in | password, device sessions                                       |
-| `/dashboard/settings/notifications` | `(dashboard)` | signed in | delivery preferences                                            |
+| `/dashboard/settings/notification`  | `(dashboard)` | signed in | delivery preferences (see the note below)                       |
 | `/dashboard/users`                  | `(dashboard)` | admin     | `?q=` email search, `?page=`; 404 for non-admins                |
 | `/dashboard/permissions`            | `(dashboard)` | admin     | role and permission matrix; 404 for non-admins                  |
 
-Anonymous visitors requesting `/dashboard/**` are redirected to
-`/signin?callback-url=<original path and query>`. The original query string is
-preserved as one encoded parameter.
+The notification settings page lives in the folder
+`src/app/(dashboard)/dashboard/settings/notification/` (singular), which makes its
+URL `/dashboard/settings/notification`. The sidebar, the settings menu and the
+seed script all link to `/dashboard/settings/notifications` (plural), so those
+links don't match the page folder yet.
 
-Route paths for the auth pages come from `AUTH_ROUTES` in
-`src/shared/constants/auth.ts`. Post-action targets are in `AUTH_REDIRECT_PATHS`:
+Anonymous visitors who request `/dashboard/**` are redirected to
+`/signin?callback-url=<original path and query>`. The original query string is
+kept as one encoded parameter.
+
+The route paths for the auth pages come from `AUTH_ROUTES` in
+`src/shared/constants/auth.ts`. Where users land after an action is set in
+`AUTH_REDIRECT_PATHS`:
 
 | Event                    | Redirect to       |
 | ------------------------ | ----------------- |
@@ -52,17 +59,17 @@ Checks the database with `select 1`.
 { "status": "error", "timestamp": "2026-12-12T10:00:00.000Z" }
 ```
 
-No error detail is returned. The route requires no authentication and is not
-rate limited, so it stays reachable during startup and for container healthchecks.
-It deliberately does not check Redis: the rate limiter fails closed on its own,
-and an outage there should not remove the container from rotation.
+No error detail is returned. The route needs no authentication and isn't rate
+limited, so it stays reachable during startup and for container healthchecks. It
+doesn't check Redis on purpose. The rate limiter fails closed on its own, and an
+outage there shouldn't take the container out of rotation.
 
 ### `/api/auth/*`
 
-Handled by better-auth through `src/app/api/auth/[...all]/route.ts`. Notable
-endpoints used by the app and scripts: `/api/auth/sign-up/email` (used by
-`pnpm db:seed`), `/api/auth/callback/google`, `/api/auth/callback/github`. These
-are subject to better-auth's own rate limiter, not the proxy.
+better-auth handles these through `src/app/api/auth/[...all]/route.ts`. The
+endpoints the app and its scripts use include `/api/auth/sign-up/email` (used by
+`pnpm db:seed`), `/api/auth/callback/google` and `/api/auth/callback/github`.
+better-auth's own rate limiter covers them, not the proxy.
 
 ## Metadata routes
 
@@ -72,22 +79,24 @@ are subject to better-auth's own rate limiter, not the proxy.
 | `/robots.txt`           | `src/app/robots.ts`   | allows `/`, disallows `/dashboard` and `/api/`, links the sitemap |
 | `/manifest.webmanifest` | `src/app/manifest.ts` | web app manifest from `siteConfig`                                |
 
-Add public pages to `PUBLIC_PATHS` in `sitemap.ts` for them to be indexed. The
-e2e suite checks that every sitemap URL responds with a non-error status.
+To get a public page indexed, add it to `PUBLIC_PATHS` in `sitemap.ts`. The e2e
+suite checks that every sitemap URL responds with a non-error status.
 
-## Proxy behaviour (`src/proxy.ts`)
+## Proxy behavior (`src/proxy.ts`)
 
-The proxy runs on every request except those starting with `api`, `_next/static`,
-`_next/image`, `favicon.ico`, `assets`, `sitemap.xml`, `robots.txt`, `manifest`,
-`icon` or `.well-known`, and except prefetches and server action requests
-(`next-router-prefetch`, `next-action` and `purpose: prefetch` headers).
+The proxy runs on every request except those that start with `api`,
+`_next/static`, `_next/image`, `favicon.ico`, `assets`, `sitemap.xml`,
+`robots.txt`, `manifest`, `icon` or `.well-known`. It also skips prefetches and
+server action requests (the `next-router-prefetch`, `next-action` and
+`purpose: prefetch` headers).
 
-For matching requests it:
+For the requests it does handle, it:
 
-1. resolves the client IP;
-2. applies the general rate limit when enabled (429 with `Retry-After`, or 503
-   when the backend is down);
-3. redirects signed-in users away from auth pages (cookie presence only);
+1. works out the client IP;
+2. applies the general rate limit when it's enabled (429 with `Retry-After`, or
+   503 when the backend is down);
+3. redirects signed-in users away from the auth pages (it only checks that the
+   cookie exists);
 4. redirects anonymous users from `/dashboard/**` to sign-in.
 
 It never echoes request headers back in the response.

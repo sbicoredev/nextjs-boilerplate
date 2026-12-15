@@ -1,16 +1,17 @@
-# Server actions catalogue
+# Server actions catalog
 
-Every server action in the template, with the client it is built on and the Zod
-schema that validates its input. For how the clients behave, read
+Every server action in the template, with the client it's built on and the Zod
+schema that validates its input. To learn how the clients behave, read
 [Server actions](../architecture/server-actions.md).
 
-Legend for clients: **auth-routes** = `authRoutesActionClient` (IP-based auth
-limit), **user** = `rateLimitedAuthenticatedAction` (session + per-user limit),
-**admin** = `adminAction` (session + per-user limit + `role === "admin"`).
+The clients are shortened like this: **auth-routes** is `authRoutesActionClient`
+(an IP-based auth limit), **user** is `rateLimitedAuthenticatedAction` (session
+plus a per-user limit), and **admin** is `adminAction` (session, per-user limit
+and `role === "admin"`).
 
 ## Authentication (`src/features/auth/actions/auth-action.ts`)
 
-| Action                          | Client      | Input schema                        | Behaviour                                                                                 |
+| Action                          | Client      | Input schema                        | Behavior                                                                                  |
 | ------------------------------- | ----------- | ----------------------------------- | ----------------------------------------------------------------------------------------- |
 | `signInWithPasswordAction`      | auth-routes | `signInSchema` + bound `redirectTo` | Signs in, clears the sign-up cookie, redirects to a safe target (default `/`)             |
 | `signUpWithPasswordAction`      | auth-routes | `signUpSchema`                      | Creates the user, sets the `sign-up-email` cookie, redirects to `/verify-email`           |
@@ -21,7 +22,7 @@ limit), **user** = `rateLimitedAuthenticatedAction` (session + per-user limit),
 
 ## Settings (`src/features/settings/actions`)
 
-| Action                       | Client | Input schema               | Behaviour                                                                               |
+| Action                       | Client | Input schema               | Behavior                                                                                |
 | ---------------------------- | ------ | -------------------------- | --------------------------------------------------------------------------------------- |
 | `updateProfileAction`        | user   | `updateProfileSchema`      | Name (2 to 30 chars) and picture (empty or http(s) URL)                                 |
 | `changePasswordAction`       | user   | `updatePasswordSchema`     | Changes the password and revokes other sessions                                         |
@@ -34,7 +35,7 @@ limit), **user** = `rateLimitedAuthenticatedAction` (session + per-user limit),
 
 ## Notifications (`src/features/notification/actions/notification-action.ts`)
 
-| Action                           | Client | Input schema              | Behaviour                                           |
+| Action                           | Client | Input schema              | Behavior                                            |
 | -------------------------------- | ------ | ------------------------- | --------------------------------------------------- |
 | `listNotificationsAction`        | user   | none                      | Latest 50 notifications and the total unread count  |
 | `markNotificationReadAction`     | user   | `notificationIdSchema`    | Marks one read; "Notification not found." otherwise |
@@ -42,12 +43,12 @@ limit), **user** = `rateLimitedAuthenticatedAction` (session + per-user limit),
 | `deleteNotificationAction`       | user   | `notificationIdSchema`    | Deletes one                                         |
 | `updatePreferencesAction`        | user   | `updatePreferencesSchema` | Upserts preferences, revalidates the settings page  |
 
-There is deliberately **no** client-facing action to create a notification. Create
+There's **no** client-facing action to create a notification, on purpose. Create
 them from server code with `createNotification(userId, { title, body, actions })`.
 
 ## Admin (`src/features/admin/actions/admin-action.ts`)
 
-| Action                     | Client | Input schema    | Behaviour                                               |
+| Action                     | Client | Input schema    | Behavior                                                |
 | -------------------------- | ------ | --------------- | ------------------------------------------------------- |
 | `setUserRoleAction`        | admin  | `setRoleSchema` | Sets `admin` or `user`. Not on yourself                 |
 | `banUserAction`            | admin  | `banUserSchema` | Bans with optional reason and duration. Not on yourself |
@@ -77,9 +78,9 @@ them from server code with `createNotification(userId, { title, body, actions })
 | `setRoleSchema`             | `userId`, `role`                                                                                       |
 | `banUserSchema`             | `userId`, `reason?` (max 200), `days?` (1 to 365; omit for permanent)                                  |
 
-Password rules everywhere: 8 to 30 characters, one uppercase letter, one number
-(`src/shared/lib/validators/common.ts`). Email addresses use Zod's email
-validator.
+The password rules are the same everywhere: 8 to 30 characters, one uppercase
+letter and one number (`src/shared/lib/validators/common.ts`). Email addresses use
+Zod's email validator.
 
 ## Result shape
 
@@ -93,4 +94,4 @@ Actions return next-safe-action's result object:
 }
 ```
 
-Actions that `redirect()` do not return on success.
+Actions that call `redirect()` don't return when they succeed.

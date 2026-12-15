@@ -1,7 +1,8 @@
 # Security
 
-What the template does for you, what you must configure, and how to report a
-problem. To report a vulnerability privately, see [`SECURITY.md`](../../SECURITY.md).
+What the template does for you, what you have to configure, and how to report a
+problem. To report a vulnerability privately, see
+[`SECURITY.md`](../../SECURITY.md).
 
 ## Built-in controls
 
@@ -9,7 +10,7 @@ problem. To report a vulnerability privately, see [`SECURITY.md`](../../SECURITY
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Headers           | HSTS (2 years, `includeSubDomains`, `preload`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` denying camera, microphone and geolocation | `next.config.ts`                                    |
 | CSP               | Static Content-Security-Policy, `frame-ancestors 'none'`, `object-src 'none'`                                                                                                                                                   | `next.config.ts`                                    |
-| Information leaks | `poweredByHeader: false`; generic error pages; proxy never echoes request headers                                                                                                                                               | `next.config.ts`, `src/proxy.ts`                    |
+| Information leaks | `poweredByHeader: false`; generic error pages; the proxy never echoes request headers                                                                                                                                           | `next.config.ts`, `src/proxy.ts`                    |
 | Rate limiting     | Proxy, server actions and better-auth endpoints, fail closed                                                                                                                                                                    | [Rate limiting](../architecture/rate-limiting.md)   |
 | Client IP         | Read from a configured trusted header, never the spoofable left-most `x-forwarded-for` entry                                                                                                                                    | `src/server/resolve-client-ip.ts`                   |
 | Authentication    | Email verification required, OTPs stored encrypted with attempt limits, scrypt password hashing                                                                                                                                 | `src/server/auth/better-auth.ts`                    |
@@ -19,9 +20,9 @@ problem. To report a vulnerability privately, see [`SECURITY.md`](../../SECURITY
 | Input validation  | Zod on every server action; profile image must be empty or `http(s)`                                                                                                                                                            | `features/*/schemas.ts`                             |
 | Open redirects    | `getSafeRedirectPath` allows only same-origin relative paths                                                                                                                                                                    | `src/shared/utils/safe-redirect.ts`                 |
 | Flow cookies      | `sign-up-email` and `email-otp`: httpOnly, `SameSite=Lax`, `Secure` in production, 24 hours                                                                                                                                     | `src/features/auth/server/cookies.ts`               |
-| Error handling    | Unexpected errors are masked as "Internal server error." and reported                                                                                                                                                           | `src/server/actions/client.ts`                      |
+| Error handling    | Unexpected errors are hidden behind "Internal server error." and reported                                                                                                                                                       | `src/server/actions/client.ts`                      |
 | Logging           | No inputs or results in action logs; email logs hold only message ids; no secrets                                                                                                                                               | `loggerMiddleware`, `send-email.ts`                 |
-| Seeding           | `db:seed` refuses to run in production unless explicitly allowed                                                                                                                                                                | `scripts/seed.ts`                                   |
+| Seeding           | `db:seed` refuses to run in production unless you explicitly allow it                                                                                                                                                           | `scripts/seed.ts`                                   |
 | Containers        | Non-root user, slim base image without build tools, `.env` and tests excluded from the image                                                                                                                                    | `Dockerfile`, `.dockerignore`                       |
 | Supply chain      | Trivy gate on fixable HIGH/CRITICAL findings, `pnpm audit`, Dependabot, scanner action pinned by SHA                                                                                                                            | [CI/CD](ci-cd.md)                                   |
 | Indexing          | `/dashboard` and `/api/` disallowed in `robots.txt`                                                                                                                                                                             | `src/app/robots.ts`                                 |
@@ -43,18 +44,18 @@ form-action 'self'
 frame-ancestors 'none'
 ```
 
-Why it is not stricter:
+Here's why it isn't stricter:
 
 - `'unsafe-inline'` for scripts: Next.js emits inline bootstrap scripts.
 - `img-src https:`: a user's profile picture can be any `https` URL, for example a
   Google or GitHub avatar.
-- Static, not nonce-based: a nonce must be generated per request, which forces
-  every page to render dynamically and turns off static optimisation for the public
-  pages. The template keeps static pages.
+- Static instead of nonce-based: a nonce has to be generated for every request,
+  which forces every page to render dynamically and turns off static
+  optimization for the public pages. The template keeps those pages static.
 
 ### Add a third-party origin
 
-Analytics, error trackers, embeds and CDNs must be listed in the matching
+Analytics, error trackers, embeds and CDNs have to be listed in the matching
 directive, or the browser blocks them:
 
 ```ts
@@ -62,7 +63,7 @@ directive, or the browser blocks them:
 "script-src 'self' 'unsafe-inline' https://plausible.io",
 ```
 
-Check the browser console for CSP violations after adding any external resource.
+After adding any external resource, check the browser console for CSP violations.
 
 ### Tighten it
 
@@ -71,20 +72,20 @@ Follow the
 
 1. **Nonces**: generate a nonce per request in `src/proxy.ts`, put it in the CSP
    (`script-src 'self' 'nonce-...' 'strict-dynamic'`) and drop `'unsafe-inline'`
-   for scripts. Cost: all pages become dynamic.
+   for scripts. The cost is that every page becomes dynamic.
 2. **Subresource Integrity** (experimental in Next.js): a hash-based policy that
-   keeps static rendering. Check its current status before relying on it.
+   keeps static rendering. Check its current status before you rely on it.
 3. Narrow `img-src` if you control where avatars come from.
 
 The e2e smoke test asserts that the CSP contains `frame-ancestors 'none'`, so a
-config change that drops the header is caught.
+config change that drops the header gets caught.
 
 ## HSTS
 
-The header sets `max-age=63072000; includeSubDomains; preload`. Browsers that see
-it refuse plain HTTP for your domain and **all its subdomains** for two years.
-Make sure everything under the domain serves HTTPS before deploying, and read the
-requirements before submitting the domain to the HSTS preload list.
+The header is `max-age=63072000; includeSubDomains; preload`. Once a browser has
+seen it, it refuses plain HTTP for your domain and **all its subdomains** for two
+years. Make sure everything under the domain serves HTTPS before you deploy, and
+read the requirements before you submit the domain to the HSTS preload list.
 
 ## Production checklist
 
@@ -96,7 +97,8 @@ Before launch:
 - [ ] `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` use the final `https` origin
 - [ ] The image was built with the production `NEXT_PUBLIC_APP_URL` and
       `NEXT_PUBLIC_APP_NAME`
-- [ ] No secrets in the image, repository, CI logs or `.env` files committed to git
+- [ ] No secrets in the image, the repository, CI logs or `.env` files committed
+      to git
 - [ ] `NODE_ENV=production`
 
 **Network and proxy**
@@ -104,48 +106,49 @@ Before launch:
 - [ ] HTTPS everywhere, including subdomains if HSTS `includeSubDomains` applies
 - [ ] `CLIENT_IP_HEADER` points at a header **only your proxy** sets, or
       `TRUSTED_PROXY_HOPS` matches your real proxy count
-- [ ] `TRUSTED_PROXIES` set if you rely on `x-forwarded-for`
-- [ ] Verified with a request from a different IP that limits apply per client,
-      not to a shared `anonymous` bucket
-- [ ] The database is not reachable from the internet
+- [ ] `TRUSTED_PROXIES` is set if you rely on `x-forwarded-for`
+- [ ] You've verified with a request from a different IP that limits apply per
+      client, not to a shared `anonymous` bucket
+- [ ] The database isn't reachable from the internet
 
 **Rate limiting**
 
-- [ ] `RATE_LIMIT_ENABLED` is on (default in production) with Upstash credentials
-- [ ] Limits tuned (`RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`); schema defaults are 5 per
-      60 s
-- [ ] You decided on `FAIL_MODE` (`src/server/rate-limit/check.ts`) knowingly
+- [ ] `RATE_LIMIT_ENABLED` is on (the default in production) and Upstash
+      credentials are set
+- [ ] Limits are tuned (`RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`); the schema defaults
+      are 5 per 60 s
+- [ ] You've chosen `FAIL_MODE` (`src/server/rate-limit/check.ts`) on purpose
 
 **Accounts and email**
 
-- [ ] `pnpm db:seed` was **not** run; no `admin@example.com` account exists
-- [ ] First admin created through sign-up and promoted with SQL
+- [ ] `pnpm db:seed` was **not** run, and no `admin@example.com` account exists
+- [ ] The first admin was created through sign-up and promoted with SQL
 - [ ] SMTP uses TLS (`starttls` or `implicit`), never `none`
-- [ ] SPF, DKIM and DMARC set for the `EMAIL_FROM` domain
-- [ ] OAuth redirect URIs registered for the production origin only
-- [ ] Decide whether open sign-up is right: `enableSignUp` in
+- [ ] SPF, DKIM and DMARC are set for the `EMAIL_FROM` domain
+- [ ] OAuth redirect URIs are registered for the production origin only
+- [ ] You've decided whether open sign-up is right for you: `enableSignUp` in
       `src/configs/auth-config.ts`
 
 **Operations**
 
 - [ ] Migrations run as a job before each deploy
-- [ ] `/api/health` wired to your load balancer or orchestrator
-- [ ] Logs collected; an error tracker plugged into
+- [ ] `/api/health` is wired to your load balancer or orchestrator
+- [ ] Logs are collected, and an error tracker is plugged into
       [`reportError`](observability.md#error-reporting)
-- [ ] Backups for Postgres, and a restore you have tried
-- [ ] Dependabot PRs and the Trivy gate are being acted on
-- [ ] Template leftovers replaced: `site-config.ts` author and links, demo
-      dashboard data, logos and icons in `public/`
+- [ ] Postgres is backed up, and you've tried a restore
+- [ ] Someone acts on Dependabot PRs and the Trivy gate
+- [ ] Template leftovers are replaced: the `site-config.ts` author and links, the
+      demo dashboard data, and the logos and icons in `public/`
 
 ## Hardening ideas beyond the template
 
-- Nonce-based CSP (above).
+- A nonce-based CSP (see above).
 - Two-factor authentication or passkeys through better-auth plugins.
-- Account lockout or CAPTCHA on repeated sign-in failures.
-- Audit log for admin actions.
-- Per-IP limits at the edge (CDN or WAF) in addition to the app's limits.
+- Account lockout or a CAPTCHA after repeated sign-in failures.
+- An audit log for admin actions.
+- Per-IP limits at the edge (a CDN or WAF) on top of the app's own limits.
 - Pin and review GitHub Actions by SHA across the whole workflow.
 
 ## Supported versions
 
-Only the latest commit on `main` receives security fixes (see `SECURITY.md`).
+Only the latest commit on `main` gets security fixes (see `SECURITY.md`).

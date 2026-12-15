@@ -1,27 +1,33 @@
 # Database schema
 
-PostgreSQL, managed with Drizzle. Source of truth:
+PostgreSQL, managed with Drizzle. The source of truth is
 `src/features/auth/server/db-schema.ts` and
-`src/features/notification/server/db-schema.ts`. SQL history is in `migrations/`.
+`src/features/notification/server/db-schema.ts`. The SQL history is in
+`migrations/`.
 
-Column names are snake_case in SQL and camelCase in Drizzle. Timestamps are
-`timestamp with time zone`.
+Table names are plural. Column names are snake_case in SQL and camelCase in
+Drizzle. Timestamps are `timestamp with time zone`.
 
 ## Entity relationships
 
-```
-user 1 ──< session
-user 1 ──< account
-user 1 ──< notification
-user 1 ── 1 notification_preference
-verification (standalone, keyed by identifier)
+```mermaid
+erDiagram
+    users ||--o{ sessions : has
+    users ||--o{ accounts : has
+    users ||--o{ notifications : has
+    users ||--o| notification_preferences : has
+    verifications {
+        text identifier
+        text value
+    }
 ```
 
-All foreign keys to `user.id` use `ON DELETE CASCADE`.
+`verifications` stands alone: it's keyed by `identifier` (usually an email) and
+isn't linked to a user. All foreign keys to `users.id` use `ON DELETE CASCADE`.
 
 ## better-auth tables
 
-### `user`
+### `users`
 
 | Column           | Type        | Notes                                        |
 | ---------------- | ----------- | -------------------------------------------- |
@@ -37,7 +43,7 @@ All foreign keys to `user.id` use `ON DELETE CASCADE`.
 | `ban_reason`     | text        |                                              |
 | `ban_expires`    | timestamptz | `null` for a permanent ban                   |
 
-### `session`
+### `sessions`
 
 | Column            | Type        | Notes                                |
 | ----------------- | ----------- | ------------------------------------ |
@@ -48,30 +54,31 @@ All foreign keys to `user.id` use `ON DELETE CASCADE`.
 | `updated_at`      | timestamptz | not null                             |
 | `ip_address`      | text        | from the configured client IP header |
 | `user_agent`      | text        | shown in the device list             |
-| `user_id`         | text        | not null, FK to `user.id`, cascade   |
+| `user_id`         | text        | not null, FK to `users.id`, cascade  |
 | `impersonated_by` | text        | admin plugin                         |
 
-Index: `session_userId_idx` on `user_id`.
+Index: `sessions_userId_idx` on `user_id`.
 
-### `account`
+### `accounts`
 
-One row per sign-in method linked to a user (credentials or OAuth provider).
+One row for each sign-in method linked to a user (credentials or an OAuth
+provider).
 
 | Column                                                | Type        | Notes                                                  |
 | ----------------------------------------------------- | ----------- | ------------------------------------------------------ |
 | `id`                                                  | text, PK    |                                                        |
-| `account_id`                                          | text        | not null; provider's id for the user                   |
+| `account_id`                                          | text        | not null; the provider's id for the user               |
 | `provider_id`                                         | text        | not null; for example `credential`, `google`, `github` |
-| `user_id`                                             | text        | not null, FK to `user.id`, cascade                     |
+| `user_id`                                             | text        | not null, FK to `users.id`, cascade                    |
 | `access_token`, `refresh_token`, `id_token`           | text        | OAuth tokens                                           |
 | `access_token_expires_at`, `refresh_token_expires_at` | timestamptz |                                                        |
 | `scope`                                               | text        |                                                        |
 | `password`                                            | text        | hashed (scrypt); null for OAuth accounts               |
-| `created_at`, `updated_at`                            | timestamptz | not null                                               |
+| `created_at`, `updated_at`                            | timestamptz | `created_at` has a default of now; `updated_at` is set by the app |
 
-Index: `account_userId_idx` on `user_id`.
+Index: `accounts_userId_idx` on `user_id`.
 
-### `verification`
+### `verifications`
 
 Short-lived records such as OTP codes (stored encrypted).
 
@@ -83,29 +90,29 @@ Short-lived records such as OTP codes (stored encrypted).
 | `expires_at`               | timestamptz | not null              |
 | `created_at`, `updated_at` | timestamptz | not null, default now |
 
-Index: `verification_identifier_idx` on `identifier`.
+Index: `verifications_identifier_idx` on `identifier`.
 
 ## Application tables
 
-### `notification`
+### `notifications`
 
 | Column       | Type        | Notes                                                         |
 | ------------ | ----------- | ------------------------------------------------------------- |
 | `id`         | text, PK    | default `crypto.randomUUID()`                                 |
-| `user_id`    | text        | not null, FK to `user.id`, cascade                            |
+| `user_id`    | text        | not null, FK to `users.id`, cascade                           |
 | `title`      | text        | not null                                                      |
 | `body`       | text        | not null                                                      |
 | `status`     | text        | `unread` (default) or `read`                                  |
 | `actions`    | jsonb       | array of `{ id, label, href, style? }`; `href` is same-origin |
 | `created_at` | timestamptz | not null, default now                                         |
 
-Index: `notification_user_id_created_at_idx` on `(user_id, created_at)`.
+Index: `notifications_user_id_created_at_idx` on `(user_id, created_at)`.
 
-### `notification_preference`
+### `notification_preferences`
 
 | Column                 | Type        | Notes                               |
 | ---------------------- | ----------- | ----------------------------------- |
-| `user_id`              | text, PK    | FK to `user.id`, cascade            |
+| `user_id`              | text, PK    | FK to `users.id`, cascade           |
 | `type`                 | text        | `all` (default), `mentions`, `none` |
 | `mobile`               | boolean     | default `false`                     |
 | `communication_emails` | boolean     | default `false`                     |
@@ -113,16 +120,16 @@ Index: `notification_user_id_created_at_idx` on `(user_id, created_at)`.
 | `marketing_emails`     | boolean     | default `false`                     |
 | `updated_at`           | timestamptz | not null, updated automatically     |
 
-Security emails are always sent and are not stored; the service reports
+Security emails are always sent, and they aren't stored. The service reports
 `securityEmails: true`. A user without a row gets the defaults from
 `notification-service.ts`.
 
 ## Migrations
 
-| File                           | Adds                                         |
-| ------------------------------ | -------------------------------------------- |
-| `0000_create_auth_schemas.sql` | `user`, `session`, `account`, `verification` |
-| `0001_add_notifications.sql`   | `notification`, `notification_preference`    |
+| Folder                                  | Adds                                                                                                        |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `20261213120430_initial_schemas/`       | `users`, `sessions`, `accounts`, `verifications`, `notifications` and `notification_preferences`, with their indexes and foreign keys |
 
-See [Database and migrations](../guides/database-and-migrations.md) for how to
-add more.
+Each folder holds a `migration.sql` file and a `snapshot.json` file. See
+[Database and migrations](../guides/database-and-migrations.md) for how to add
+more.

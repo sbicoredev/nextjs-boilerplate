@@ -1,7 +1,7 @@
 # Scripts
 
-Commands defined in `package.json`. Use `pnpm <script>`. The
-[Makefile](makefile.md) wraps these and adds workflows such as `make setup`.
+The commands defined in `package.json`. Run them with `pnpm <script>`. The
+[Makefile](makefile.md) wraps them and adds workflows such as `make setup`.
 
 ## Development
 
@@ -11,11 +11,11 @@ Commands defined in `package.json`. Use `pnpm <script>`. The
 | `build` | `next build`                       | Production build with standalone output     |
 | `start` | `bash scripts/start-standalone.sh` | Serve the standalone build (see below)      |
 
-`next start` does not work with `output: "standalone"`. `scripts/start-standalone.sh`
-copies `public/` and `.next/static` next to `.next/standalone/server.js` (the
-same assembly the Dockerfile does), loads `.env` if present, and runs
-`node .next/standalone/server.js`. It is safe to run repeatedly. Run
-`pnpm build` first.
+`next start` doesn't work with `output: "standalone"`.
+`scripts/start-standalone.sh` copies `public/` and `.next/static` next to
+`.next/standalone/server.js` (the same assembly the Dockerfile does), loads `.env`
+if there is one, and runs `node .next/standalone/server.js`. It's safe to run
+repeatedly. Run `pnpm build` first.
 
 ## Quality
 
@@ -23,7 +23,7 @@ same assembly the Dockerfile does), loads `.env` if present, and runs
 | --------------- | ----------------------- | ----------------------------------------------------- |
 | `lint`          | `ultracite check`       | Biome lint and format check through Ultracite         |
 | `lint:fix`      | `ultracite fix`         | Apply fixes                                           |
-| `typecheck`     | `tsc --noEmit`          | TypeScript strict checking                            |
+| `typecheck`     | `tsc --noEmit`          | Strict TypeScript checking                            |
 | `test`          | `vitest run`            | Unit tests, single run                                |
 | `test:watch`    | `vitest`                | Unit tests in watch mode                              |
 | `test:coverage` | `vitest run --coverage` | Unit tests with v8 coverage                           |
@@ -48,7 +48,7 @@ same assembly the Dockerfile does), loads `.env` if present, and runs
 | `docker:build` | Build the app image as `nextjs-boilerplate`, forwarding `NEXT_PUBLIC_APP_URL` (default `http://localhost:3000`) |
 | `docker:run`   | Run that image on port 3000 with `--env-file .env`                                                              |
 
-To also run the migrator and the app in compose:
+To run the migrator and the app in compose too, use
 `docker compose --profile app up -d --build`. See [Docker](../operations/docker.md).
 
 ## Tooling
@@ -56,11 +56,11 @@ To also run the migrator and the app in compose:
 | Script    | Command                      | Description                                                 |
 | --------- | ---------------------------- | ----------------------------------------------------------- |
 | `ui:add`  | `pnpm dlx shadcn@latest add` | Add a shadcn/ui component, for example `pnpm ui:add dialog` |
-| `prepare` | `husky`                      | Installs Git hooks after `pnpm install`                     |
+| `prepare` | `husky`                      | Installs the Git hooks after `pnpm install`                 |
 
 ## Git hooks
 
-`.husky/pre-commit` validates the branch name, then runs `lint-staged`, which
+`.husky/pre-commit` checks the branch name, then runs `lint-staged`, which
 executes `ultracite fix` on staged `js`, `jsx`, `ts`, `tsx`, `json`, `jsonc`,
 `css`, `scss`, `md` and `mdx` files. See
 [Development workflow](../contributing/development-workflow.md).
