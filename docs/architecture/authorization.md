@@ -16,15 +16,15 @@ user in the database, or have another admin do it from **Dashboard, Users**.
 
 ## Where checks happen
 
-| Layer            | Mechanism                                  | What it does                                                     |
-| ---------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| Proxy            | cookie presence for `/dashboard/**`        | Redirects anonymous visitors to sign-in. **Optimistic only**     |
-| Dashboard layout | `getCurrentSession()`                      | Checks the session against the database; redirects to sign-in    |
-| Page             | `requireUser()` / `requireAdmin()`         | Redirects anonymous users; returns **404** to non-admins         |
-| Navigation       | `adminOnly: true` in `dashboard-config.ts` | Hides admin links from non-admins (cosmetic)                     |
-| Server action    | `authenticatedAction` / `adminAction`      | Rejects with "Unauthorized!" / "Forbidden!"                      |
-| better-auth API  | admin plugin                               | Checks the caller's role again from the session headers          |
-| Repository       | owner id in every `WHERE`                  | Stops one user from reading or changing another user's rows      |
+| Layer            | Mechanism                                  | What it does                                                  |
+| ---------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| Proxy            | cookie presence for `/dashboard/**`        | Redirects anonymous visitors to sign-in. **Optimistic only**  |
+| Dashboard layout | `getCurrentSession()`                      | Checks the session against the database; redirects to sign-in |
+| Page             | `requireUser()` / `requireAdmin()`         | Redirects anonymous users; returns **404** to non-admins      |
+| Navigation       | `adminOnly: true` in `dashboard-config.ts` | Hides admin links from non-admins (cosmetic)                  |
+| Server action    | `authenticatedAction` / `adminAction`      | Rejects with "Unauthorized!" / "Forbidden!"                   |
+| better-auth API  | admin plugin                               | Checks the caller's role again from the session headers       |
+| Repository       | owner id in every `WHERE`                  | Stops one user from reading or changing another user's rows   |
 
 Treat the proxy and the sidebar as conveniences. The security boundary is the
 action client, the guards and the repository scoping.

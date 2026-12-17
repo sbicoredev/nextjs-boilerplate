@@ -11,13 +11,13 @@ Drizzle (`drizzle({ client })`). In development the pool is cached on
 
 The pool settings are set in that file:
 
-| Setting                   | Value                                   |
-| ------------------------- | --------------------------------------- |
-| Max connections           | 10                                      |
-| Idle timeout              | 30 s                                    |
-| Connection (acquire) wait | 5 s                                     |
-| Statement timeout         | 30 s                                    |
-| `application_name`        | `NEXT_PUBLIC_APP_NAME`                  |
+| Setting                   | Value                  |
+| ------------------------- | ---------------------- |
+| Max connections           | 10                     |
+| Idle timeout              | 30 s                   |
+| Connection (acquire) wait | 5 s                    |
+| Statement timeout         | 30 s                   |
+| `application_name`        | `NEXT_PUBLIC_APP_NAME` |
 
 ```ts
 import { client, db, table } from "~/server/db/client";

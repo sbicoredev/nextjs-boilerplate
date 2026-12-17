@@ -73,14 +73,14 @@ configuration or commands change. See [Writing docs](writing-docs.md).
 
 ## Common changes
 
-| Change               | What to do                                                                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change               | What to do                                                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Schema               | Edit the feature's `server/db-schema.ts`, run `pnpm db:generate` and commit the new folder in `migrations/`. See [Database and migrations](../guides/database-and-migrations.md) |
-| Environment variable | `src/shared/env/server.ts` (or `client.ts`), `.env.example`, [reference](../reference/environment-variables.md), and the README if users see it                                 |
-| New feature          | Follow [Adding a feature](../guides/adding-a-feature.md). `src/features/notification` is the template                                                                           |
-| New shadcn component | `pnpm ui:add <name>`                                                                                                                                                            |
-| Dependency update    | Change `package.json`, run `pnpm install` and commit `pnpm-lock.yaml`                                                                                                           |
-| Node or pnpm version | Update `package.json` `engines`, `Dockerfile` and `.github/workflows/ci.yaml` together                                                                                          |
+| Environment variable | `src/shared/env/server.ts` (or `client.ts`), `.env.example`, [reference](../reference/environment-variables.md), and the README if users see it                                  |
+| New feature          | Follow [Adding a feature](../guides/adding-a-feature.md). `src/features/notification` is the template                                                                            |
+| New shadcn component | `pnpm ui:add <name>`                                                                                                                                                             |
+| Dependency update    | Change `package.json`, run `pnpm install` and commit `pnpm-lock.yaml`                                                                                                            |
+| Node or pnpm version | Update `package.json` `engines`, `Dockerfile` and `.github/workflows/ci.yaml` together                                                                                           |
 
 One rule is worth repeating: ids that identify the current user always come from
 `ctx.user.id`, never from an action's input.

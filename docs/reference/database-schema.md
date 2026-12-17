@@ -64,16 +64,16 @@ Index: `sessions_userId_idx` on `user_id`.
 One row for each sign-in method linked to a user (credentials or an OAuth
 provider).
 
-| Column                                                | Type        | Notes                                                  |
-| ----------------------------------------------------- | ----------- | ------------------------------------------------------ |
-| `id`                                                  | text, PK    |                                                        |
-| `account_id`                                          | text        | not null; the provider's id for the user               |
-| `provider_id`                                         | text        | not null; for example `credential`, `google`, `github` |
-| `user_id`                                             | text        | not null, FK to `users.id`, cascade                    |
-| `access_token`, `refresh_token`, `id_token`           | text        | OAuth tokens                                           |
-| `access_token_expires_at`, `refresh_token_expires_at` | timestamptz |                                                        |
-| `scope`                                               | text        |                                                        |
-| `password`                                            | text        | hashed (scrypt); null for OAuth accounts               |
+| Column                                                | Type        | Notes                                                             |
+| ----------------------------------------------------- | ----------- | ----------------------------------------------------------------- |
+| `id`                                                  | text, PK    |                                                                   |
+| `account_id`                                          | text        | not null; the provider's id for the user                          |
+| `provider_id`                                         | text        | not null; for example `credential`, `google`, `github`            |
+| `user_id`                                             | text        | not null, FK to `users.id`, cascade                               |
+| `access_token`, `refresh_token`, `id_token`           | text        | OAuth tokens                                                      |
+| `access_token_expires_at`, `refresh_token_expires_at` | timestamptz |                                                                   |
+| `scope`                                               | text        |                                                                   |
+| `password`                                            | text        | hashed (scrypt); null for OAuth accounts                          |
 | `created_at`, `updated_at`                            | timestamptz | `created_at` has a default of now; `updated_at` is set by the app |
 
 Index: `accounts_userId_idx` on `user_id`.
@@ -126,9 +126,9 @@ Security emails are always sent, and they aren't stored. The service reports
 
 ## Migrations
 
-| Folder                                  | Adds                                                                                                        |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `20261213120430_initial_schemas/`       | `users`, `sessions`, `accounts`, `verifications`, `notifications` and `notification_preferences`, with their indexes and foreign keys |
+| Folder                            | Adds                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261213120430_initial_schemas/` | `users`, `sessions`, `accounts`, `verifications`, `notifications` and `notification_preferences`, with their indexes and foreign keys |
 
 Each folder holds a `migration.sql` file and a `snapshot.json` file. See
 [Database and migrations](../guides/database-and-migrations.md) for how to add

@@ -10,11 +10,11 @@ count as unset.**
 
 ## Application and build-time
 
-| Variable               | Required | Default       | Description                                                                                                    |
-| ---------------------- | -------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| Variable               | Required | Default       | Description                                                                                                        |
+| ---------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `NODE_ENV`             | no       | `development` | `development`, `test` or `production`. Turns on secure cookies, STARTTLS in auto mode and rate limiting by default |
-| `NEXT_PUBLIC_APP_URL`  | yes      |               | Public URL (a valid URL). **Inlined at build time**                                                            |
-| `NEXT_PUBLIC_APP_NAME` | yes      |               | App name used in titles, emails and the manifest. **Inlined at build time**                                    |
+| `NEXT_PUBLIC_APP_URL`  | yes      |               | Public URL (a valid URL). **Inlined at build time**                                                                |
+| `NEXT_PUBLIC_APP_NAME` | yes      |               | App name used in titles, emails and the manifest. **Inlined at build time**                                        |
 
 `next build` bakes `NEXT_PUBLIC_*` values into the client bundle. To change them,
 you have to rebuild. With Docker, they're build arguments. See
@@ -77,22 +77,22 @@ missing. `.env.example` sets `RATE_LIMIT_ENABLED=true` and loosens the limits to
 
 ## Reverse proxy and client IP
 
-| Variable             | Required | Default           | Description                                                                                                         |
-| -------------------- | -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `CLIENT_IP_HEADER`   | no       | `x-forwarded-for` | Header that carries the client IP. Must be one only your proxy can set                                              |
+| Variable             | Required | Default           | Description                                                                                                          |
+| -------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `CLIENT_IP_HEADER`   | no       | `x-forwarded-for` | Header that carries the client IP. Must be one only your proxy can set                                               |
 | `TRUSTED_PROXY_HOPS` | no       | `1`               | Trusted proxies that append to `x-forwarded-for`; the client is that many entries from the right. Integer, minimum 1 |
-| `TRUSTED_PROXIES`    | no       |                   | Comma-separated proxy IPs or CIDRs handed to better-auth as `trustedProxies`                                        |
+| `TRUSTED_PROXIES`    | no       |                   | Comma-separated proxy IPs or CIDRs handed to better-auth as `trustedProxies`                                         |
 
 See [Deployment](../operations/deployment.md#running-behind-a-reverse-proxy).
 
 ## Development and test only
 
-| Variable                | Default                 | Description                                                              |
-| ----------------------- | ----------------------- | ------------------------------------------------------------------------ |
-| `SEED_ALLOW_PRODUCTION` |                         | Set to `true` to let `pnpm db:seed` run with `NODE_ENV=production`       |
-| `MAILPIT_URL`           | `http://localhost:8025` | e2e: the Mailpit API used to read OTP emails                             |
-| `E2E_BASE_URL`          | `http://localhost:3000` | e2e: test a running deployment instead of starting a server              |
-| `SKIP_ENV_VALIDATION`   |                         | Skip env validation (builds, tests). The Dockerfile and Vitest set it    |
+| Variable                | Default                 | Description                                                           |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------- |
+| `SEED_ALLOW_PRODUCTION` |                         | Set to `true` to let `pnpm db:seed` run with `NODE_ENV=production`    |
+| `MAILPIT_URL`           | `http://localhost:8025` | e2e: the Mailpit API used to read OTP emails                          |
+| `E2E_BASE_URL`          | `http://localhost:3000` | e2e: test a running deployment instead of starting a server           |
+| `SKIP_ENV_VALIDATION`   |                         | Skip env validation (builds, tests). The Dockerfile and Vitest set it |
 
 Scripts and test tooling read these straight from `process.env`. The env schema
 doesn't cover them, except for `SKIP_ENV_VALIDATION`.

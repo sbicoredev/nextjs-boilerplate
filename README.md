@@ -1,5 +1,9 @@
 # Next.js Boilerplate
 
+[![CI](https://github.com/sbicoredev/nextjs-boilerplate/actions/workflows/ci.yaml/badge.svg)](https://github.com/sbicoredev/nextjs-boilerplate/actions/workflows/ci.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-26.15.0-brightgreen.svg)](https://nodejs.org)
+
 A Next.js 16 starter with the boring parts already done: sign-in with email
 codes and OAuth, a Postgres database, rate limiting, an admin dashboard, tests
 and a Docker setup. It's built on better-auth, Drizzle ORM, next-safe-action,

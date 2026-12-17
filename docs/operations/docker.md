@@ -57,15 +57,15 @@ flowchart LR
     builder -->|"standalone output"| runner
 ```
 
-| Stage           | Based on              | What it does                                                          |
-| --------------- | --------------------- | --------------------------------------------------------------------- |
-| `base`          | `node:<NODE_VERSION>` | Debian 13 "trixie-slim" image without a build toolchain               |
-| `pnpm`          | `base`                | Installs a pinned pnpm from npm (`PNPM_VERSION`)                      |
-| `deps`          | `pnpm`                | `pnpm install --frozen-lockfile` with a cache mount; `HUSKY=0`        |
-| `builder`       | `pnpm`                | Copies the source and runs `pnpm build` in standalone mode            |
+| Stage           | Based on              | What it does                                                           |
+| --------------- | --------------------- | ---------------------------------------------------------------------- |
+| `base`          | `node:<NODE_VERSION>` | Debian 13 "trixie-slim" image without a build toolchain                |
+| `pnpm`          | `base`                | Installs a pinned pnpm from npm (`PNPM_VERSION`)                       |
+| `deps`          | `pnpm`                | `pnpm install --frozen-lockfile` with a cache mount; `HUSKY=0`         |
+| `builder`       | `pnpm`                | Copies the source and runs `pnpm build` in standalone mode             |
 | `migrator-deps` | `deps`                | Copy of `node_modules` without the Go-built esbuild and `tsc` binaries |
-| `migrator`      | `pnpm`                | Runs `drizzle-kit migrate` against `DB_URL`, then exits               |
-| `runner`        | `base`                | Final image: standalone server, static assets, non-root user          |
+| `migrator`      | `pnpm`                | Runs `drizzle-kit migrate` against `DB_URL`, then exits                |
+| `runner`        | `base`                | Final image: standalone server, static assets, non-root user           |
 
 `migrator-deps` exists because Trivy flags those two Go binaries for Go
 standard-library CVEs that you can't patch, and `drizzle-kit migrate` doesn't use

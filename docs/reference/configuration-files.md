@@ -78,31 +78,31 @@ author's name and links.
 
 ## Database
 
-| File                | Purpose                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `drizzle.config.ts` | Schema at `src/server/db/schema.ts`, output to `migrations/`, PostgreSQL dialect, `DB_URL` from `.env` |
+| File                | Purpose                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `drizzle.config.ts` | Schema at `src/server/db/schema.ts`, output to `migrations/`, PostgreSQL dialect, `DB_URL` from `.env`          |
 | `migrations/`       | Generated SQL: one timestamped folder per migration, with `migration.sql` and `snapshot.json`. Commit all of it |
 
 ## UI tooling
 
-| File                 | Purpose                                                                                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| File                 | Purpose                                                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `components.json`    | shadcn/ui: style `base-vega`, RSC on, base color `neutral`, CSS variables, Lucide icons, RTL, path aliases, CSS entry `src/styles/globals.css` |
-| `postcss.config.mjs` | Tailwind CSS 4 PostCSS plugin                                                                                                                   |
+| `postcss.config.mjs` | Tailwind CSS 4 PostCSS plugin                                                                                                                  |
 
 ## Packaging and containers
 
-| File                  | Purpose                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Makefile`            | Shortcuts and multi-step workflows. See [Makefile](makefile.md)                                                          |
-| `package.json`        | Scripts, dependencies, `engines` (Node >= 26.15, pnpm >= 12.29), `lint-staged`                                           |
-| `pnpm-workspace.yaml` | Build-script allow list (`@parcel/watcher`, `@swc/core`, `esbuild`, `sharp`) and an Ultracite setting (`skills: false`)  |
-| `pnpm-lock.yaml`      | Lockfile; CI installs with `--frozen-lockfile`                                                                           |
-| `Dockerfile`          | Multi-stage build: `deps`, `builder`, `migrator-deps`, `migrator` and `runner`                                           |
-| `docker-compose.yaml` | Local infrastructure and an optional `app` profile                                                                       |
-| `.dockerignore`       | Keeps tests, docs, markdown, `.env*` and CI files out of the build context                                               |
-| `.env.example`        | Template for every environment variable                                                                                  |
-| `.trivyignore`        | Accepted CVEs for the image scan, with reasons                                                                           |
+| File                  | Purpose                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Makefile`            | Shortcuts and multi-step workflows. See [Makefile](makefile.md)                                                         |
+| `package.json`        | Scripts, dependencies, `engines` (Node >= 26.15, pnpm >= 12.29), `lint-staged`                                          |
+| `pnpm-workspace.yaml` | Build-script allow list (`@parcel/watcher`, `@swc/core`, `esbuild`, `sharp`) and an Ultracite setting (`skills: false`) |
+| `pnpm-lock.yaml`      | Lockfile; CI installs with `--frozen-lockfile`                                                                          |
+| `Dockerfile`          | Multi-stage build: `deps`, `builder`, `migrator-deps`, `migrator` and `runner`                                          |
+| `docker-compose.yaml` | Local infrastructure and an optional `app` profile                                                                      |
+| `.dockerignore`       | Keeps tests, docs, markdown, `.env*` and CI files out of the build context                                              |
+| `.env.example`        | Template for every environment variable                                                                                 |
+| `.trivyignore`        | Accepted CVEs for the image scan, with reasons                                                                          |
 
 Keep the Node version the same in `package.json` (`engines`), the `Dockerfile`
 (`NODE_VERSION`) and `.github/workflows/ci.yaml` (`NODE_VERSION`), and do the same

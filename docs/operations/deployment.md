@@ -6,14 +6,14 @@ wherever it runs (a VM, Kubernetes, ECS, Fly, Render and so on).
 
 ## What you need
 
-| Component       | Requirement                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| App runtime     | The `runner` image, or Node >= 26.15 running the standalone build                                |
-| PostgreSQL      | Reachable through `DB_URL`; managed Postgres is fine                                             |
-| Redis (Upstash) | An Upstash Redis REST URL and token, because rate limiting is on by default in production        |
-| SMTP            | A transactional email provider                                                                   |
-| HTTPS           | Terminated by your proxy or platform. HSTS and secure cookies assume it                          |
-| Migration job   | The `migrator` image, run before each deploy                                                     |
+| Component       | Requirement                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| App runtime     | The `runner` image, or Node >= 26.15 running the standalone build                         |
+| PostgreSQL      | Reachable through `DB_URL`; managed Postgres is fine                                      |
+| Redis (Upstash) | An Upstash Redis REST URL and token, because rate limiting is on by default in production |
+| SMTP            | A transactional email provider                                                            |
+| HTTPS           | Terminated by your proxy or platform. HSTS and secure cookies assume it                   |
+| Migration job   | The `migrator` image, run before each deploy                                              |
 
 ## Deploy steps
 
