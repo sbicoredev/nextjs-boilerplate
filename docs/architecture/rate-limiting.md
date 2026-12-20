@@ -26,16 +26,36 @@ true. On its own, better-auth only enables it in production.
 
 ## Limits
 
-| Policy      | Used by                                         | Variables                                    | Schema default    |
-| ----------- | ----------------------------------------------- | -------------------------------------------- | ----------------- |
-| General     | proxy, `rateLimitedPublicAction`                | `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`           | 5 requests / 60 s |
-| Auth routes | `authRoutesActionClient`, better-auth endpoints | `AUTH_RATE_LIMIT_TTL`, `AUTH_RATE_LIMIT_MAX` | 5 requests / 60 s |
-| Per user    | `rateLimitedAuthenticatedAction`                | reuses `RATE_LIMIT_TTL` and `RATE_LIMIT_MAX` | 5 requests / 60 s |
+| Policy      | Used by                                         | Variables                                    | Schema default      | Keyed by      |
+| ----------- | ----------------------------------------------- | -------------------------------------------- | ------------------- | ------------- |
+| General     | proxy, `rateLimitedPublicAction`                | `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`           | 120 requests / 60 s | client IP     |
+| Auth routes | `authRoutesActionClient`, better-auth endpoints | `AUTH_RATE_LIMIT_TTL`, `AUTH_RATE_LIMIT_MAX` | 10 requests / 60 s  | client IP     |
+| Per user    | `rateLimitedAuthenticatedAction`                | `USER_RATE_LIMIT_TTL`, `USER_RATE_LIMIT_MAX` | 60 requests / 60 s  | user + action |
 
-`.env.example` loosens these to 30 requests per 10 s for development. The
-defaults in the schema are strict, so tune them for your real traffic. The proxy
-runs on every page navigation, and 5 requests a minute is far too low for an app
-people actually browse.
+The three policies are separate on purpose. The general limit is generous because
+the proxy counts every page request and one page view can be several requests.
+The auth limit is strict because those endpoints take credentials. The per-user
+limit is per **action**, so a background poll (the notification bell calls
+`listNotificationsAction` every minute) can't use up the budget of a form submit.
+
+`.env.example` loosens the first two further for local development. Tune all of
+them for your real traffic.
+
+**What the proxy does not count.** Anything with a file extension (`logo.svg`,
+`opengraph-image.png`, `robots.txt`, ...), `/_next/*`, `/assets/*`,
+`/.well-known/*` and `/api` (which has its own limiter). Exclusions are anchored
+to a path segment, so a future `/apikeys` page is still protected. The pattern is
+tested in `src/proxy.test.ts`.
+
+**No client IP.** If the configured `CLIENT_IP_HEADER` is missing (a proxy that
+doesn't set it, or a direct connection), requests are bucketed by a coarse
+fingerprint of `User-Agent` and `Accept-Language` instead of one shared
+"anonymous" bucket that a single noisy client could exhaust for everyone. That
+is not a security boundary (headers can be spoofed). Configure
+`CLIENT_IP_HEADER` and `TRUSTED_PROXY_HOPS` for real per-IP limits.
+
+When the rate-limit backend is down, actions answer "This service is temporarily
+unavailable" (fail closed) instead of claiming the user made too many requests.
 
 The policies are defined in `src/server/rate-limit/policies.ts`, and the
 limiters are created lazily the first time they're used. `next build` and the

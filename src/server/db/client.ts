@@ -4,8 +4,7 @@ import { Pool } from "pg";
 import { clientEnv } from "~/env/client";
 import { serverEnv } from "~/env/server";
 
-// biome-ignore lint/performance/noNamespaceImport: drizzle() takes the whole schema module.
-import * as schema from "./schema";
+import { relations } from "./relations";
 
 const DEFAULT_POOL_SIZE = 10;
 const DEFAULT_IDLE_TIMEOUT_MS = 30_000;
@@ -35,6 +34,4 @@ if (serverEnv.NODE_ENV !== "production") {
   globalForDb.client = client;
 }
 
-export const db = drizzle({ client });
-
-export const table = schema;
+export const db = drizzle({ client, relations });

@@ -52,22 +52,10 @@
         "useNamedCaptureGroup": "off"
       },
       "performance": {
-        "noBarrelFile": "warn",
-        "noJsxPropsBind": "warn",
-        "noNamespaceImport": "warn"
-      },
-      "complexity": {
-        "noExcessiveCognitiveComplexity": "warn",
-        "noForEach": "off"
-      },
-      "suspicious": {
-        "noArrayIndexKey": "warn",
-        "noDocumentCookie": "warn",
-        "noLeakedRender": "warn",
-        "noShadow": "warn"
+        "noJsxPropsBind": "off"
       },
       "correctness": {
-        "useExhaustiveDependencies": "warn"
+        "useExhaustiveDependencies": "off"
       },
       "nursery": {
         "useTailwindSortedClasses": {
@@ -76,12 +64,7 @@
         }
       },
       "a11y": {
-        "noLabelWithoutControl": "off",
-        "noNoninteractiveElementInteractions": "warn",
-        "useAriaPropsForRole": "warn",
-        "useFocusableInteractive": "warn",
-        "useKeyWithClickEvents": "warn",
-        "useSemanticElements": "warn"
+        "noLabelWithoutControl": "off"
       }
     }
   },
@@ -113,12 +96,113 @@
   },
   "overrides": [
     {
-      "includes": ["e2e/**", "scripts/**"],
+      "includes": ["src/shared/components/ui/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off",
+            "noJsxPropsBind": "off",
+            "noNamespaceImport": "off"
+          },
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off",
+            "noForEach": "off"
+          },
+          "suspicious": {
+            "noArrayIndexKey": "off",
+            "noDocumentCookie": "off",
+            "noLeakedRender": "off",
+            "noShadow": "off"
+          },
+          "correctness": {
+            "useExhaustiveDependencies": "off"
+          },
+          "a11y": {
+            "noLabelWithoutControl": "off",
+            "noNoninteractiveElementInteractions": "off",
+            "useFocusableInteractive": "off",
+            "useKeyWithClickEvents": "off",
+            "useSemanticElements": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["e2e/**", "scripts/**", "**/*.test.ts", "**/*.test.tsx"],
       "linter": {
         "rules": {
           "performance": {
             "useTopLevelRegex": "off",
             "noAwaitInLoops": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["~/features/**"],
+                    "message": "shared/ is the lowest layer: it must not depend on a feature. Move the code you need into shared/ (or inject it as a prop)."
+                  },
+                  {
+                    "group": ["~/server/**"],
+                    "message": "shared/ must not import server/ code. Client-safe helpers belong in shared/lib."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/app/**",
+        "src/server/**",
+        "src/proxy.ts",
+        "src/instrumentation.ts",
+        "src/features/**",
+        "scripts/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "~/features/*/server/**",
+                      "~/features/*/actions/**",
+                      "~/features/*/components/**",
+                      "~/features/*/hooks/**",
+                      "~/features/*/schemas/**",
+                      "~/features/*/schemas",
+                      "!~/features/*/server/db-schema"
+                    ],
+                    "message": "Import a feature only through its public API: \"~/features/<name>\" (client-safe barrel) or \"~/features/<name>/server\" (server-only). Table definitions in server/db-schema are the one exception."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/auth/better-auth.ts", "src/server/db/schema.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
           }
         }
       }

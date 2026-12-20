@@ -7,7 +7,7 @@ export function useCircularTransition<T, E extends string>(cb: (arg: E) => T) {
 
   const startTransition = useCallback(
     (coords: { x: number; y: number }, callback: () => void) => {
-      // biome-ignore lint/suspicious/noUnnecessaryConditions: explain
+      // biome-ignore lint/suspicious/noUnnecessaryConditions: the ref is reset asynchronously in `finally` below; the linter can't see that and infers it is always false.
       if (isTransitioningRef.current) {
         return;
       }

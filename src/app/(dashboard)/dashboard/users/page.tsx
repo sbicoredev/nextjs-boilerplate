@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 
 import { Container } from "~/components/container";
 import { listUsersQuerySchema, UsersTable } from "~/features/admin";
-import { listUsers } from "~/features/admin/server/admin-service";
+import { listUsers } from "~/features/admin/server";
 import { requireAdmin } from "~/server/auth/guards";
 
 export const metadata: Metadata = {

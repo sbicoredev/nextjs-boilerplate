@@ -9,7 +9,7 @@ import { toast } from "~/components/ui/toast";
 import type { OAuthProvider } from "~/constants/auth";
 import { AUTH_REDIRECT_PATHS, CALLBACK_QUERY_NAME } from "~/constants/auth";
 import { ErrorMessage } from "~/constants/error-message";
-import { authClient } from "~/server/auth/auth-client";
+import { authClient } from "~/lib/auth-client";
 import { getSafeRedirectPath } from "~/utils/safe-redirect";
 
 const PROVIDERS: Record<

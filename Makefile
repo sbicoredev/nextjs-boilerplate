@@ -70,8 +70,8 @@ ui-add: ## Add a shadcn/ui component: make ui-add c=dialog
 lint: ## Lint and format check (Biome via Ultracite)
 	$(PNPM) lint
 
-.PHONY: fix
-fix: ## Apply lint and format fixes
+.PHONY: format
+format: ## Apply lint and format fixes
 	$(PNPM) lint:fix
 
 .PHONY: typecheck
@@ -121,7 +121,7 @@ db-studio: ## Open Drizzle Studio
 	$(PNPM) db:studio
 
 .PHONY: db-seed
-db-seed: ## Seed admin@example.com / Admin123! (needs 'make dev' running)
+db-seed: ## Seed admin@example.com with a random printed password (needs 'make dev' running)
 	$(PNPM) db:seed
 
 .PHONY: db-reset

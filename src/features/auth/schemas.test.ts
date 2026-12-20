@@ -72,3 +72,39 @@ describe("auth schemas", () => {
     ).toBe(true);
   });
 });
+
+describe("signInSchema (existing-password rules)", () => {
+  it("does not apply the new-password policy to a login attempt", () => {
+    expect(
+      signInSchema.safeParse({ email: "a@b.co", password: "weak" }).success
+    ).toBe(true);
+    expect(
+      signInSchema.safeParse({ email: "a@b.co", password: "" }).success
+    ).toBe(false);
+  });
+});
+
+describe("one-time codes", () => {
+  it.each([
+    ["123456", true],
+    ["12345", false],
+    ["1234567", false],
+    ["12345a", false],
+    ["", false],
+  ])(
+    "verifyEmailSchema and resetPasswordSchema agree on %j -> %s",
+    (otp, ok) => {
+      expect(
+        verifyEmailSchema.safeParse({ otp, email: "a@b.co" }).success
+      ).toBe(ok);
+      expect(
+        resetPasswordSchema.safeParse({
+          otp,
+          email: "a@b.co",
+          password: "Abcdef12",
+          confirmPassword: "Abcdef12",
+        }).success
+      ).toBe(ok);
+    }
+  );
+});

@@ -2,6 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { ActionResult } from "~/lib/action-result";
+import { unwrapActionResult } from "~/lib/action-result";
+
 import {
   deleteNotificationAction,
   listNotificationsAction,
@@ -22,10 +25,7 @@ export const useNotifications = (initialData?: NotificationSummary) =>
   useQuery({
     queryKey: notificationsKey,
     queryFn: async () => {
-      const result = await listNotificationsAction();
-      if (result?.serverError) {
-        throw new Error(result.serverError);
-      }
+      const result = unwrapActionResult(await listNotificationsAction());
       return result?.data ?? EMPTY;
     },
     initialData,
@@ -37,20 +37,13 @@ export const useNotifications = (initialData?: NotificationSummary) =>
 
 /** Optimistically rewrites the cached summary, rolling back on error. */
 function useOptimisticMutation<TVars>(
-  mutationFn: (vars: TVars) => Promise<unknown>,
+  mutationFn: (vars: TVars) => Promise<ActionResult>,
   update: (current: NotificationSummary, vars: TVars) => NotificationSummary
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (vars: TVars) => {
-      const result = (await mutationFn(vars)) as
-        | { serverError?: string }
-        | undefined;
-      if (result?.serverError) {
-        throw new Error(result.serverError);
-      }
-      return result;
-    },
+    mutationFn: async (vars: TVars) =>
+      unwrapActionResult(await mutationFn(vars)),
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey: notificationsKey });
       const previous =

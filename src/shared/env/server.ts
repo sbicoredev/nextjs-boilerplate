@@ -13,7 +13,12 @@ export const serverEnv = createEnv({
     DB_URL: z.url(),
     // auth
     BETTER_AUTH_URL: z.url(),
-    BETTER_AUTH_SECRET: z.string(),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(
+        32,
+        "BETTER_AUTH_SECRET must be at least 32 characters (openssl rand -base64 32)"
+      ),
     AUTH_OTP_EXPIRES: z.coerce.number().default(300),
     AUTH_OTP_ALLOWED_ATTEMPT: z.coerce.number().default(3),
     // email
@@ -68,14 +73,25 @@ export const serverEnv = createEnv({
           .map((entry) => entry.trim())
           .filter(Boolean)
       ),
-    /** Time window for rate limiting (seconds). */
+    /**
+     * General limit, applied per client IP by proxy.ts to every page request
+     * (and by public Server Actions). Generous on purpose: one page view can
+     * be several requests, so this only stops scraping and floods.
+     */
     RATE_LIMIT_TTL: z.coerce.number().default(60),
-    /** How many requests a user can make in each time window. */
-    RATE_LIMIT_MAX: z.coerce.number().default(5),
-    /** Time window for rate limiting (seconds). */
+    RATE_LIMIT_MAX: z.coerce.number().default(120),
+    /**
+     * Strict limit for credential-style endpoints (sign-in, sign-up, OTP
+     * requests, /api/auth/*), per client IP.
+     */
     AUTH_RATE_LIMIT_TTL: z.coerce.number().default(60),
-    /** How many requests a user can make in each time window. */
-    AUTH_RATE_LIMIT_MAX: z.coerce.number().default(5),
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().default(10),
+    /**
+     * Limit for authenticated Server Actions, per user AND per action, so a
+     * background poll (notifications) can't starve a form submit.
+     */
+    USER_RATE_LIMIT_TTL: z.coerce.number().default(60),
+    USER_RATE_LIMIT_MAX: z.coerce.number().default(60),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     // oauth (all optional). A provider is switched on automatically when

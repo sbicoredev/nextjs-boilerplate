@@ -1,5 +1,10 @@
 /**
- * Seeds a single admin account: admin@example.com / Admin123!
+ * Seeds a single admin account (admin@example.com by default).
+ *
+ * Password: `SEED_ADMIN_PASSWORD` if set, otherwise a random one that is
+ * printed once at the end. There is deliberately no well-known default, so a
+ * seeded database never contains a guessable admin login. Override the email
+ * with `SEED_ADMIN_EMAIL`.
  *
  * Requires the dev server to be running (`pnpm dev`), because it signs up
  * through better-auth's real HTTP endpoint rather than calling
@@ -17,28 +22,35 @@
  * Usage: pnpm dev            (in one terminal)
  *        pnpm db:seed        (in another)
  */
+import { randomBytes } from "node:crypto";
+
 import { config } from "dotenv";
 import { eq } from "drizzle-orm";
 
 config();
 
-// This script creates a well-known admin account (admin@example.com /
-// Admin123!). Running it against a production database would hand anyone who
-// has read this file full admin access, so it refuses unless explicitly told
-// otherwise.
+// This script creates an admin account. Running it against a production
+// database is almost never what you want (and a leaked SEED_ADMIN_PASSWORD would
+// be full admin access), so it refuses unless explicitly told otherwise.
 if (
   process.env.NODE_ENV === "production" &&
   process.env.SEED_ALLOW_PRODUCTION !== "true"
 ) {
   console.error(
-    "Refusing to seed a well-known admin account with NODE_ENV=production. Set SEED_ALLOW_PRODUCTION=true if you really mean it (and change the password immediately)."
+    "Refusing to seed an admin account with NODE_ENV=production. Set SEED_ALLOW_PRODUCTION=true if you really mean it (and change the password immediately)."
   );
   process.exit(1);
 }
 
 const APP_URL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-const ADMIN_EMAIL = "admin@example.com";
-const ADMIN_PASSWORD = "Admin123!";
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
+const PASSWORD_FROM_ENV = Boolean(process.env.SEED_ADMIN_PASSWORD);
+// Random fallback: 18 url-safe chars + a guaranteed uppercase letter and digit,
+// so it satisfies the app's password policy.
+const ADMIN_PASSWORD =
+  process.env.SEED_ADMIN_PASSWORD ??
+  `${randomBytes(13).toString("base64url")}A1`;
+let createdAdmin = true;
 const ADMIN_NAME = "Admin";
 
 async function main() {
@@ -70,6 +82,7 @@ async function main() {
       console.log(
         `${ADMIN_EMAIL} already exists — skipping sign-up, just verifying role/verification.`
       );
+      createdAdmin = false;
     } else {
       throw new Error(
         `Sign-up failed (${response.status}): ${body}\n\n` +
@@ -129,7 +142,13 @@ async function main() {
 
   console.log("Done. You can sign in with:");
   console.log(`  email:    ${ADMIN_EMAIL}`);
-  console.log(`  password: ${ADMIN_PASSWORD}`);
+  if (!createdAdmin) {
+    console.log("  password: unchanged (the account already existed)");
+  } else if (PASSWORD_FROM_ENV) {
+    console.log("  password: the value of SEED_ADMIN_PASSWORD");
+  } else {
+    console.log(`  password: ${ADMIN_PASSWORD}   (shown once, not stored)`);
+  }
   process.exit(0);
 }
 

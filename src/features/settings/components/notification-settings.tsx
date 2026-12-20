@@ -1,10 +1,9 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { AlertTriangleIcon } from "lucide-react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import {
   Field,
   FieldContent,
@@ -18,13 +17,12 @@ import {
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import { Separator } from "~/components/ui/separator";
 import { Switch } from "~/components/ui/switch";
-import { ErrorMessage } from "~/constants/error-message";
-import { updatePreferencesSchema } from "~/features/notification/schemas";
+import { updatePreferencesSchema } from "~/features/notification";
 import type {
   NotificationChannel,
   NotificationPreferences,
 } from "~/features/notification/types";
-import { mapToFormError } from "~/utils/form";
+import { applyActionErrors, isFieldInvalid, submitForm } from "~/utils/form";
 
 import { useUpdateNotificationPreferences } from "../hooks/use-update-notification-preferences";
 
@@ -71,17 +69,8 @@ export const NotificationSettings = ({ defaultValues }: Props) => {
     validators: { onSubmit: updatePreferencesSchema },
     onSubmit: async ({ value, formApi }) => {
       const result = await mutateAsync(value);
-      if (result?.validationErrors) {
-        formApi.setErrorMap({
-          onSubmit: {
-            form: ErrorMessage.validation.failed,
-            fields: mapToFormError(result.validationErrors.fieldErrors),
-          },
-        });
-      } else if (result?.serverError) {
-        formApi.setErrorMap({
-          onSubmit: { form: result.serverError, fields: {} },
-        });
+      if (result) {
+        applyActionErrors(formApi, result);
       }
     },
   });
@@ -95,31 +84,19 @@ export const NotificationSettings = ({ defaultValues }: Props) => {
         </p>
       </div>
       <Separator />
-      <form
-        className="space-y-8"
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          form.handleSubmit();
-        }}
-      >
+      <form className="space-y-8" onSubmit={submitForm(form)}>
         <FieldGroup>
           <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
             {(errors) =>
               errors ? (
-                <Alert className="border border-red-500/20 bg-red-500/10">
-                  <AlertTriangleIcon />
-                  <AlertTitle>Request Error</AlertTitle>
-                  <AlertDescription>{errors.toString()}</AlertDescription>
-                </Alert>
+                <FormErrorAlert message={String(errors.toString())} />
               ) : null
             }
           </form.Subscribe>
 
           <form.Field name="type">
             {(field) => {
-              const isInvalid =
-                field.state.meta.isTouched && !field.state.meta.isValid;
+              const isInvalid = isFieldInvalid(field);
               return (
                 <FieldSet className="w-full max-w-xs">
                   <FieldLegend variant="label">Notify me about…</FieldLegend>

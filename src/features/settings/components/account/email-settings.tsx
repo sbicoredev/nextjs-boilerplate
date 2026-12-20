@@ -1,75 +1,38 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { AlertTriangleIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { TextField } from "~/components/form/text-field";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import { Button } from "~/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "~/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { ErrorMessage } from "~/constants/error-message";
 import { useAuth } from "~/contexts/auth-context";
-import { mapToFormError } from "~/utils/form";
+import { applyActionErrors, submitForm } from "~/utils/form";
 
 import {
   useChangeEmail,
   useRequestEmailChange,
   useSendCurrentEmailCode,
 } from "../../hooks/use-change-email";
-import {
-  changeEmailSchema,
-  requestEmailChangeSchema,
-} from "../../schemas/profile-schema";
+import { emailChangeSchema } from "../../schemas/profile-schema";
 
-type ActionResult =
-  | {
-      validationErrors?: { fieldErrors: Record<string, string[]> };
-      serverError?: string;
-    }
-  | undefined;
-
-/** Maps a next-safe-action result onto a TanStack form's submit errors.
- * Returns true when the action succeeded. */
+/** Applies a failed result to the form; returns whether the step succeeded. */
 function applyResult(
-  result: ActionResult,
-  formApi: {
-    setErrorMap: (map: {
-      onSubmit: { form: string; fields: Record<string, unknown> };
-    }) => void;
-  }
+  result: Parameters<typeof applyActionErrors>[1] | undefined,
+  formApi: Parameters<typeof applyActionErrors>[0]
 ) {
-  if (result?.validationErrors) {
-    formApi.setErrorMap({
-      onSubmit: {
-        form: ErrorMessage.validation.failed,
-        fields: mapToFormError(result.validationErrors.fieldErrors),
-      },
-    });
-    return false;
-  }
-  if (result?.serverError) {
-    formApi.setErrorMap({ onSubmit: { form: result.serverError, fields: {} } });
+  if (result?.validationErrors || result?.serverError) {
+    applyActionErrors(formApi, result);
     return false;
   }
   return true;
 }
 
 const ErrorAlert = ({ message }: { message?: unknown }) =>
-  message ? (
-    <Alert className="border border-red-500/20 bg-red-500/10">
-      <AlertTriangleIcon />
-      <AlertTitle>Request Error</AlertTitle>
-      <AlertDescription>{String(message)}</AlertDescription>
-    </Alert>
-  ) : null;
+  message ? <FormErrorAlert message={String(message)} /> : null;
 
 /**
  * Two-step email change (better-auth emailOTP `changeEmail`):
@@ -87,7 +50,7 @@ export const EmailSettingsForm = () => {
 
   const requestForm = useForm({
     defaultValues: { newEmail: "", otp: "" },
-    validators: { onSubmit: requestEmailChangeSchema },
+    validators: { onSubmit: emailChangeSchema },
     onSubmit: async ({ value, formApi }) => {
       const result = await requestChange.mutateAsync(value);
       if (applyResult(result, formApi)) {
@@ -99,7 +62,7 @@ export const EmailSettingsForm = () => {
   const confirmForm = useForm({
     defaultValues: { otp: "" },
     validators: {
-      onSubmit: changeEmailSchema.omit({ newEmail: true }),
+      onSubmit: emailChangeSchema.omit({ newEmail: true }),
     },
     onSubmit: async ({ value, formApi }) => {
       if (!pendingEmail) {
@@ -119,14 +82,7 @@ export const EmailSettingsForm = () => {
 
   if (pendingEmail) {
     return (
-      <form
-        className="grid gap-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          confirmForm.handleSubmit();
-        }}
-      >
+      <form className="grid gap-6" onSubmit={submitForm(confirmForm)}>
         <FieldGroup>
           <p className="text-sm">
             We sent a 6 digit code to <strong>{pendingEmail}</strong>. Enter it
@@ -137,26 +93,14 @@ export const EmailSettingsForm = () => {
           </confirmForm.Subscribe>
           <confirmForm.Field name="otp">
             {(field) => (
-              <Field
-                data-invalid={
-                  field.state.meta.isTouched && !field.state.meta.isValid
-                }
-              >
-                <FieldLabel htmlFor="confirm-otp">
-                  Code sent to {pendingEmail}
-                </FieldLabel>
-                <Input
-                  autoComplete="one-time-code"
-                  id="confirm-otp"
-                  inputMode="numeric"
-                  maxLength={6}
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  value={field.state.value}
-                />
-                <FieldError errors={field.state.meta.errors} />
-              </Field>
+              <TextField
+                autoComplete="one-time-code"
+                field={field}
+                id="confirm-otp"
+                inputMode="numeric"
+                label={<>Code sent to {pendingEmail}</>}
+                maxLength={6}
+              />
             )}
           </confirmForm.Field>
           <div className="flex gap-2">
@@ -183,14 +127,7 @@ export const EmailSettingsForm = () => {
   }
 
   return (
-    <form
-      className="grid gap-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        requestForm.handleSubmit();
-      }}
-    >
+    <form className="grid gap-6" onSubmit={submitForm(requestForm)}>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="current-email">Current email</FieldLabel>
@@ -203,25 +140,12 @@ export const EmailSettingsForm = () => {
 
         <requestForm.Field name="otp">
           {(field) => (
-            <Field
-              data-invalid={
-                field.state.meta.isTouched && !field.state.meta.isValid
-              }
-            >
-              <FieldLabel htmlFor="current-otp">
-                Code from your current email
-              </FieldLabel>
-              <div className="flex gap-2">
-                <Input
-                  autoComplete="one-time-code"
-                  id="current-otp"
-                  inputMode="numeric"
-                  maxLength={6}
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  value={field.state.value}
-                />
+            <TextField
+              autoComplete="one-time-code"
+              description={`We email this code to ${user.email} to confirm it's really you.`}
+              field={field}
+              id="current-otp"
+              inputAction={
                 <ButtonSpinner
                   onClick={() => sendCurrentCode.mutate()}
                   spin={sendCurrentCode.isPending}
@@ -230,35 +154,24 @@ export const EmailSettingsForm = () => {
                 >
                   Send code
                 </ButtonSpinner>
-              </div>
-              <FieldDescription>
-                We email this code to {user.email} to confirm it's really you.
-              </FieldDescription>
-              <FieldError errors={field.state.meta.errors} />
-            </Field>
+              }
+              inputMode="numeric"
+              label="Code from your current email"
+              maxLength={6}
+            />
           )}
         </requestForm.Field>
 
         <requestForm.Field name="newEmail">
           {(field) => (
-            <Field
-              data-invalid={
-                field.state.meta.isTouched && !field.state.meta.isValid
-              }
-            >
-              <FieldLabel htmlFor="new-email">New email</FieldLabel>
-              <Input
-                autoComplete="email"
-                id="new-email"
-                name={field.name}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                placeholder="you@example.com"
-                type="email"
-                value={field.state.value}
-              />
-              <FieldError errors={field.state.meta.errors} />
-            </Field>
+            <TextField
+              autoComplete="email"
+              field={field}
+              id="new-email"
+              label="New email"
+              placeholder="you@example.com"
+              type="email"
+            />
           )}
         </requestForm.Field>
 

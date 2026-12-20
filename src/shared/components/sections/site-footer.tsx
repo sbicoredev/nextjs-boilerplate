@@ -120,7 +120,7 @@ export const SiteFooter = () => (
         </Link>
       </div>
       <p className="text-center text-sm text-muted-foreground">
-        Copyright © {siteConfig.copywriteYears}{" "}
+        Copyright © {siteConfig.copyrightYears}{" "}
         <Link href={siteConfig.author.github}>{siteConfig.author.name}</Link> •
         All right reserved
       </p>

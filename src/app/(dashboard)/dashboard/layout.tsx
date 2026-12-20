@@ -15,7 +15,7 @@ import { UserAvatar } from "~/components/user-avatar";
 import { AUTH_ROUTES } from "~/constants/auth";
 import { AuthContext } from "~/contexts/auth-context";
 import { NotificationTrigger } from "~/features/notification";
-import { getNotificationSummary } from "~/features/notification/server/notification-service";
+import { getNotificationSummary } from "~/features/notification/server";
 import {
   CustomizerTrigger,
   getThemePreference,

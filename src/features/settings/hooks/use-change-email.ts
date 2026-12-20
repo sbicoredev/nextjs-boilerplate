@@ -10,10 +10,7 @@ import {
   requestEmailChangeAction,
   sendCurrentEmailCodeAction,
 } from "../actions/profile-action";
-import type {
-  ChangeEmailInput,
-  RequestEmailChangeInput,
-} from "../schemas/profile-schema";
+import type { EmailChangeInput } from "../schemas/profile-schema";
 
 export const useSendCurrentEmailCode = () =>
   useMutation({
@@ -32,14 +29,13 @@ export const useSendCurrentEmailCode = () =>
 
 export const useRequestEmailChange = () =>
   useMutation({
-    mutationFn: (input: RequestEmailChangeInput) =>
-      requestEmailChangeAction(input),
+    mutationFn: (input: EmailChangeInput) => requestEmailChangeAction(input),
   });
 
 export const useChangeEmail = () => {
   const router = useRouter();
   return useMutation({
-    mutationFn: (input: ChangeEmailInput) => changeEmailAction(input),
+    mutationFn: (input: EmailChangeInput) => changeEmailAction(input),
     onSuccess: (result) => {
       if (result?.serverError || result?.validationErrors) {
         return;

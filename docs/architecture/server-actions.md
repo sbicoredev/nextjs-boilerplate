@@ -80,12 +80,13 @@ The error strings live in `src/shared/constants/error-message.ts`.
 
 - `authRoutesActionClient` and `rateLimitedPublicAction` look up the client IP
   (`getIP()`) and check the auth or general limiter.
-- `rateLimitedAuthenticatedAction` creates a per-user limiter and uses the
-  action name as the identifier, so each action gets its own bucket for each
-  user.
-- Both throw `ActionError("Too many requests. Please try again later.")` when
-  the limit is hit **or when the rate-limit backend is unavailable** (fail
-  closed).
+- `rateLimitedAuthenticatedAction` uses one shared per-user limiter
+  (`USER_RATE_LIMIT_*`) keyed by `userId:actionName`, so each action gets its own
+  bucket for each user.
+- All three come from one factory (`createRateLimitMiddleware`). They throw
+  `ActionError("Too many requests. Please try again later.")` when the limit is
+  hit, and a separate "temporarily unavailable" error when the rate-limit backend
+  is down (fail closed).
 - Everything is skipped when `RATE_LIMIT_ENABLED` is false.
 
 See [Rate limiting](rate-limiting.md).
@@ -138,3 +139,20 @@ and rejects absolute URLs, `//host`, backslash tricks and encoded variants.
 
 [Server actions catalog](../reference/server-actions.md) lists every action with
 its client and schema.
+
+## Consuming action results on the client
+
+next-safe-action returns failures as data (`serverError`, `validationErrors`),
+not as exceptions. Use one of three patterns, all helpers live in
+`src/shared/lib/action-result.ts` and `src/shared/utils/form.ts`:
+
+| Situation                                 | Pattern                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| A form                                    | return the raw result from the mutation, then `applyActionErrors(formApi, result)` |
+| A button that toasts (admin actions, ...) | `getActionError(result)` and toast the message                                     |
+| A query or an optimistic update           | `unwrapActionResult(result)` so react-query sees a real error (rollback/retry)     |
+
+Don't throw from `onSuccess`: throw from `mutationFn` (via `unwrapActionResult`).
+Reading data through a Server Action is the exception, not the rule (actions run
+one at a time and are meant for mutations); the notification poll is the one
+place the template does it, and it has its own rate-limit bucket for that reason.

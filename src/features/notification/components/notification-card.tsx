@@ -1,10 +1,10 @@
 "use client";
 
+import { cn } from "cn";
 import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "~/components/ui/button";
-import { cn } from "~/lib/utils";
 
 import {
   useDeleteNotification,

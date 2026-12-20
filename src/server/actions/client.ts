@@ -5,17 +5,15 @@ import { createSafeActionClient } from "next-safe-action";
 import z from "zod";
 
 import { ErrorMessage } from "~/constants/error-message";
-import { serverEnv } from "~/env/server";
 import { reportError } from "~/lib/error-reporter";
 
 import { getCurrentSession } from "../auth/get-current-session";
-import { checkRateLimit } from "../rate-limit/check";
-import { createUserRateLimit } from "../rate-limit/policies";
 import { ActionError } from "./action-error";
 import { loggerMiddleware } from "./middleware/logger";
 import {
   authRoutesRateLimitMiddleware,
   generalRateLimitMiddleware,
+  userRateLimitMiddleware,
 } from "./middleware/rate-limit";
 
 // Base client: error handling, logging, metadata
@@ -61,20 +59,12 @@ export const authenticatedAction = publicAction.use(async ({ next }) => {
   return next({ ctx: { user: auth.user } });
 });
 
-/** Authenticated client with rate limit: requires valid session */
+/**
+ * Authenticated client with a per-user, per-action rate limit. Use this for
+ * almost every action that needs a session.
+ */
 export const rateLimitedAuthenticatedAction = authenticatedAction.use(
-  async ({ next, metadata, ctx }) => {
-    if (serverEnv.RATE_LIMIT_ENABLED) {
-      const outcome = await checkRateLimit(
-        createUserRateLimit(ctx.user.id),
-        metadata.actionName
-      );
-      if (!outcome.ok) {
-        throw new ActionError(ErrorMessage.rateLimit.tooManyRequest);
-      }
-    }
-    return next();
-  }
+  userRateLimitMiddleware
 );
 
 /** Admin client: requires admin role (and is rate limited per user) */

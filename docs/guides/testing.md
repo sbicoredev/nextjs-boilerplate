@@ -1,14 +1,41 @@
 # Testing
 
-There are two layers: fast unit tests with Vitest, and browser end-to-end tests
-with Playwright.
+There are three layers: fast unit tests with Vitest, integration tests that run
+against a real Postgres, and browser end-to-end tests with Playwright.
 
 ```bash
 pnpm test              # Vitest, single run
 pnpm test:watch        # Vitest, watch mode
 pnpm test:coverage     # Vitest with a v8 coverage report (text, lcov, html)
+pnpm test:integration  # Vitest against a real Postgres (needs `pnpm db:migrate`)
 pnpm test:e2e          # Playwright
 ```
+
+## Integration tests (Vitest + Postgres)
+
+Files named `*.integration.test.ts` run only with `pnpm test:integration`
+(`vitest.integration.config.mts`); the normal `pnpm test` skips them, so it stays
+database-free. They run in Node (no jsdom), with **real env validation**, so the
+whole `.env` must be set, as in the CI e2e job, and the schema migrated:
+
+```bash
+pnpm docker:up && pnpm db:migrate
+pnpm test:integration
+```
+
+Use them for what a mock can't prove: that a Drizzle relation resolves to the right
+table, that a query is scoped to its user, that `ON DELETE CASCADE` fires, that an
+upsert updates instead of inserting. Current coverage:
+
+- `src/server/db/relations.integration.test.ts`: `user.sessions`, `session.user`
+  and the cascade. (`relations.ts` once mapped `sessions` to the _users_ table, and
+  was never wired into `db`; only a real query shows that.)
+- `src/features/notification/server/notification-service.integration.test.ts`: create
+  and list order, unread counts, per-user isolation, delete, preference upserts.
+
+Rules of thumb: create the rows you need with unique ids (the database is shared,
+and files run one at a time), delete them in `afterAll`, and call `client.end()` so
+the process exits.
 
 ## Unit tests (Vitest)
 
@@ -39,7 +66,12 @@ The configuration is in `vitest.config.mts`.
 | Rate limiting         | `src/server/rate-limit/check.test.ts`, `better-auth-storage.test.ts`                                                                                                                 |
 | Client IP resolution  | `src/server/resolve-client-ip.test.ts`                                                                                                                                               |
 | Open-redirect defense | `src/shared/utils/safe-redirect.test.ts`                                                                                                                                             |
-| Utilities             | `debounce`, `throttle`, `string` tests                                                                                                                                               |
+| Utilities             | `string`, `form` helpers, `src/shared/lib/action-result.test.ts`                                                                                                                     |
+| Theme                 | `src/shared/lib/theme-preference.test.ts`, `theme-mode.test.ts`, `src/shared/contexts/theme-context.test.tsx`                                                                        |
+| Form components       | `src/shared/components/form/text-field.test.tsx`, `otp-field.test.tsx`                                                                                                               |
+| Form behavior         | `signin-form.test.tsx`, `signup-form.test.tsx`, `verify-email-form.test.tsx`, `password-update-form.test.tsx`, `email-settings.test.tsx`                                             |
+| Mutation feedback     | `src/features/settings/hooks/mutation-feedback.test.tsx` (no success toast on a failed action)                                                                                       |
+| Proxy                 | `src/proxy.test.ts` (matcher), `src/server/route-matching.test.ts`                                                                                                                   |
 | Metadata routes       | `src/app/metadata-routes.test.ts` (sitemap, robots, manifest)                                                                                                                        |
 
 ### Patterns
@@ -47,6 +79,37 @@ The configuration is in `vitest.config.mts`.
 **Schemas.** Test valid input, the failure message for each rule, and that fields
 which must never be accepted (such as `userId`) really are rejected. See
 `src/features/notification/schemas.test.ts`.
+
+### Forms
+
+**Mock at the Server Action boundary**, not `fetch`. Replace the feature's action
+module with `vi.mock("../actions/x-action", () => ({ xAction: vi.fn() }))`, render
+the real component with the real hook inside `renderWithQuery`
+(`src/shared/test/render-with-query.tsx`), and type with `@testing-library/user-event`.
+
+```tsx
+vi.mock("../actions/auth-action", () => ({ signInWithPasswordAction: vi.fn() }));
+
+renderWithQuery(<SignInForm />);
+await user.type(screen.getByLabelText("Email"), "ada@example.com");
+await user.click(screen.getByRole("button", { name: "Sign in" }));
+await waitFor(() => expect(action).toHaveBeenCalledWith(undefined, { ... }));
+```
+
+What to assert: schema errors appear and the action is **not** called, a
+`validationErrors` result lands on the right field, a `serverError` shows the alert
+(and no success toast), the success side effect happens, and the button is disabled
+while pending.
+
+Two gotchas:
+
+- `required` and `type="email"` make the browser block the submit, so use
+  `fireEvent.submit(getForm(container))` when you want to test schema errors.
+- Server Actions that return a failure still resolve the mutation, so always assert
+  that a failed result does **not** trigger the success path.
+
+Test `TextField` and `OtpField` once, in their own files, and test each form for its
+own behavior rather than re-testing every field.
 
 **Modules with side effects.** Mock the collaborators with `vi.mock`, then import
 the module under test dynamically so the mock applies:
@@ -129,3 +192,11 @@ pnpm typecheck && pnpm lint && pnpm test
 ```
 
 Run `pnpm test:e2e` too when you've touched auth, routing, the proxy or headers.
+
+`e2e/dashboard.spec.ts` and `e2e/forms.spec.ts` guard specific past bugs in a real
+browser: the notification settings link, a corrupted theme cookie, the "system"
+theme following the OS, and a failed password change not toasting success. Each
+was checked to fail against the code before the fix. When a test asserts "does not
+crash", assert on the real page (a heading), not just the status code: Next's error
+page is also a 200 with `<html lang>`.
+`e2e/helpers/auth.ts` has `signUpAndSignIn(page)` for tests that need a session.

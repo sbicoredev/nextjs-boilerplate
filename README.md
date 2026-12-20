@@ -15,6 +15,7 @@ Run `make help` to see the developer shortcuts (details in the
 [Makefile reference](docs/reference/makefile.md)). The full documentation lives
 in [`docs/`](docs/README.md):
 [getting started](docs/getting-started/installation.md),
+[customizing the template](docs/getting-started/customizing.md),
 [architecture](docs/architecture/overview.md),
 [guides](docs/guides/adding-a-feature.md),
 [reference](docs/reference/environment-variables.md),
@@ -88,7 +89,7 @@ Mail sent in development lands in Mailpit at http://localhost:8025.
 Once the dev server is up, run this in a second terminal:
 
 ```bash
-pnpm db:seed                # admin@example.com / Admin123! + demo notifications
+pnpm db:seed                # admin@example.com + a random password (printed once) + demo notifications
 ```
 
 `db:seed` signs up through the real `/api/auth/sign-up/email` endpoint
@@ -112,6 +113,7 @@ To run the whole stack in Docker instead of `pnpm dev`, see [Docker](#docker).
 | `pnpm test`                      | Vitest run                                                 |
 | `pnpm test:watch`                | Vitest watch                                               |
 | `pnpm test:coverage`             | Vitest + coverage                                          |
+| `pnpm test:integration`          | Vitest against a real Postgres (after `pnpm db:migrate`)   |
 | `pnpm test:e2e`                  | Playwright (needs a build, Postgres and Mailpit)           |
 | `pnpm db:generate`               | Generate a migration from schema changes                   |
 | `pnpm db:migrate`                | Apply migrations                                           |
@@ -147,8 +149,9 @@ stops it right away with a readable error. Empty strings count as unset.
 | `EMAIL_FROM`                                             | yes                    | -                                  | From address, e.g. `Acme <no-reply@acme.com>`                                                                                                                    |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN`                      | if rate limiting is on | -                                  | Upstash REST endpoint                                                                                                                                            |
 | `RATE_LIMIT_ENABLED`                                     | no                     | `true` in production, else `false` | Master switch for all rate limiting                                                                                                                              |
-| `RATE_LIMIT_TTL` / `RATE_LIMIT_MAX`                      | no                     | `60` / `5`                         | General limit: window (s) / requests per window                                                                                                                  |
-| `AUTH_RATE_LIMIT_TTL` / `AUTH_RATE_LIMIT_MAX`            | no                     | `60` / `5`                         | Stricter limit for auth routes                                                                                                                                   |
+| `RATE_LIMIT_TTL` / `RATE_LIMIT_MAX`                      | no                     | `60` / `120`                       | General limit: window (s) / requests per window                                                                                                                  |
+| `AUTH_RATE_LIMIT_TTL` / `AUTH_RATE_LIMIT_MAX`            | no                     | `60` / `10`                        | Stricter limit for auth routes                                                                                                                                   |
+| `USER_RATE_LIMIT_TTL` / `USER_RATE_LIMIT_MAX`            | no                     | `60` / `60`                        | Per-user, per-action limit for authenticated actions                                                                                                             |
 | `CLIENT_IP_HEADER`                                       | no                     | `x-forwarded-for`                  | Header that carries the client IP, see [proxies](#running-behind-a-proxy)                                                                                        |
 | `TRUSTED_PROXY_HOPS`                                     | no                     | `1`                                | How many trusted proxies append to `x-forwarded-for`                                                                                                             |
 | `TRUSTED_PROXIES`                                        | no                     | -                                  | Comma-separated proxy IPs/CIDRs for better-auth                                                                                                                  |
@@ -281,8 +284,9 @@ the two are treated differently.
    through the service directly and can pass the result in as `initialData`
    (the dashboard layout does this for notifications). Only mutations go
    through actions.
-7. `components/`, plus an `index.ts` that exports the client-safe public API.
-   Keep server-only modules out of that barrel.
+7. `components/`, plus an `index.ts` that exports the client-safe public API
+   (keep server-only modules out of it) and a `server.ts` that exports what
+   other code may call on the server.
 8. Tests next to the code (`schemas.test.ts` is the pattern) and a nav entry in
    `src/configs/dashboard-config.ts`. For admin pages set `adminOnly: true` and
    guard the page with `requireAdmin`.

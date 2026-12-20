@@ -3,7 +3,7 @@ import "server-only";
 import { reportError } from "~/lib/error-reporter";
 
 import { FAIL_MODE } from "./check";
-import { redis } from "./policies";
+import { getRedis } from "./policies";
 
 /**
  * Atomic fixed-window counter. INCR + EXPIRE run inside one Lua script so a
@@ -35,7 +35,7 @@ return { count, ttl }
 export const betterAuthRateLimitStorage = {
   async consume(key: string, rule: { window: number; max: number }) {
     try {
-      const [count, ttl] = await redis.eval<[string], [number, number]>(
+      const [count, ttl] = await getRedis().eval<[string], [number, number]>(
         CONSUME_SCRIPT,
         [`@ratelimit/better-auth/${key}`],
         [String(rule.window)]

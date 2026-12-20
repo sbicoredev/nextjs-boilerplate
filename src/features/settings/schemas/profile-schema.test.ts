@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  changeEmailSchema,
   deleteAccountSchema,
-  requestEmailChangeSchema,
+  emailChangeSchema,
   updatePasswordSchema,
   updateProfileSchema,
 } from "./profile-schema";
@@ -62,21 +61,47 @@ describe("deleteAccountSchema", () => {
   });
 });
 
-describe("email change schemas", () => {
-  it("need a 6 digit numeric code and a valid email", () => {
-    expect(
-      requestEmailChangeSchema.safeParse({ newEmail: "a@b.co", otp: "123456" })
-        .success
-    ).toBe(true);
-    expect(
-      requestEmailChangeSchema.safeParse({ newEmail: "a@b.co", otp: "12345" })
-        .success
-    ).toBe(false);
-    expect(
-      changeEmailSchema.safeParse({ newEmail: "a@b.co", otp: "12345a" }).success
-    ).toBe(false);
-    expect(
-      changeEmailSchema.safeParse({ newEmail: "bad", otp: "123456" }).success
-    ).toBe(false);
+describe("emailChangeSchema", () => {
+  // One schema serves both steps of the email change (code from the current
+  // address, then code from the new one).
+  it.each([
+    [{ newEmail: "a@b.co", otp: "123456" }, true],
+    [{ newEmail: "a@b.co", otp: "12345" }, false],
+    [{ newEmail: "a@b.co", otp: "12345a" }, false],
+    [{ newEmail: "bad", otp: "123456" }, false],
+  ])("%j -> valid: %s", (input, valid) => {
+    expect(emailChangeSchema.safeParse(input).success).toBe(valid);
+  });
+});
+
+describe("updatePasswordSchema (existing-password rules)", () => {
+  it("accepts a current password that no longer meets today's policy", () => {
+    // A password set under an older, weaker policy must still be usable as the
+    // "current password"; the server decides if it's correct.
+    const result = updatePasswordSchema.safeParse({
+      currentPassword: "weak",
+      newPassword: "Newpass123",
+      confirmPassword: "Newpass123",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("still enforces the policy on the NEW password and reports a mismatch on confirmPassword", () => {
+    const weakNew = updatePasswordSchema.safeParse({
+      currentPassword: "x",
+      newPassword: "weak",
+      confirmPassword: "weak",
+    });
+    expect(weakNew.success).toBe(false);
+
+    const mismatch = updatePasswordSchema.safeParse({
+      currentPassword: "x",
+      newPassword: "Newpass123",
+      confirmPassword: "Newpass124",
+    });
+    expect(mismatch.error?.issues[0]).toMatchObject({
+      message: "Passwords don't match",
+      path: ["confirmPassword"],
+    });
   });
 });

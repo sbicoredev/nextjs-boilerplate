@@ -19,25 +19,26 @@ repeatedly. Run `pnpm build` first.
 
 ## Quality
 
-| Script          | Command                 | Description                                           |
-| --------------- | ----------------------- | ----------------------------------------------------- |
-| `lint`          | `ultracite check`       | Biome lint and format check through Ultracite         |
-| `lint:fix`      | `ultracite fix`         | Apply fixes                                           |
-| `typecheck`     | `tsc --noEmit`          | Strict TypeScript checking                            |
-| `test`          | `vitest run`            | Unit tests, single run                                |
-| `test:watch`    | `vitest`                | Unit tests in watch mode                              |
-| `test:coverage` | `vitest run --coverage` | Unit tests with v8 coverage                           |
-| `test:e2e`      | `playwright test`       | End-to-end tests. Needs a build, Postgres and Mailpit |
+| Script             | Command                                             | Description                                                |
+| ------------------ | --------------------------------------------------- | ---------------------------------------------------------- |
+| `lint`             | `ultracite check`                                   | Biome lint and format check through Ultracite              |
+| `lint:fix`         | `ultracite fix`                                     | Apply fixes                                                |
+| `typecheck`        | `tsc --noEmit`                                      | Strict TypeScript checking                                 |
+| `test`             | `vitest run`                                        | Unit tests, single run                                     |
+| `test:watch`       | `vitest`                                            | Unit tests in watch mode                                   |
+| `test:coverage`    | `vitest run --coverage`                             | Unit tests with v8 coverage                                |
+| `test:integration` | `vitest run --config vitest.integration.config.mts` | Tests against a real Postgres. Run `pnpm db:migrate` first |
+| `test:e2e`         | `playwright test`                                   | End-to-end tests. Needs a build, Postgres and Mailpit      |
 
 ## Database
 
-| Script        | Command                | Description                                                                               |
-| ------------- | ---------------------- | ----------------------------------------------------------------------------------------- |
-| `db:generate` | `drizzle-kit generate` | Write a SQL migration from schema changes                                                 |
-| `db:migrate`  | `drizzle-kit migrate`  | Apply pending migrations                                                                  |
-| `db:push`     | `drizzle-kit push`     | Push the schema without a migration. Throwaway databases only                             |
-| `db:studio`   | `drizzle-kit studio`   | Open Drizzle Studio                                                                       |
-| `db:seed`     | `tsx scripts/seed.ts`  | Create `admin@example.com` / `Admin123!` and demo notifications. Needs `pnpm dev` running |
+| Script        | Command                | Description                                                                                                                                                        |
+| ------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `db:generate` | `drizzle-kit generate` | Write a SQL migration from schema changes                                                                                                                          |
+| `db:migrate`  | `drizzle-kit migrate`  | Apply pending migrations                                                                                                                                           |
+| `db:push`     | `drizzle-kit push`     | Push the schema without a migration. Throwaway databases only                                                                                                      |
+| `db:studio`   | `drizzle-kit studio`   | Open Drizzle Studio                                                                                                                                                |
+| `db:seed`     | `tsx scripts/seed.ts`  | Create the admin account (`admin@example.com`, random password printed once; set `SEED_ADMIN_PASSWORD` to choose) and demo notifications. Needs `pnpm dev` running |
 
 ## Docker
 

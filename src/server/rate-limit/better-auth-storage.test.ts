@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const evalMock = vi.fn();
 const reportError = vi.fn();
-vi.mock("./policies", () => ({ redis: { eval: evalMock } }));
+vi.mock("./policies", () => ({ getRedis: () => ({ eval: evalMock }) }));
 vi.mock("~/lib/error-reporter", () => ({ reportError }));
 
 const { betterAuthRateLimitStorage } = await import("./better-auth-storage");

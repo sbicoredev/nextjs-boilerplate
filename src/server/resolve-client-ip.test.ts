@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 // Import from the pure module path only: get-ip.ts itself pulls in
 // `server-only`, which can't load outside a Next.js server bundle.
-import { resolveClientIp } from "./resolve-client-ip";
+import { anonymousIdentity, resolveClientIp } from "./resolve-client-ip";
 
 const h = (value?: string) => ({
   get: (name: string) => (name === "x-forwarded-for" ? (value ?? null) : null),
@@ -48,5 +48,29 @@ describe("resolveClientIp", () => {
     expect(
       resolveClientIp(headers, { header: "cf-connecting-ip", hops: 1 })
     ).toBe("198.51.100.9");
+  });
+});
+
+describe("anonymousIdentity", () => {
+  const headers = (init: Record<string, string>) => new Headers(init);
+
+  it("is stable for the same client headers", () => {
+    const init = { "user-agent": "UA/1", "accept-language": "en" };
+    expect(anonymousIdentity(headers(init))).toBe(
+      anonymousIdentity(headers(init))
+    );
+  });
+
+  it("spreads different clients across buckets instead of one shared bucket", () => {
+    const ids = new Set(
+      ["Chrome/120", "Firefox/121", "Safari/17", "curl/8", "bot/1"].map((ua) =>
+        anonymousIdentity(headers({ "user-agent": ua }))
+      )
+    );
+    expect(ids.size).toBe(5);
+  });
+
+  it("is prefixed so it can't collide with a real IP, and copes with no headers", () => {
+    expect(anonymousIdentity(headers({}))).toMatch(/^anonymous:[0-9a-f]+$/u);
   });
 });

@@ -3,9 +3,8 @@ import "server-only";
 import { auth } from "~/server/auth/better-auth";
 
 import type {
-  ChangeEmailInput,
   DeleteAccountInput,
-  RequestEmailChangeInput,
+  EmailChangeInput,
   UpdatePasswordInput,
   UpdateProfileInput,
 } from "../schemas/profile-schema";
@@ -50,7 +49,7 @@ export async function sendCurrentEmailOtp(email: string, headers: Headers) {
 }
 
 export async function requestEmailChange(
-  input: RequestEmailChangeInput,
+  input: EmailChangeInput,
   headers: Headers
 ) {
   return await auth.api.requestEmailChangeEmailOTP({
@@ -59,7 +58,7 @@ export async function requestEmailChange(
   });
 }
 
-export async function changeEmail(input: ChangeEmailInput, headers: Headers) {
+export async function changeEmail(input: EmailChangeInput, headers: Headers) {
   return await auth.api.changeEmailEmailOTP({
     headers,
     body: input,

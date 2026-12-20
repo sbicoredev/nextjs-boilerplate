@@ -151,6 +151,12 @@ jobs:
       - name: Apply database migrations
         run: pnpm db:migrate
 
+      # Real SQL against the job's Postgres: Drizzle relations, services, cascades.
+      - name: Integration tests
+        run: pnpm test:integration
+        env:
+          NODE_ENV: test
+
       - name: Build (with real env validation)
         run: pnpm build
 

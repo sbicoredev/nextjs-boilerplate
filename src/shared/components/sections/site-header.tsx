@@ -24,8 +24,8 @@ import {
 import { UserAvatar } from "~/components/user-avatar";
 import { siteConfig } from "~/configs/site-config";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { useSignOut } from "~/features/auth";
-import { authClient } from "~/server/auth/auth-client";
+import { useSignOut } from "~/hooks/use-signout";
+import { authClient } from "~/lib/auth-client";
 
 /**
  * Uses `authClient.useSession()` (client-side, better-auth's own hook)

@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { emailValidator, passwordValidator } from "~/lib/validators/common";
+import {
+  emailValidator,
+  existingPasswordValidator,
+  otpValidator,
+  PASSWORDS_DONT_MATCH,
+  passwordValidator,
+} from "~/lib/validators/common";
 
 export const updateProfileSchema = z.object({
   name: z.string().min(2).max(30),
@@ -11,14 +17,14 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const updatePasswordSchema = z
   .object({
-    currentPassword: passwordValidator,
+    currentPassword: existingPasswordValidator,
     newPassword: passwordValidator,
-    confirmPassword: passwordValidator,
+    confirmPassword: z.string().min(1, "Confirm your password"),
   })
   .refine(
     ({ newPassword, confirmPassword }) => newPassword === confirmPassword,
     {
-      message: "Password not matched",
+      message: PASSWORDS_DONT_MATCH,
       path: ["confirmPassword"],
     }
   );
@@ -35,22 +41,15 @@ export const deleteAccountSchema = z.object({
 });
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 
-const otpSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{6}$/u, "Enter the 6 digit code");
-
-/** Step 1: code from the CURRENT address proves ownership, then a code is
- * sent to the new address. */
-export const requestEmailChangeSchema = z.object({
+/**
+ * Both steps of an email change take the same input and differ only in WHICH
+ * address's code is entered:
+ *  1. code from the CURRENT address proves ownership; a code is then sent to
+ *     the new address.
+ *  2. code from the NEW address completes the change.
+ */
+export const emailChangeSchema = z.object({
   newEmail: emailValidator,
-  otp: otpSchema,
+  otp: otpValidator,
 });
-export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>;
-
-/** Step 2: code from the NEW address completes the change. */
-export const changeEmailSchema = z.object({
-  newEmail: emailValidator,
-  otp: otpSchema,
-});
-export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
+export type EmailChangeInput = z.infer<typeof emailChangeSchema>;

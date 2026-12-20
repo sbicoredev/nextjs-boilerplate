@@ -12,9 +12,7 @@ import { serverEnv } from "~/env/server";
 import { resolveIp } from "./server/get-ip";
 import { checkRateLimit } from "./server/rate-limit/check";
 import { getGeneralRateLimit } from "./server/rate-limit/policies";
-
-const authRoutes: string[] = Object.values(AUTH_ROUTES);
-const protectedUrl = ["/dashboard"];
+import { isAuthPath, isProtectedPath } from "./server/route-matching";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -45,7 +43,7 @@ export async function proxy(request: NextRequest) {
 
   const sessionCookie = getSessionCookie(request);
 
-  if (authRoutes.includes(pathname) || pathname.startsWith("/auth")) {
+  if (isAuthPath(pathname)) {
     // if already login prevent access to auth page
     if (sessionCookie) {
       return NextResponse.redirect(
@@ -55,10 +53,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (
-    (protectedUrl.includes(pathname) || pathname.startsWith("/dashboard")) &&
-    !sessionCookie
-  ) {
+  if (isProtectedPath(pathname) && !sessionCookie) {
     // Built with URLSearchParams so a "?a=1&b=2" in the original URL stays
     // inside the callback value instead of leaking into this redirect's
     // own query string.
@@ -77,21 +72,21 @@ export async function proxy(request: NextRequest) {
 }
 
 /**
- * Matcher runs for all routes.
- * To skip assets or APIs, use a negative matcher from docs.
+ * Runs for page requests only. Skipped on purpose:
+ *  - `/api` (own rate limiting, see server/auth/better-auth.ts) and `/_next`
+ *  - `/assets/**` and `/.well-known/**`
+ *  - anything with a file extension: favicon.ico, robots.txt, sitemap.xml,
+ *    manifest.webmanifest, logo.svg, opengraph-image.png, ... so static files
+ *    never burn rate-limit budget or hit Redis.
+ * Each exclusion is anchored on a path boundary (`api(?:/|$)`, `assets/`), so
+ * a future `/apikeys` or `/assets-report` page is still protected. This must
+ * stay a string literal: Next.js analyses it statically. It is unit tested in
+ * src/proxy.test.ts.
  */
 export const config = {
   matcher: [
     {
-      /*
-       * Match all request paths except for the ones starting with:
-       * - api (API routes)
-       * - _next/static (static files)
-       * - _next/image (image optimization files)
-       * - favicon.ico, sitemap.xml, robots.txt, manifest, icon (metadata files)
-       */
-      source:
-        "/((?!api|_next/static|_next/image|favicon.ico|assets|sitemap.xml|robots.txt|manifest|icon|.well-known).*)",
+      source: "/((?!api(?:/|$)|_next/|assets/|\\.well-known/|.*\\..*).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-action" },

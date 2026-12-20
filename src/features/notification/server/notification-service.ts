@@ -9,7 +9,6 @@ import type {
   NotificationPreferences,
   NotificationSummary,
 } from "../types";
-// biome-ignore lint/performance/noNamespaceImport: repository functions read as `repository.x()` at call sites, which keeps the data-access layer visible.
 import * as repository from "./repository";
 
 const LIST_LIMIT = 50;

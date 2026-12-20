@@ -35,14 +35,16 @@ author's name and links.
 ## TypeScript (`tsconfig.json`)
 
 - Target ES2022, `moduleResolution: bundler`, `isolatedModules`.
-- Very strict: `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`,
-  `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`,
-  `noImplicitOverride`, `useUnknownInCatchVariables`.
-- `allowJs` and `checkJs` are on.
+- Very strict: `strict` (which already includes `strictNullChecks`,
+  `noImplicitAny`, `useUnknownInCatchVariables`, ...), `noUncheckedIndexedAccess`,
+  `noImplicitReturns`, `noUnusedLocals`, `noUnusedParameters`,
+  `noFallthroughCasesInSwitch`, `noImplicitOverride`.
+- There is no JavaScript in the repo, so `checkJs` is off. `allowJs` stays on
+  because `next build` requires it and rewrites `tsconfig.json` (dropping its
+  comments) when it is missing.
 - Path aliases, which Vitest repeats: `~/components/*`, `~/constants/*`,
   `~/contexts/*`, `~/env/*`, `~/hooks/*`, `~/lib/*`, `~/utils/*` (all under
-  `src/shared/`) and `~/*` (under `src/`). There's also `~/stores/*`, but
-  `src/shared/stores/` doesn't exist yet.
+  `src/shared/`) and `~/*` (under `src/`).
 
 `types.d.ts` declares some global helper types: `Prettify`, `Nullable`, `Nullish`,
 `UndefinedToNullable`, `NullableToUndefined` and `NullableToOptional`.

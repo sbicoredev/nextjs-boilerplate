@@ -1,12 +1,12 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { AlertTriangleIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { ForgotPasswordLink } from "~/components/forgot-password-link";
+import { TextField } from "~/components/form/text-field";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -17,16 +17,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "~/components/ui/dialog";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "~/components/ui/field";
-import { Input } from "~/components/ui/input";
-import { AUTH_ROUTES } from "~/constants/auth";
-import { ErrorMessage } from "~/constants/error-message";
-import { mapToFormError } from "~/utils/form";
+import { FieldGroup } from "~/components/ui/field";
+import { applyActionErrors, submitForm } from "~/utils/form";
 
 import { useDeleteAccount } from "../../hooks/use-delete-account";
 import { deleteAccountSchema } from "../../schemas/profile-schema";
@@ -44,16 +36,7 @@ export const DeleteAccountDialog = () => {
         // Blank for accounts without a password (Google/GitHub sign-in).
         password: value.password || undefined,
       });
-      if (validationErrors) {
-        formApi.setErrorMap({
-          onSubmit: {
-            form: ErrorMessage.validation.failed,
-            fields: mapToFormError(validationErrors.fieldErrors),
-          },
-        });
-      } else if (serverError) {
-        formApi.setErrorMap({ onSubmit: { form: serverError, fields: {} } });
-      }
+      applyActionErrors(formApi, { validationErrors, serverError });
     },
   });
 
@@ -75,57 +58,25 @@ export const DeleteAccountDialog = () => {
           would like to permanently delete your account. If you signed up with
           Google or GitHub and never set a password, leave it blank.
         </DialogDescription>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            form.handleSubmit();
-          }}
-        >
+        <form onSubmit={submitForm(form)}>
           <FieldGroup>
             <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
               {(errors) =>
                 errors && isSuccess ? (
-                  <Alert className="border border-red-500/20 bg-red-500/10">
-                    <AlertTriangleIcon />
-                    <AlertTitle>Request Error</AlertTitle>
-                    <AlertDescription>{errors.toString()}</AlertDescription>
-                  </Alert>
+                  <FormErrorAlert message={String(errors.toString())} />
                 ) : null
               }
             </form.Subscribe>
 
             <form.Field name="password">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <div className="flex items-center">
-                      <FieldLabel htmlFor={field.name}>Password</FieldLabel>
-                      <Button
-                        className="ms-auto h-4 p-0"
-                        nativeButton={false}
-                        render={<Link href={AUTH_ROUTES.forgotPassword} />}
-                        type="button"
-                        variant="link"
-                      >
-                        Forgot your password?
-                      </Button>
-                    </div>
-                    <Input
-                      aria-invalid={isInvalid}
-                      id={field.name}
-                      name={field.name}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      type="password"
-                      value={field.state.value ?? ""}
-                    />
-                    <FieldError errors={field.state.meta.errors} />
-                  </Field>
-                );
-              }}
+              {(field) => (
+                <TextField
+                  field={field}
+                  label="Password"
+                  labelAction={<ForgotPasswordLink />}
+                  type="password"
+                />
+              )}
             </form.Field>
           </FieldGroup>
           <DialogFooter className="mt-4 gap-2">

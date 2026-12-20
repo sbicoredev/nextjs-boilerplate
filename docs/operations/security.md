@@ -115,8 +115,8 @@ Before launch:
 
 - [ ] `RATE_LIMIT_ENABLED` is on (the default in production) and Upstash
       credentials are set
-- [ ] Limits are tuned (`RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`); the schema defaults
-      are 5 per 60 s
+- [ ] Limits are tuned (`RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `USER_RATE_LIMIT_*`);
+      the schema defaults are 120 / 10 / 60 per 60 s
 - [ ] You've chosen `FAIL_MODE` (`src/server/rate-limit/check.ts`) on purpose
 
 **Accounts and email**

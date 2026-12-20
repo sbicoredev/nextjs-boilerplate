@@ -102,6 +102,7 @@ into one PR, with up to 10 open), GitHub Actions, Docker and docker-compose.
 | lint        | `pnpm lint`                            |
 | unit tests  | `pnpm test`                            |
 | build       | `SKIP_ENV_VALIDATION=1 pnpm build`     |
+| integration | `pnpm test:integration`                |
 | e2e         | `pnpm test:e2e`                        |
 | audit       | `pnpm audit --prod --audit-level high` |
 | image build | `pnpm docker:build`                    |

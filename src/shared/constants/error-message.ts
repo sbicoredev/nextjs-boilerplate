@@ -1,10 +1,11 @@
 export const ErrorMessage = {
   server: {
-    default: "Something went wrong. Please try again.",
     internal: "Internal server error.",
   },
   rateLimit: {
     tooManyRequest: "Too many requests. Please try again later.",
+    unavailable:
+      "This service is temporarily unavailable. Please try again shortly.",
   },
   validation: {
     failed: "Validation failed!",

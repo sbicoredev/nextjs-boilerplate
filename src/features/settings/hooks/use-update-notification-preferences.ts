@@ -3,8 +3,8 @@
 import { useMutation } from "@tanstack/react-query";
 
 import { toast } from "~/components/ui/toast";
-import { updatePreferencesAction } from "~/features/notification/actions/notification-action";
-import type { UpdatePreferencesInput } from "~/features/notification/schemas";
+import type { UpdatePreferencesInput } from "~/features/notification";
+import { updatePreferencesAction } from "~/features/notification";
 
 export const useUpdateNotificationPreferences = () =>
   useMutation({

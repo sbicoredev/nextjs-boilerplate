@@ -1,15 +1,13 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import {
-  AlertTriangleIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-} from "lucide-react";
+import { cn } from "cn";
+import { ArrowRightIcon, CheckCircleIcon } from "lucide-react";
 import Link from "next/link";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { OtpField } from "~/components/form/otp-field";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -19,16 +17,9 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
-import { Field, FieldError, FieldGroup } from "~/components/ui/field";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "~/components/ui/input-otp";
+import { Field, FieldGroup } from "~/components/ui/field";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { ErrorMessage } from "~/constants/error-message";
-import { cn } from "~/lib/utils";
-import { mapToFormError } from "~/utils/form";
+import { applyActionErrors, submitForm } from "~/utils/form";
 
 import { useSendVerificationOTP } from "../hooks/use-send-verification-otp";
 import { useVerifyEmail } from "../hooks/use-verify-email";
@@ -51,16 +42,7 @@ export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
         email,
         otp: value.otp,
       });
-      if (validationErrors) {
-        formApi.setErrorMap({
-          onSubmit: {
-            form: ErrorMessage.validation.failed,
-            fields: mapToFormError(validationErrors.fieldErrors),
-          },
-        });
-      } else if (serverError) {
-        formApi.setErrorMap({ onSubmit: { form: serverError, fields: {} } });
-      }
+      applyActionErrors(formApi, { validationErrors, serverError });
     },
   });
 
@@ -94,46 +76,18 @@ export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              form.handleSubmit();
-            }}
-          >
+          <form onSubmit={submitForm(form)}>
             <FieldGroup>
               <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
                 {(errors) =>
                   errors && isSuccess ? (
-                    <Alert className="border border-red-500/20 bg-red-500/10">
-                      <AlertTriangleIcon />
-                      <AlertTitle>Request Error</AlertTitle>
-                      <AlertDescription>{errors.toString()}</AlertDescription>
-                    </Alert>
+                    <FormErrorAlert message={String(errors.toString())} />
                   ) : null
                 }
               </form.Subscribe>
 
               <form.Field name="otp">
-                {(field) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid}>
-                      <InputOTP maxLength={6} onChange={field.handleChange}>
-                        <InputOTPGroup className="min-w-full place-content-center">
-                          <InputOTPSlot index={0} />
-                          <InputOTPSlot index={1} />
-                          <InputOTPSlot index={2} />
-                          <InputOTPSlot index={3} />
-                          <InputOTPSlot index={4} />
-                          <InputOTPSlot index={5} />
-                        </InputOTPGroup>
-                      </InputOTP>
-                      <FieldError errors={field.state.meta.errors} />
-                    </Field>
-                  );
-                }}
+                {(field) => <OtpField field={field} />}
               </form.Field>
 
               <form.Subscribe

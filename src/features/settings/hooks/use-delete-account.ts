@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { toast } from "~/components/ui/toast";
 import { AUTH_REDIRECT_PATHS } from "~/constants/auth";
+import { getActionError } from "~/lib/action-result";
 import { getQueryClient } from "~/lib/query-client";
 
 import { deleteAccountAction } from "../actions/profile-action";
@@ -15,7 +16,7 @@ export const useDeleteAccount = () => {
   return useMutation({
     mutationFn: (input: DeleteAccountInput) => deleteAccountAction(input),
     onSuccess: (result) => {
-      if (result?.serverError || result?.validationErrors) {
+      if (getActionError(result)) {
         return;
       }
       toast.add({ type: "success", description: "Account deleted." });

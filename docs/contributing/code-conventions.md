@@ -24,7 +24,15 @@ Biome enforce most of them, and code review catches the rest.
   services and hooks.
 - **Barrels are the public API of a feature.** They're client-safe, and they
   carry a `biome-ignore` comment that says so. Don't add barrels anywhere else.
-- **Prefer deep imports for server code**: `~/features/x/server/x-service`.
+- **Server code goes through the feature's `server.ts`**:
+  `~/features/x/server`. Import boundaries are enforced by Biome
+  (`style/noRestrictedImports`, see `biome.json`): `src/shared/**` may not import
+  `~/features/**` or `~/server/**`, and nothing outside a feature may reach into
+  its `server/`, `actions/`, `components/`, `hooks/` or `schemas/` folders. The
+  only exceptions are the DB table definitions (`server/db-schema`) and
+  `server/auth/better-auth.ts`, which composes the auth feature.
+- **Forms use the shared field components.** `TextField` and `OtpField` for fields,
+  `applyActionErrors` and `submitForm` for the plumbing. See [Forms](../guides/forms.md).
 - **Use path aliases** instead of long relative paths across folders.
 
 ## Server code

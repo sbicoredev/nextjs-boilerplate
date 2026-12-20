@@ -30,7 +30,19 @@ The defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`)
 | `sidebarCollapsible` | `icon`       | `offcanvas`, `icon`, `none`                                                                           |
 
 The cookie lasts 24 hours and uses `SameSite=Strict`. The customizer panel opens
-from the dashboard header.
+from the dashboard header (closed by default).
+
+**The cookie is untrusted input.** It's readable and writable from the browser,
+so `parseThemePreference()` (`src/shared/lib/theme-preference.ts`) validates it
+with zod and recovers field by field: an unknown font after a rename, or a
+hand-edited value, resets only that setting instead of breaking the page. Only
+the preferences are persisted, not whether the panel is open.
+
+**System mode.** The server can't know a visitor's OS setting, so for `system`
+it renders light and a tiny inline script in `<head>` sets the class before first
+paint (explicit `light` and `dark` are rendered on the server). After that,
+`ThemeModeSync` (in `ThemeCustomizerContext`) keeps `<html class="dark">` in step
+and follows OS changes live, without overwriting your saved "System" choice.
 
 ## Change the default look
 

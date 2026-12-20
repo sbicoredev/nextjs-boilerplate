@@ -1,6 +1,3 @@
-// @ts-expect-error
-// biome-ignore lint/correctness/noUnusedImports: explain
-import React from "react";
 import {
   Body,
   Container,

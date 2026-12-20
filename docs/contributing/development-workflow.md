@@ -52,6 +52,7 @@ tested locally, so run the checks below yourself.
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm test
+pnpm test:integration # when you touched the database layer or a service
 pnpm test:e2e        # when you touched auth, routing, the proxy or headers
 ```
 

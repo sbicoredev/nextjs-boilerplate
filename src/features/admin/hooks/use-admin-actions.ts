@@ -4,6 +4,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { toast } from "~/components/ui/toast";
+import type { UserRole } from "~/constants/auth";
+import type { ActionResult } from "~/lib/action-result";
+import { getActionError } from "~/lib/action-result";
 
 import {
   banUserAction,
@@ -13,24 +16,19 @@ import {
   unbanUserAction,
 } from "../actions/admin-action";
 
-type Result = { serverError?: string; validationErrors?: unknown } | undefined;
-
 /** Runs an admin action, toasts the outcome and refreshes the server-rendered
  * user list. Server errors arrive as data (next-safe-action), not exceptions. */
 function useAdminMutation<TVars>(
-  run: (vars: TVars) => Promise<Result>,
+  run: (vars: TVars) => Promise<ActionResult>,
   successMessage: string
 ) {
   const router = useRouter();
   return useMutation({
     mutationFn: run,
     onSuccess: (result) => {
-      if (result?.serverError) {
-        toast.add({ type: "error", description: result.serverError });
-        return;
-      }
-      if (result?.validationErrors) {
-        toast.add({ type: "error", description: "Invalid input." });
+      const error = getActionError(result);
+      if (error) {
+        toast.add({ type: "error", description: error });
         return;
       }
       toast.add({ type: "success", description: successMessage });
@@ -41,8 +39,7 @@ function useAdminMutation<TVars>(
 
 export const useSetUserRole = () =>
   useAdminMutation(
-    (vars: { userId: string; role: "admin" | "user" }) =>
-      setUserRoleAction(vars),
+    (vars: { userId: string; role: UserRole }) => setUserRoleAction(vars),
     "Role updated."
   );
 

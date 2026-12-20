@@ -27,7 +27,6 @@ export default defineConfig({
       "~/env": path.resolve(dirname, "./src/shared/env"),
       "~/hooks": path.resolve(dirname, "./src/shared/hooks"),
       "~/lib": path.resolve(dirname, "./src/shared/lib"),
-      "~/stores": path.resolve(dirname, "./src/shared/stores"),
       "~/utils": path.resolve(dirname, "./src/shared/utils"),
       "~": path.resolve(dirname, "./src"),
     },
@@ -39,7 +38,12 @@ export default defineConfig({
     // e2e/**/*.spec.ts are Playwright tests (run via `pnpm test:e2e`, a
     // separate runner) — without this, vitest's default test-file glob
     // (**/*.spec.ts) picks them up too and fails importing "@playwright/test".
-    exclude: ["**/node_modules/**", "**/e2e/**"],
+    exclude: [
+      "**/node_modules/**",
+      "**/e2e/**",
+      // Need a real Postgres: run with `pnpm test:integration`.
+      "**/*.integration.test.ts",
+    ],
     // Placeholder env so modules that import ~/env/* can load; validation is
     // skipped, the values just have to exist.
     env: {

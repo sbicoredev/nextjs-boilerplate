@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Metadata } from "next";
 
-import { siteConfig } from "~/configs/site-config";
+import { authorXHandle, siteConfig } from "~/configs/site-config";
 
 type Props = {
   title?: string;
@@ -15,14 +15,25 @@ type Props = {
 export function constructMetadata({
   title = siteConfig.name,
   description = siteConfig.description,
+  image = `${siteConfig.url}/opengraph-image.png`,
   video,
   canonicalUrl,
+  // Pulled out of `rest` so the final `...rest` spread can't replace the
+  // merged defaults below with the caller's partial object.
+  openGraph,
+  twitter,
   ...rest
 }: Props): Metadata {
+  const shareImage = {
+    url: image,
+    width: 1200,
+    height: 630,
+    alt: siteConfig.name,
+  };
   return {
     title: { default: title, template: `%s - ${title}` },
     description,
-    keywords: ["Next.js", "React", "Shadcn", "Better Auth"],
+    keywords: [...siteConfig.keywords],
     authors: {
       name: siteConfig.author.name,
       url: siteConfig.author.github,
@@ -44,39 +55,25 @@ export function constructMetadata({
     },
     openGraph: {
       type: "website",
-      title: title ?? undefined,
-      description: description ?? undefined,
+      title,
+      description,
       siteName: siteConfig.name,
       url: siteConfig.url,
-      images: [
-        {
-          url: `${siteConfig.url}/opengraph-image.png`,
-          width: 1200,
-          height: 630,
-          alt: siteConfig.name,
-        },
-      ],
+      images: [shareImage],
       ...(video && { videos: video }),
-      ...rest.openGraph,
+      ...openGraph,
     },
     twitter: {
-      title: title ?? undefined,
-      description: description ?? undefined,
-      site: `@${siteConfig.socialAccount.x}`,
-      creator: siteConfig.author.x,
+      title,
+      description,
+      // Handles, not URLs. `site` is omitted until you set social.x.
+      ...(siteConfig.social.x ? { site: `@${siteConfig.social.x}` } : {}),
+      creator: `@${authorXHandle}`,
       card: "summary_large_image",
-      images: [
-        {
-          // Same 1200x630 asset as Open Graph; there is no separate
-          // twitter-image file.
-          url: `${siteConfig.url}/opengraph-image.png`,
-          width: 1200,
-          height: 630,
-          alt: siteConfig.name,
-        },
-      ],
+      // Same 1200x630 asset as Open Graph; there is no separate twitter image.
+      images: [shareImage],
       ...(video && { player: video }),
-      ...rest.twitter,
+      ...twitter,
     },
     ...rest,
   };

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
+import { reportError } from "~/lib/error-reporter";
 import { db } from "~/server/db/client";
 
 /**
@@ -24,11 +25,11 @@ export async function GET() {
       { status: "ok", timestamp: new Date().toISOString() },
       { status: 200 }
     );
-  } catch {
-    // Deliberately no error detail in the response body — this endpoint is
-    // reachable pre-auth, so it shouldn't leak connection strings or stack
-    // traces. Full detail already goes to reportError's structured logs
-    // via the caller's own error boundary if this throws further upstream.
+  } catch (error) {
+    // Deliberately no error detail in the response body: this endpoint is
+    // reachable pre-auth, so it must not leak connection strings or stack
+    // traces. The detail goes to the structured logs instead.
+    reportError(error, { route: "/api/health", phase: "db-check" });
     return NextResponse.json(
       { status: "error", timestamp: new Date().toISOString() },
       { status: 503 }

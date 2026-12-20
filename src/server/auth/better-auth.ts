@@ -13,8 +13,9 @@ import {
   users,
   verifications,
 } from "~/features/auth/server/db-schema";
-import { createNotification } from "~/features/notification/server/notification-service";
-import { reportError } from "~/lib/error-reporter";
+// better-auth.ts is the one place in server/ allowed to compose a feature in
+// (biome.json override); everything else goes through the feature's public API.
+import { sendWelcomeNotification } from "~/features/notification/server";
 import { db } from "~/server/db/client";
 import { sendEmail } from "~/server/email/send-email";
 import VerifyOTPEmail from "~/server/email/templates/verify-otp-email";
@@ -95,25 +96,8 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // First notification for every new account (also exercises the whole
-        // notification pipeline). Must never block or fail sign-up.
         after: async (created) => {
-          try {
-            await createNotification(created.id, {
-              title: `Welcome to ${siteConfig.name}`,
-              body: "Your account is ready. Review your security and notification settings to get started.",
-              actions: [
-                {
-                  id: "security",
-                  label: "Security settings",
-                  href: "/dashboard/settings/security",
-                  style: "primary",
-                },
-              ],
-            });
-          } catch (error) {
-            reportError(error, { scope: "welcome-notification" });
-          }
+          await sendWelcomeNotification(created.id);
         },
       },
     },

@@ -72,12 +72,11 @@ step.
 - **Path aliases.** `~/components/*`, `~/constants/*`, `~/contexts/*`, `~/env/*`,
   `~/hooks/*`, `~/lib/*` and `~/utils/*` point into `src/shared/`. Everything
   else uses `~/*`, which points at `src/`. They're defined in `tsconfig.json`,
-  and Vitest repeats them in `vitest.config.mts`, so change both together. A
-  `~/stores/*` alias is set up as well, but `src/shared/stores/` doesn't exist
-  yet.
+  and Vitest repeats them in `vitest.config.mts`, so change both together.
 - **Feature barrels are client-safe.** `features/<name>/index.ts` exports only
   what client code may import. Server code imports from
-  `~/features/<name>/server/...` directly, so it never ends up in a client
+  `~/features/<name>/server` (a `server.ts` next to the barrel), never from the
+  files inside `server/`, so it never ends up in a client
   bundle.
 - **`server-only`.** Modules that must never reach the browser start with
   `import "server-only"`. Vitest swaps it for a stub (`vitest.server-only.ts`),

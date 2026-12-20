@@ -60,15 +60,17 @@ See [Email](../guides/email.md).
 
 ## Rate limiting
 
-| Variable                   | Required                 | Default                            | Description                                           |
-| -------------------------- | ------------------------ | ---------------------------------- | ----------------------------------------------------- |
-| `RATE_LIMIT_ENABLED`       | no                       | `true` in production, else `false` | Master switch. Must be the string `true` or `false`   |
-| `UPSTASH_REDIS_REST_URL`   | when rate limiting is on |                                    | Upstash REST endpoint (a valid URL)                   |
-| `UPSTASH_REDIS_REST_TOKEN` | when rate limiting is on |                                    | Upstash REST token                                    |
-| `RATE_LIMIT_TTL`           | no                       | `60`                               | General window, in seconds                            |
-| `RATE_LIMIT_MAX`           | no                       | `5`                                | General requests per window (also the per-user limit) |
-| `AUTH_RATE_LIMIT_TTL`      | no                       | `60`                               | Auth-route window, in seconds                         |
-| `AUTH_RATE_LIMIT_MAX`      | no                       | `5`                                | Auth-route requests per window                        |
+| Variable                   | Required                 | Default                            | Description                                         |
+| -------------------------- | ------------------------ | ---------------------------------- | --------------------------------------------------- |
+| `RATE_LIMIT_ENABLED`       | no                       | `true` in production, else `false` | Master switch. Must be the string `true` or `false` |
+| `UPSTASH_REDIS_REST_URL`   | when rate limiting is on |                                    | Upstash REST endpoint (a valid URL)                 |
+| `UPSTASH_REDIS_REST_TOKEN` | when rate limiting is on |                                    | Upstash REST token                                  |
+| `RATE_LIMIT_TTL`           | no                       | `60`                               | General window, in seconds                          |
+| `RATE_LIMIT_MAX`           | no                       | `120`                              | General requests per window, per client IP          |
+| `AUTH_RATE_LIMIT_TTL`      | no                       | `60`                               | Auth-route window, in seconds                       |
+| `AUTH_RATE_LIMIT_MAX`      | no                       | `10`                               | Auth-route requests per window, per client IP       |
+| `USER_RATE_LIMIT_TTL`      | no                       | `60`                               | Per-user action window, in seconds                  |
+| `USER_RATE_LIMIT_MAX`      | no                       | `60`                               | Per-user, per-action requests per window            |
 
 With rate limiting on, the app refuses to boot if the two Upstash variables are
 missing. `.env.example` sets `RATE_LIMIT_ENABLED=true` and loosens the limits to
@@ -90,6 +92,8 @@ See [Deployment](../operations/deployment.md#running-behind-a-reverse-proxy).
 | Variable                | Default                 | Description                                                           |
 | ----------------------- | ----------------------- | --------------------------------------------------------------------- |
 | `SEED_ALLOW_PRODUCTION` |                         | Set to `true` to let `pnpm db:seed` run with `NODE_ENV=production`    |
+| `SEED_ADMIN_EMAIL`      | `admin@example.com`     | Email of the admin account `pnpm db:seed` creates                     |
+| `SEED_ADMIN_PASSWORD`   | random, printed once    | Password for that account (must meet the password policy)             |
 | `MAILPIT_URL`           | `http://localhost:8025` | e2e: the Mailpit API used to read OTP emails                          |
 | `E2E_BASE_URL`          | `http://localhost:3000` | e2e: test a running deployment instead of starting a server           |
 | `SKIP_ENV_VALIDATION`   |                         | Skip env validation (builds, tests). The Dockerfile and Vitest set it |

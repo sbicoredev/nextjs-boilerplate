@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
-import { authClient } from "~/server/auth/auth-client";
+import { authClient } from "~/lib/auth-client";
 
 export const useSignOut = (redirectTo = "/") => {
   const router = useRouter();

@@ -12,6 +12,32 @@
  * Point `CLIENT_IP_HEADER` at a header your proxy overwrites (for example
  * `cf-connecting-ip` or `x-real-ip`) when you have one.
  */
+/**
+ * Identity to rate limit by when no client IP header is present (misconfigured
+ * proxy, local tooling). A single shared "anonymous" bucket would let one noisy
+ * client lock everyone else out, so fall back to a coarse fingerprint of
+ * headers the client sends. It is NOT a security boundary (it is spoofable);
+ * it only spreads unidentified clients across buckets. Configure
+ * CLIENT_IP_HEADER properly to get real per-IP limits.
+ */
+export function anonymousIdentity(
+  requestHeaders: Pick<Headers, "get">
+): string {
+  const material = [
+    requestHeaders.get("user-agent") ?? "",
+    requestHeaders.get("accept-language") ?? "",
+  ].join("|");
+  // FNV-1a, 32 bit: tiny, dependency-free and edge-safe.
+  let hash = 0x81_1c_9d_c5;
+  for (let i = 0; i < material.length; i += 1) {
+    // biome-ignore lint/suspicious/noBitwiseOperators: FNV-1a is defined in terms of XOR.
+    hash ^= material.charCodeAt(i);
+    hash = Math.imul(hash, 0x01_00_01_93);
+  }
+  // biome-ignore lint/suspicious/noBitwiseOperators: `>>> 0` reinterprets the 32-bit result as unsigned.
+  return `anonymous:${(hash >>> 0).toString(16)}`;
+}
+
 export function resolveClientIp(
   requestHeaders: Pick<Headers, "get">,
   options: { header: string; hops: number }

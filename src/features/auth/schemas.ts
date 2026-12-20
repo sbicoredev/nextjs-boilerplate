@@ -3,12 +3,13 @@ import { z } from "zod";
 import {
   confirmPasswordSchema,
   emailValidator,
-  passwordValidator,
+  existingPasswordValidator,
+  otpValidator,
 } from "~/lib/validators/common";
 
 export const signInSchema = z.object({
   email: emailValidator,
-  password: passwordValidator,
+  password: existingPasswordValidator,
   rememberMe: z.boolean().optional(),
 });
 export type SignInInput = z.infer<typeof signInSchema>;
@@ -20,7 +21,7 @@ export const signUpSchema = confirmPasswordSchema.extend({
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
 export const verifyEmailSchema = z.object({
-  otp: z.string().min(6),
+  otp: otpValidator,
   email: emailValidator,
 });
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
@@ -39,7 +40,7 @@ export const forgotPasswordSchema = z.object({
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = confirmPasswordSchema.extend({
-  otp: z.string(),
+  otp: otpValidator,
   email: emailValidator,
 });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

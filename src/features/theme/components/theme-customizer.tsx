@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { LayoutIcon, PaletteIcon, SunMoonIcon, TypeIcon } from "lucide-react";
 import { useMemo } from "react";
 
@@ -24,6 +25,13 @@ import {
   SheetTitle,
 } from "~/components/ui/sheet";
 import { Switch } from "~/components/ui/switch";
+import type {
+  FontKey,
+  PageDirection,
+  PageLayout,
+  ThemeMode,
+  ThemePreset,
+} from "~/constants/theme";
 import {
   DEFAULT_THEME_PREFERENCE,
   PAGE_DIRECTION,
@@ -34,19 +42,11 @@ import {
   THEME_MODE,
   THEME_PRESETS,
 } from "~/constants/theme";
-import type {
-  FontKey,
-  PageDirection,
-  PageLayout,
-  ThemeMode,
-  ThemePreset,
-} from "~/contexts/theme-context";
 import {
   useThemeCustomizer,
   useThemeCustomizerStore,
 } from "~/contexts/theme-context";
 import { fontRegistry } from "~/lib/fonts";
-import { cn } from "~/lib/utils";
 import { toTitleCase } from "~/utils/string";
 
 export function ThemeCustomizer() {

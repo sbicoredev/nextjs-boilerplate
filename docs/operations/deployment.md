@@ -47,7 +47,7 @@ Set these in your platform's secret store, never in the image:
 | `BETTER_AUTH_SECRET`                                          | a unique random value: `openssl rand -base64 32`                 |
 | `SMTP_SERVER_*`, `EMAIL_FROM`                                 | your provider. Use port 587 (`starttls`) or 465 (`implicit`)     |
 | `UPSTASH_REDIS_REST_URL`, `_TOKEN`                            | from the Upstash console                                         |
-| `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_*`       | tuned for real traffic (the schema defaults are 5 per 60 s)      |
+| `RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `USER_RATE_LIMIT_*`      | tuned for real traffic (schema defaults: 120 / 10 / 60 per 60 s) |
 | `CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS` / `TRUSTED_PROXIES` | see below                                                        |
 | `GOOGLE_*`, `GITHUB_*`                                        | optional OAuth credentials                                       |
 

@@ -5,9 +5,8 @@ import { headers } from "next/headers";
 import { rateLimitedAuthenticatedAction } from "~/server/actions/client";
 
 import {
-  changeEmailSchema,
   deleteAccountSchema,
-  requestEmailChangeSchema,
+  emailChangeSchema,
   updatePasswordSchema,
   updateProfileSchema,
 } from "../schemas/profile-schema";
@@ -51,7 +50,7 @@ export const sendCurrentEmailCodeAction = rateLimitedAuthenticatedAction
 
 export const requestEmailChangeAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "requestEmailChangeAction" })
-  .inputSchema(requestEmailChangeSchema)
+  .inputSchema(emailChangeSchema)
   .action(
     async ({ parsedInput }) =>
       await requestEmailChange(parsedInput, await headers())
@@ -59,7 +58,7 @@ export const requestEmailChangeAction = rateLimitedAuthenticatedAction
 
 export const changeEmailAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "changeEmailAction" })
-  .inputSchema(changeEmailSchema)
+  .inputSchema(emailChangeSchema)
   .action(
     async ({ parsedInput }) => await changeEmail(parsedInput, await headers())
   );

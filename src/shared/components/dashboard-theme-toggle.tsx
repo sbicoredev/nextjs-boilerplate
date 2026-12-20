@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
+import type { ThemeMode } from "~/constants/theme";
 import { useThemeCustomizerStore } from "~/contexts/theme-context";
 import { useCircularTransition } from "~/hooks/use-circular-transition";
 
@@ -19,31 +20,12 @@ type Props = {
 };
 
 export const DashboardThemeToggle = ({ variant, size }: Props) => {
-  const themeMode = useThemeCustomizerStore((s) => s.themeMode);
   const setThemeMode = useThemeCustomizerStore((s) => s.setThemeMode);
-  const { trigger } = useCircularTransition(setThemeMode);
-
-  useEffect(() => {
-    if (themeMode !== "system") {
-      setThemeMode(themeMode);
-      const root = document.documentElement;
-      root.classList.toggle("dark", themeMode === "dark");
-      root.style.colorScheme = themeMode === "dark" ? "dark" : "light";
-      return;
-    }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = (e: MediaQueryListEvent) => {
-      const isDark = e.matches;
-      setThemeMode(isDark ? "dark" : "light");
-      const root = document.documentElement;
-      root.classList.toggle("dark", isDark);
-      root.style.colorScheme = isDark ? "dark" : "light";
-    };
-    mq.addEventListener("change", handler);
-    return () => {
-      mq.removeEventListener("change", handler);
-    };
-  }, [themeMode, setThemeMode]);
+  // flushSync so the new class is on <html> before the view transition
+  // captures its "after" frame.
+  const { trigger } = useCircularTransition((mode: ThemeMode) =>
+    flushSync(() => setThemeMode(mode))
+  );
 
   return (
     <DropdownMenu>

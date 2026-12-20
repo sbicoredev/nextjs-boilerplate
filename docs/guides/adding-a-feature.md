@@ -147,9 +147,11 @@ Server Components should read through the service and pass the result in as
 
 ## 7. Build the UI and the public API
 
-Put the components in `components/`, and export only client-safe symbols from
-`index.ts`. Keep `server/` modules out of that barrel, and import them directly
-from server code (`~/features/bookmark/server/bookmark-service`).
+Put the components in `components/` (build forms from the pieces in [Forms](forms.md)), and export only client-safe symbols from
+`index.ts`. Keep `server/` modules out of that barrel. Give the feature a
+`server.ts` that re-exports what other code may call on the server, and import
+that from server code (`~/features/bookmark/server`). Biome fails the lint if you
+import `~/features/bookmark/server/bookmark-service` from outside the feature.
 
 ## 8. Add the page and navigation
 

@@ -91,7 +91,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   return (
     <style
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: explain
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: builds a <style> block from the chart config (THEMES + color tokens defined in code), never from user input.
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(

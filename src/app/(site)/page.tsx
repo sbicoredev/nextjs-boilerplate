@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import Link from "next/link";
 
 import { SiteFooter } from "~/components/sections/site-footer";
@@ -5,7 +6,6 @@ import { SiteHeader } from "~/components/sections/site-header";
 import { Button } from "~/components/ui/button";
 import { siteConfig } from "~/configs/site-config";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { cn } from "~/lib/utils";
 import { getCurrentSession } from "~/server/auth/get-current-session";
 
 export default async function HomePage() {

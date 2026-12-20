@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Button } from "~/components/ui/button";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { authClient } from "~/server/auth/auth-client";
+import { authClient } from "~/lib/auth-client";
 
 const menuItems = [
   { name: "Features", href: "#link" },

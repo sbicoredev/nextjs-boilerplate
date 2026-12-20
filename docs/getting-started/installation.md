@@ -35,7 +35,7 @@ everything else.
 With the dev server running, open a second terminal and run:
 
 ```bash
-pnpm db:seed                # admin@example.com / Admin123! + demo notifications
+pnpm db:seed                # admin@example.com + a random password (printed once) + demo notifications
 ```
 
 The seed script signs up through the real `/api/auth/sign-up/email` endpoint,
@@ -102,8 +102,9 @@ the app logs that once and keeps running.
 
 **Too many requests (HTTP 429).** `.env.example` turns rate limiting on and
 relaxes the limits for development (30 requests per 10 s). If you lowered them,
-or removed `RATE_LIMIT_TTL` and `RATE_LIMIT_MAX` so the stricter defaults from the
-schema apply (5 per 60 s), raise them again or set `RATE_LIMIT_ENABLED=false`.
+or set very low `RATE_LIMIT_*` values, raise them again (the schema defaults are
+120 page requests, 10 auth requests and 60 actions per 60 s) or set
+`RATE_LIMIT_ENABLED=false`.
 
 **The Husky hook rejects my commit.** Branch names are enforced. See
 [Development workflow](../contributing/development-workflow.md#branch-names).

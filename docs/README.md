@@ -22,6 +22,8 @@ like `src/server/actions/client.ts` are relative to the repository root.
   seeding and troubleshooting.
 - [Project structure](getting-started/project-structure.md): what lives where,
   and the rules that keep it tidy.
+- [Customizing the template](getting-started/customizing.md): the placeholder
+  content to replace before you ship, and the demo content you can delete.
 
 ## Architecture and concepts
 
@@ -47,6 +49,7 @@ like `src/server/actions/client.ts` are relative to the repository root.
 - [OAuth providers](guides/oauth-providers.md)
 - [Email](guides/email.md): SMTP, TLS modes and new templates.
 - [Roles and permissions](guides/roles-and-permissions.md)
+- [Forms](guides/forms.md): `TextField`, `OtpField` and the recipe for a new form.
 - [Theming](guides/theming.md)
 - [Testing](guides/testing.md): Vitest and Playwright.
 
