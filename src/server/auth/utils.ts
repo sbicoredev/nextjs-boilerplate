@@ -1,9 +1,8 @@
 import type { UserWithRole } from "better-auth/plugins";
 import type { Session } from "better-auth/types";
 
-import type { UserRole } from "~/constants/auth";
 import { ROLES } from "~/constants/auth";
-import type { AuthSession, AuthUser } from "~/lib/auth-types";
+import type { AuthSession, AuthUser, UserRole } from "~/domain/auth";
 
 /**
  * `users.role` is a nullable text column, so rows created before the admin
@@ -21,7 +20,7 @@ export function mapAuthUser(user: Nullish<UserWithRole>): AuthUser {
     email: user.email,
     image: user.image ?? null,
     role: toUserRole(user.role),
-    banned: user.banned ?? null,
+    banned: Boolean(user.banned),
   };
 }
 

@@ -1,17 +1,14 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import Link from "next/link";
 import type * as React from "react";
 
-import { ButtonSpinner } from "~/components/button-spinner";
-import { TextField } from "~/components/form/text-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { Card, CardContent } from "~/components/ui/card";
 import { FieldDescription, FieldGroup } from "~/components/ui/field";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useForgotPassword } from "../hooks/use-forgot-password";
 import { forgotPasswordSchema } from "../schemas";
@@ -21,14 +18,13 @@ export const ForgotPasswordForm = ({
   className,
   ...props
 }: React.ComponentProps<"div">) => {
-  const { mutateAsync, isSuccess } = useForgotPassword();
+  const { mutateAsync } = useForgotPassword();
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { email: "" },
     validators: { onSubmit: forgotPasswordSchema },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync(value);
-      applyActionErrors(formApi, { validationErrors, serverError });
+      applyActionResult(await mutateAsync(value), formApi);
     },
   });
 
@@ -48,35 +44,26 @@ export const ForgotPasswordForm = ({
                 </p>
               </div>
 
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(errors) =>
-                  errors && isSuccess ? (
-                    <FormErrorAlert message={String(errors.toString())} />
-                  ) : null
-                }
-              </form.Subscribe>
+              <form.AppForm>
+                <form.FormError />
+              </form.AppForm>
 
-              <form.Field name="email">
+              <form.AppField name="email">
                 {(field) => (
-                  <TextField
-                    field={field}
+                  <field.TextField
+                    autoComplete="email"
                     label="Email"
                     placeholder="Enter your email"
-                    required
                     type="email"
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
-                  <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-                    {isSubmitting ? "Sending…" : "Send Request"}
-                  </ButtonSpinner>
-                )}
-              </form.Subscribe>
+              <form.AppForm>
+                <form.SubmitButton submittingLabel="Sending…">
+                  Send Request
+                </form.SubmitButton>
+              </form.AppForm>
 
               <FieldDescription className="text-center">
                 Back to <Link href={AUTH_ROUTES.signIn}>Sign in</Link>

@@ -1,14 +1,14 @@
 import "server-only";
 
-import { ActionError } from "~/server/actions/action-error";
-
-import type { UpdatePreferencesInput } from "../schemas";
 import type {
   NotificationAction,
   NotificationItem,
   NotificationPreferences,
   NotificationSummary,
-} from "../types";
+} from "~/domain/notification";
+import { ActionError } from "~/server/actions/action-error";
+
+import type { UpdatePreferencesInput } from "../schemas";
 import * as repository from "./repository";
 
 const LIST_LIMIT = 50;

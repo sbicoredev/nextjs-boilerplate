@@ -1,4 +1,4 @@
-import type { ThemeMode } from "~/constants/theme";
+import type { ThemeMode } from "~/contexts/theme-context";
 
 /** `system` can only be resolved in the browser, from the OS preference. */
 export const resolveDark = (mode: ThemeMode, systemPrefersDark: boolean) =>

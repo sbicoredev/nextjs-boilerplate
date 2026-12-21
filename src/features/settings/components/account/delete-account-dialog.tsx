@@ -1,12 +1,10 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
+import Link from "next/link";
 import { useState } from "react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { ForgotPasswordLink } from "~/components/forgot-password-link";
-import { TextField } from "~/components/form/text-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -18,25 +16,28 @@ import {
   DialogTrigger,
 } from "~/components/ui/dialog";
 import { FieldGroup } from "~/components/ui/field";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { AUTH_ROUTES } from "~/constants/auth";
+import { applyActionResult } from "~/utils/form";
 
 import { useDeleteAccount } from "../../hooks/use-delete-account";
 import { deleteAccountSchema } from "../../schemas/profile-schema";
 
 export const DeleteAccountDialog = () => {
-  const { mutateAsync, isPending, isSuccess } = useDeleteAccount();
+  const { mutateAsync, isPending } = useDeleteAccount();
   const [open, setOpen] = useState(false);
   const closeDialog = () => setOpen(false);
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {} as { password?: string },
     validators: { onSubmit: deleteAccountSchema },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync({
-        // Blank for accounts without a password (Google/GitHub sign-in).
-        password: value.password || undefined,
-      });
-      applyActionErrors(formApi, { validationErrors, serverError });
+      applyActionResult(
+        await mutateAsync({
+          // Blank for accounts without a password (Google/GitHub sign-in).
+          password: value.password || undefined,
+        }),
+        formApi
+      );
     },
   });
 
@@ -58,26 +59,40 @@ export const DeleteAccountDialog = () => {
           would like to permanently delete your account. If you signed up with
           Google or GitHub and never set a password, leave it blank.
         </DialogDescription>
-        <form onSubmit={submitForm(form)}>
+        <form
+          method="post"
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            form.handleSubmit();
+          }}
+        >
           <FieldGroup>
-            <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-              {(errors) =>
-                errors && isSuccess ? (
-                  <FormErrorAlert message={String(errors.toString())} />
-                ) : null
-              }
-            </form.Subscribe>
+            <form.AppForm>
+              <form.FormError />
+            </form.AppForm>
 
-            <form.Field name="password">
+            <form.AppField name="password">
               {(field) => (
-                <TextField
-                  field={field}
+                <field.TextField
+                  autoComplete="current-password"
                   label="Password"
-                  labelAction={<ForgotPasswordLink />}
+                  labelAction={
+                    <Button
+                      className="ms-auto h-4 p-0"
+                      nativeButton={false}
+                      render={<Link href={AUTH_ROUTES.forgotPassword} />}
+                      type="button"
+                      variant="link"
+                    >
+                      Forgot your password?
+                    </Button>
+                  }
+                  required={false}
                   type="password"
                 />
               )}
-            </form.Field>
+            </form.AppField>
           </FieldGroup>
           <DialogFooter className="mt-4 gap-2">
             <DialogClose
@@ -87,19 +102,14 @@ export const DeleteAccountDialog = () => {
               Cancel
             </DialogClose>
 
-            <form.Subscribe
-              selector={(state) => [state.canSubmit, state.isSubmitting]}
-            >
-              {([canSubmit, isSubmitting]) => (
-                <ButtonSpinner
-                  disabled={!canSubmit}
-                  spin={isSubmitting}
-                  variant="destructive"
-                >
-                  {isSubmitting ? "Deleting..." : "Delete account"}
-                </ButtonSpinner>
-              )}
-            </form.Subscribe>
+            <form.AppForm>
+              <form.SubmitButton
+                submittingLabel="Deleting..."
+                variant="destructive"
+              >
+                Delete account
+              </form.SubmitButton>
+            </form.AppForm>
           </DialogFooter>
         </form>
       </DialogContent>

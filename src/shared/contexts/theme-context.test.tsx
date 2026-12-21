@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { Component } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ThemeMode } from "~/constants/theme";
 import { DEFAULT_THEME_PREFERENCE } from "~/constants/theme";
 
+import type { ThemeMode } from "./theme-context";
 import { ThemeCustomizerContext, useThemeCustomizer } from "./theme-context";
 
 const cookieStore = {

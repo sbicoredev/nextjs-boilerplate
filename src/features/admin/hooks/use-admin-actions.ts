@@ -1,12 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-
-import { toast } from "~/components/ui/toast";
-import type { UserRole } from "~/constants/auth";
-import type { ActionResult } from "~/lib/action-result";
-import { getActionError } from "~/lib/action-result";
+import type { UserRole } from "~/domain/auth";
+import { useServerAction } from "~/hooks/use-server-action";
+import type { ActionResult } from "~/utils/action-result";
 
 import {
   banUserAction,
@@ -16,54 +12,39 @@ import {
   unbanUserAction,
 } from "../actions/admin-action";
 
-/** Runs an admin action, toasts the outcome and refreshes the server-rendered
- * user list. Server errors arrive as data (next-safe-action), not exceptions. */
-function useAdminMutation<TVars>(
-  run: (vars: TVars) => Promise<ActionResult>,
+/** Runs an admin action, toasts the outcome and refreshes the server-rendered user list. */
+const useAdminAction = <TInput, TResult extends ActionResult>(
+  action: (input: TInput) => Promise<TResult>,
   successMessage: string
-) {
-  const router = useRouter();
-  return useMutation({
-    mutationFn: run,
-    onSuccess: (result) => {
-      const error = getActionError(result);
-      if (error) {
-        toast.add({ type: "error", description: error });
-        return;
-      }
-      toast.add({ type: "success", description: successMessage });
-      router.refresh();
-    },
-  });
-}
+) => useServerAction(action, { successMessage, refresh: true });
 
 export const useSetUserRole = () =>
-  useAdminMutation(
+  useAdminAction(
     (vars: { userId: string; role: UserRole }) => setUserRoleAction(vars),
     "Role updated."
   );
 
 export const useBanUser = () =>
-  useAdminMutation(
+  useAdminAction(
     (vars: { userId: string; reason?: string; days?: number }) =>
       banUserAction(vars),
     "User banned."
   );
 
 export const useUnbanUser = () =>
-  useAdminMutation(
+  useAdminAction(
     (vars: { userId: string }) => unbanUserAction(vars),
     "User unbanned."
   );
 
 export const useRemoveUser = () =>
-  useAdminMutation(
+  useAdminAction(
     (vars: { userId: string }) => removeUserAction(vars),
     "User deleted."
   );
 
 export const useRevokeUserSessions = () =>
-  useAdminMutation(
+  useAdminAction(
     (vars: { userId: string }) => revokeUserSessionsAction(vars),
     "Sessions revoked."
   );

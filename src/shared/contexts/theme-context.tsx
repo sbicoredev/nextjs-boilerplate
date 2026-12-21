@@ -1,28 +1,49 @@
 "use client";
 
 import type { PropsWithChildren } from "react";
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { StoreApi } from "zustand";
 import { createStore, useStore } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import type {
-  FontKey,
-  PageDirection,
-  PageLayout,
-  SidebarCollapsible,
-  SidebarSide,
-  SidebarVariant,
-  ThemeMode,
-  ThemePreference,
-  ThemePreset,
+  PAGE_DIRECTION,
+  PAGE_LAYOUT,
+  SIDEBAR_COLLAPSIBLE,
+  SIDEBAR_SIDE,
+  SIDEBAR_VARIANT,
+  THEME_MODE,
+  THEME_PRESETS,
 } from "~/constants/theme";
 import {
   DASHBOARD_THEME_COOKIE_NAME,
   DEFAULT_THEME_PREFERENCE,
 } from "~/constants/theme";
+import type { fontRegistry } from "~/lib/fonts";
 import { applyDarkClass, resolveDark } from "~/lib/theme-mode";
 import { createCookieStorage } from "~/lib/zustand-cookie-storage";
+
+export type ThemeMode = (typeof THEME_MODE)[number];
+export type ThemePreset = (typeof THEME_PRESETS)[number];
+export type FontKey = keyof typeof fontRegistry;
+export type PageDirection = (typeof PAGE_DIRECTION)[number];
+export type PageLayout = (typeof PAGE_LAYOUT)[number];
+export type SidebarSide = (typeof SIDEBAR_SIDE)[number];
+export type SidebarVariant = (typeof SIDEBAR_VARIANT)[number];
+export type SidebarCollapsible = (typeof SIDEBAR_COLLAPSIBLE)[number];
+
+export type ThemePreference = {
+  isCustomizerOpen: boolean;
+  themeMode: ThemeMode;
+  themePreset: ThemePreset;
+  fontPrimary: FontKey;
+  fontHeading: FontKey;
+  pageLayout: PageLayout;
+  pageDirection: PageDirection;
+  sidebarSide: SidebarSide;
+  sidebarVariant: SidebarVariant;
+  sidebarCollapsible: SidebarCollapsible;
+};
 
 type ThemeCustomizerStore = ThemePreference & {
   _hydrated: boolean;
@@ -40,11 +61,13 @@ type ThemeCustomizerStore = ThemePreference & {
   reset: () => void;
 };
 
+const THEME_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
 const createThemeCustomizerStore = (init: ThemePreference) =>
   createStore<ThemeCustomizerStore>()(
     persist(
       (set) => ({
-        isCustomizerOpen: DEFAULT_THEME_PREFERENCE.isCustomizerOpen,
+        isCustomizerOpen: false,
         themeMode: init.themeMode,
         themePreset: init.themePreset,
         fontPrimary: init.fontPrimary,
@@ -67,28 +90,40 @@ const createThemeCustomizerStore = (init: ThemePreference) =>
         setSidebarCollapsible: (sidebarCollapsible) =>
           set({ sidebarCollapsible }),
         setHydrated: (_hydrated) => set({ _hydrated }),
-        reset: () => set({ ...DEFAULT_THEME_PREFERENCE }),
+        reset: () =>
+          set((s) => ({
+            ...DEFAULT_THEME_PREFERENCE,
+            isCustomizerOpen: s.isCustomizerOpen,
+          })),
       }),
       {
         name: DASHBOARD_THEME_COOKIE_NAME,
         storage: createJSONStorage(() =>
           createCookieStorage({
             sameSite: "strict",
-            expires: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+            // A function, so every write pushes the expiry forward.
+            expires: () => Date.now() + THEME_COOKIE_MAX_AGE_MS,
           })
         ),
-        // Persist preferences only: not `_hydrated` or whether the panel is open.
-        partialize: (s) => ({
-          themeMode: s.themeMode,
-          themePreset: s.themePreset,
-          fontPrimary: s.fontPrimary,
-          fontHeading: s.fontHeading,
-          pageDirection: s.pageDirection,
-          pageLayout: s.pageLayout,
-          sidebarSide: s.sidebarSide,
-          sidebarVariant: s.sidebarVariant,
-          sidebarCollapsible: s.sidebarCollapsible,
-        }),
+        // Only the preference itself: not the setters, `_hydrated` or the
+        // open/closed state of the customizer panel.
+        partialize: ({
+          _hydrated,
+          isCustomizerOpen,
+          setCustomizerOpen,
+          setThemeMode,
+          setThemePreset,
+          setFontPrimary,
+          setFontHeading,
+          setPageDirection,
+          setPageLayout,
+          setSidebarSide,
+          setSidebarVariant,
+          setSidebarCollapsible,
+          setHydrated,
+          reset,
+          ...preference
+        }) => preference,
         onRehydrateStorage: () => (state) => {
           state?.setHydrated(true);
         },
@@ -102,34 +137,6 @@ type ContextState = {
 };
 
 const Context = createContext<ContextState | null>(null);
-
-/**
- * Keeps <html class="dark"> and `color-scheme` in step with the saved mode.
- * Lives in the provider (not in a toggle button) so it works wherever the
- * dashboard renders. For `system` it applies the OS preference now and follows
- * later changes WITHOUT rewriting the saved mode, so "System" stays selected.
- * Layout effect: when a toggle runs this inside a View Transition, the class
- * is already updated before the "after" snapshot is taken.
- */
-function ThemeModeSync({ store }: { store: StoreApi<ThemeCustomizerStore> }) {
-  const themeMode = useStore(store, (s) => s.themeMode);
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    if (themeMode !== "system") {
-      applyDarkClass(root, resolveDark(themeMode, false));
-      return;
-    }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    applyDarkClass(root, resolveDark("system", mq.matches));
-    const onChange = (e: MediaQueryListEvent) =>
-      applyDarkClass(root, resolveDark("system", e.matches));
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [themeMode]);
-
-  return null;
-}
 
 export const ThemeCustomizerContext = ({
   children,
@@ -149,19 +156,44 @@ export const ThemeCustomizerContext = ({
   );
 };
 
-function useThemeContext() {
+/**
+ * Keeps `<html class="dark">` and `color-scheme` in step with the stored mode.
+ * In "system" mode it follows the OS, now and on later changes, but never
+ * overwrites the saved "system" choice. Explicit modes ignore the OS and
+ * don't subscribe to it. Lives here (not in a toggle) so it applies on every
+ * page under the provider, whether or not a theme control is mounted.
+ */
+const ThemeModeSync = ({
+  store,
+}: {
+  store: StoreApi<ThemeCustomizerStore>;
+}) => {
+  const themeMode = useStore(store, (s) => s.themeMode);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (themeMode !== "system") {
+      applyDarkClass(root, resolveDark(themeMode, false));
+      return;
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    applyDarkClass(root, resolveDark(themeMode, mq.matches));
+    const onChange = (e: MediaQueryListEvent) =>
+      applyDarkClass(root, resolveDark(themeMode, e.matches));
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [themeMode]);
+
+  return null;
+};
+
+export const useThemeCustomizer = () => {
   const context = useContext(Context);
   if (!context) {
-    throw new Error(
-      "Theme hooks must be used inside <ThemeCustomizerContext>."
-    );
+    throw new Error("Lack of ThemeCustomizerContext");
   }
   return context;
-}
-
-export const useThemeCustomizer = () => useThemeContext();
-
-const identity = <S,>(s: S) => s;
+};
 
 export function useThemeCustomizerStore(): ThemeCustomizerStore;
 export function useThemeCustomizerStore<T>(
@@ -170,9 +202,10 @@ export function useThemeCustomizerStore<T>(
 export function useThemeCustomizerStore<T>(
   selector?: (s: ThemeCustomizerStore) => T
 ) {
-  const { store } = useThemeContext();
-  return useStore(
-    store,
-    (selector ?? identity) as (s: ThemeCustomizerStore) => T
-  );
+  const context = useContext(Context);
+  if (!context) {
+    throw new Error("Lack of ThemeCustomizerContext");
+  }
+  // biome-ignore lint/style/noNonNullAssertion: `useStore` defaults a missing selector to identity; the overloads just can't express it.
+  return useStore(context.store, selector!);
 }

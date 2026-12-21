@@ -1,48 +1,25 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-
-import { toast } from "~/components/ui/toast";
+import { useServerAction } from "~/hooks/use-server-action";
 
 import {
   changeEmailAction,
   requestEmailChangeAction,
   sendCurrentEmailCodeAction,
 } from "../actions/profile-action";
-import type { EmailChangeInput } from "../schemas/profile-schema";
 
 export const useSendCurrentEmailCode = () =>
-  useMutation({
-    mutationFn: () => sendCurrentEmailCodeAction(),
-    onSuccess: (result) => {
-      if (result?.serverError) {
-        toast.add({ type: "error", description: result.serverError });
-        return;
-      }
-      toast.add({
-        type: "success",
-        description: "Code sent to your current email address.",
-      });
-    },
+  // A standalone button, no form field to show an error on: toast failures.
+  useServerAction(sendCurrentEmailCodeAction, {
+    successMessage: "Code sent to your current email address.",
   });
 
 export const useRequestEmailChange = () =>
-  useMutation({
-    mutationFn: (input: EmailChangeInput) => requestEmailChangeAction(input),
-  });
+  useServerAction(requestEmailChangeAction, { toastErrors: false });
 
-export const useChangeEmail = () => {
-  const router = useRouter();
-  return useMutation({
-    mutationFn: (input: EmailChangeInput) => changeEmailAction(input),
-    onSuccess: (result) => {
-      if (result?.serverError || result?.validationErrors) {
-        return;
-      }
-      toast.add({ type: "success", description: "Email address updated." });
-      // Re-run the dashboard layout so AuthContext picks up the new email.
-      router.refresh();
-    },
+export const useChangeEmail = () =>
+  useServerAction(changeEmailAction, {
+    toastErrors: false,
+    successMessage: "Email address updated.",
+    refresh: true,
   });
-};

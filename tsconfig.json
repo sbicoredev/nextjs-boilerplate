@@ -36,6 +36,7 @@
       "~/components/*": ["./src/shared/components/*"],
       "~/constants/*": ["./src/shared/constants/*"],
       "~/contexts/*": ["./src/shared/contexts/*"],
+      "~/domain/*": ["./src/shared/domain/*"],
       "~/env/*": ["./src/shared/env/*"],
       "~/hooks/*": ["./src/shared/hooks/*"],
       "~/lib/*": ["./src/shared/lib/*"],

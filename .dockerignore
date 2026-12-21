@@ -37,7 +37,8 @@ playwright/.cache
 playwright/.auth
 test-results/
 .vitest/
-vitest.config.*
+vitest.*.mts
+vitest.*.ts
 jest.config.*
 cypress.config.*
 playwright.config.*

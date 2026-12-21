@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   confirmPasswordSchema,
   emailValidator,
-  existingPasswordValidator,
   otpValidator,
   PASSWORDS_DONT_MATCH,
   passwordValidator,
@@ -37,16 +36,6 @@ describe("confirmPasswordSchema", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["confirmPassword"]);
-  });
-});
-
-describe("existingPasswordValidator", () => {
-  it("only requires something to be entered (the server checks correctness)", () => {
-    expect(existingPasswordValidator.safeParse("weak").success).toBe(true);
-    expect(existingPasswordValidator.safeParse("").success).toBe(false);
-    expect(existingPasswordValidator.safeParse("x".repeat(129)).success).toBe(
-      false
-    );
   });
 });
 

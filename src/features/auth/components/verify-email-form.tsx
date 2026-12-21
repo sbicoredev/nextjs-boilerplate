@@ -1,13 +1,11 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
-import { ArrowRightIcon, CheckCircleIcon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { OtpField } from "~/components/form/otp-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -18,8 +16,8 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { Field, FieldGroup } from "~/components/ui/field";
-import { AUTH_ROUTES } from "~/constants/auth";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { AUTH_REDIRECT_PATHS, AUTH_ROUTES } from "~/constants/auth";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useSendVerificationOTP } from "../hooks/use-send-verification-otp";
 import { useVerifyEmail } from "../hooks/use-verify-email";
@@ -30,36 +28,45 @@ type Props = React.ComponentProps<"div"> & {
 };
 
 export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
-  const { mutateAsync, isSuccess, isPending: isVerifying } = useVerifyEmail();
+  const { mutateAsync, isPending: isVerifying } = useVerifyEmail();
   const { mutate: resendOTP, isPending: isSendingOTP } =
     useSendVerificationOTP();
 
-  const form = useForm({
+  const [verified, setVerified] = useState(false);
+
+  const form = useAppForm({
     defaultValues: { otp: "" },
     validators: { onSubmit: verifyEmailSchema.omit({ email: true }) },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync({
-        email,
-        otp: value.otp,
-      });
-      applyActionErrors(formApi, { validationErrors, serverError });
+      // The action does not redirect: the sign-up cookie must stay until the
+      // person leaves this page (see signInWithPasswordAction), so a success
+      // is shown here with a link on to sign-in.
+      const result = await mutateAsync({ email, otp: value.otp });
+      if (applyActionResult(result, formApi)) {
+        setVerified(true);
+      }
     },
   });
 
-  if (isSuccess && !form.state.errorMap.onSubmit) {
+  if (verified) {
     return (
       <div className={cn("space-y-6", className)} {...props}>
-        <div className="flex flex-col items-center justify-center gap-4 rounded-md">
-          <CheckCircleIcon className="size-14 animate-bounce text-green-500" />
-          <h3>Email verification successfull</h3>
-          <Button
-            nativeButton={false}
-            render={<Link href={AUTH_ROUTES.signIn} />}
-          >
-            Go to sign in
-            <ArrowRightIcon />
-          </Button>
-        </div>
+        <Card className="max-w-lg min-w-sm overflow-hidden">
+          <CardHeader className="text-center">
+            <CardTitle>Email verification successfull</CardTitle>
+            <CardDescription>
+              Your email {email} is verified. You can sign in now.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="justify-center">
+            <Button
+              nativeButton={false}
+              render={<Link href={AUTH_REDIRECT_PATHS.afterEmailVerified} />}
+            >
+              Go to sign in
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
     );
   }
@@ -78,27 +85,19 @@ export const VerifyEmailForm = ({ email, className, ...props }: Props) => {
         <CardContent>
           <form onSubmit={submitForm(form)}>
             <FieldGroup>
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(errors) =>
-                  errors && isSuccess ? (
-                    <FormErrorAlert message={String(errors.toString())} />
-                  ) : null
-                }
-              </form.Subscribe>
+              <form.AppForm>
+                <form.FormError />
+              </form.AppForm>
 
-              <form.Field name="otp">
-                {(field) => <OtpField field={field} />}
-              </form.Field>
+              <form.AppField name="otp">
+                {(field) => <field.OtpField />}
+              </form.AppField>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
-                  <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-                    {isSubmitting ? "Verifing…" : "Verify"}
-                  </ButtonSpinner>
-                )}
-              </form.Subscribe>
+              <form.AppForm>
+                <form.SubmitButton submittingLabel="Verifying…">
+                  Verify
+                </form.SubmitButton>
+              </form.AppForm>
 
               <Field>
                 <ButtonSpinner

@@ -93,7 +93,7 @@ vi.mock("../actions/auth-action", () => ({ signInWithPasswordAction: vi.fn() }))
 renderWithQuery(<SignInForm />);
 await user.type(screen.getByLabelText("Email"), "ada@example.com");
 await user.click(screen.getByRole("button", { name: "Sign in" }));
-await waitFor(() => expect(action).toHaveBeenCalledWith(undefined, { ... }));
+await waitFor(() => expect(action).toHaveBeenCalledWith({ ... }));
 ```
 
 What to assert: schema errors appear and the action is **not** called, a

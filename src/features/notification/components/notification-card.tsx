@@ -5,12 +5,15 @@ import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "~/components/ui/button";
+import type {
+  NotificationAction,
+  NotificationStatus,
+} from "~/domain/notification";
 
 import {
   useDeleteNotification,
   useMarkNotificationRead,
 } from "../hooks/use-notifications";
-import type { NotificationAction, NotificationStatus } from "../types";
 
 type Props = {
   id: string;

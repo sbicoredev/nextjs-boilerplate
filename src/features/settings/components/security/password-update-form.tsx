@@ -1,20 +1,16 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
-
-import { ButtonSpinner } from "~/components/button-spinner";
-import { TextField } from "~/components/form/text-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { FieldGroup } from "~/components/ui/field";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { applyActionResult } from "~/utils/form";
 
 import { useChangePassword } from "../../hooks/use-change-password";
 import { updatePasswordSchema } from "../../schemas/profile-schema";
 
 export const PasswordUpdateForm = () => {
-  const { mutateAsync, isSuccess } = useChangePassword();
+  const { mutateAsync } = useChangePassword();
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -22,64 +18,59 @@ export const PasswordUpdateForm = () => {
     },
     validators: { onSubmit: updatePasswordSchema },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync(value);
-      applyActionErrors(formApi, { validationErrors, serverError });
+      applyActionResult(await mutateAsync(value), formApi);
     },
   });
 
   return (
-    <form onSubmit={submitForm(form)}>
+    <form
+      method="post"
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+    >
       <FieldGroup>
-        <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-          {(errors) =>
-            errors && isSuccess ? (
-              <FormErrorAlert message={String(errors.toString())} />
-            ) : null
-          }
-        </form.Subscribe>
+        <form.AppForm>
+          <form.FormError />
+        </form.AppForm>
 
-        <form.Field name="currentPassword">
+        <form.AppField name="currentPassword">
           {(field) => (
-            <TextField
-              field={field}
+            <field.TextField
+              autoComplete="current-password"
               label="Current Password"
-              required
               type="password"
             />
           )}
-        </form.Field>
+        </form.AppField>
 
-        <form.Field name="newPassword">
+        <form.AppField name="newPassword">
           {(field) => (
-            <TextField
-              field={field}
+            <field.TextField
+              autoComplete="new-password"
               label="New Password"
-              required
               type="password"
             />
           )}
-        </form.Field>
+        </form.AppField>
 
-        <form.Field name="confirmPassword">
+        <form.AppField name="confirmPassword">
           {(field) => (
-            <TextField
-              field={field}
+            <field.TextField
+              autoComplete="new-password"
               label="Confirm Password"
-              required
               type="password"
             />
           )}
-        </form.Field>
+        </form.AppField>
 
-        <form.Subscribe
-          selector={(state) => [state.canSubmit, state.isSubmitting]}
-        >
-          {([canSubmit, isSubmitting]) => (
-            <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-              {isSubmitting ? "Updating..." : "Update"}
-            </ButtonSpinner>
-          )}
-        </form.Subscribe>
+        <form.AppForm>
+          <form.SubmitButton submittingLabel="Updating...">
+            Update
+          </form.SubmitButton>
+        </form.AppForm>
       </FieldGroup>
     </form>
   );

@@ -7,13 +7,12 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-import { users } from "~/features/auth/server/db-schema";
-
 import type {
   NotificationAction,
   NotificationChannel,
   NotificationStatus,
-} from "../types";
+} from "~/domain/notification";
+import { users } from "~/features/auth/server/db-schema";
 
 export const notifications = pgTable(
   "notifications",

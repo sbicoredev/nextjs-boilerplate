@@ -29,7 +29,8 @@ The defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`)
 | `sidebarVariant`     | `sidebar`    | `sidebar`, `floating`, `inset`                                                                        |
 | `sidebarCollapsible` | `icon`       | `offcanvas`, `icon`, `none`                                                                           |
 
-The cookie lasts 24 hours and uses `SameSite=Strict`. The customizer panel opens
+The cookie lasts 365 days (the expiry slides forward on every change) and uses
+`SameSite=Strict`. The customizer panel opens
 from the dashboard header (closed by default).
 
 **The cookie is untrusted input.** It's readable and writable from the browser,

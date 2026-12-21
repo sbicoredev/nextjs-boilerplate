@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-import type { AuthSession, AuthUser } from "~/lib/auth-types";
+import type { AuthSession, AuthUser } from "~/domain/auth";
 
 type AuthContextValue = {
   user: AuthUser;

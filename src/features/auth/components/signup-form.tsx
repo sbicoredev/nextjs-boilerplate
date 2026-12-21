@@ -1,13 +1,10 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import Link from "next/link";
 import type * as React from "react";
 
-import { ButtonSpinner } from "~/components/button-spinner";
-import { TextField } from "~/components/form/text-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { Card, CardContent } from "~/components/ui/card";
 import {
   Field,
@@ -17,7 +14,8 @@ import {
 } from "~/components/ui/field";
 import type { OAuthProvider } from "~/constants/auth";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { PASSWORD_LENGTH } from "~/constants/limits";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useSignUp } from "../hooks/use-signup";
 import { signUpSchema } from "../schemas";
@@ -33,19 +31,13 @@ export const SignUpForm = ({
   /** Providers configured on the server; empty hides the social buttons. */
   oauthProviders?: readonly OAuthProvider[];
 }) => {
-  const { mutateAsync, isSuccess } = useSignUp();
+  const { mutateAsync } = useSignUp();
 
-  const form = useForm({
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
+  const form = useAppForm({
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
     validators: { onSubmit: signUpSchema },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync(value);
-      applyActionErrors(formApi, { validationErrors, serverError });
+      applyActionResult(await mutateAsync(value), formApi);
     },
   });
 
@@ -62,78 +54,65 @@ export const SignUpForm = ({
                 </p>
               </div>
 
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(errors) =>
-                  errors && isSuccess ? (
-                    <FormErrorAlert message={String(errors.toString())} />
-                  ) : null
-                }
-              </form.Subscribe>
+              <form.AppForm>
+                <form.FormError />
+              </form.AppForm>
 
-              <form.Field name="name">
+              <form.AppField name="name">
                 {(field) => (
-                  <TextField
-                    field={field}
+                  <field.TextField
+                    autoComplete="name"
                     label="Name"
                     placeholder="Enter your full name"
-                    required
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
-              <form.Field name="email">
+              <form.AppField name="email">
                 {(field) => (
-                  <TextField
-                    description="We&apos;ll use this to contact you. We will not share your email with anyone else."
-                    field={field}
+                  <field.TextField
+                    autoComplete="email"
+                    description="We'll use this to contact you. We will not share your email with anyone else."
                     label="Email"
                     placeholder="Enter your email"
-                    required
                     type="email"
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
               <Field>
                 <Field className="grid grid-cols-2 gap-4">
-                  <form.Field name="password">
+                  <form.AppField name="password">
                     {(field) => (
-                      <TextField
-                        field={field}
+                      <field.TextField
+                        autoComplete="new-password"
                         label="Password"
                         placeholder="Enter your password"
-                        required
                         type="password"
                       />
                     )}
-                  </form.Field>
-
-                  <form.Field name="confirmPassword">
+                  </form.AppField>
+                  <form.AppField name="confirmPassword">
                     {(field) => (
-                      <TextField
-                        field={field}
+                      <field.TextField
+                        autoComplete="new-password"
                         label="Confirm Password"
                         placeholder="Enter your password"
-                        required
                         type="password"
                       />
                     )}
-                  </form.Field>
+                  </form.AppField>
                 </Field>
                 <FieldDescription>
-                  Must be at least 8 characters long.
+                  Must be at least {PASSWORD_LENGTH.min} characters long.
                 </FieldDescription>
               </Field>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
-                  <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-                    {isSubmitting ? "Signing up…" : "Sign up"}
-                  </ButtonSpinner>
-                )}
-              </form.Subscribe>
+              <form.AppForm>
+                <form.SubmitButton submittingLabel="Signing up…">
+                  Sign up
+                </form.SubmitButton>
+              </form.AppForm>
               {oauthProviders.length > 0 ? (
                 <>
                   <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">

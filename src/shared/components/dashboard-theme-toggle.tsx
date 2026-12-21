@@ -1,7 +1,6 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { flushSync } from "react-dom";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -10,7 +9,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import type { ThemeMode } from "~/constants/theme";
 import { useThemeCustomizerStore } from "~/contexts/theme-context";
 import { useCircularTransition } from "~/hooks/use-circular-transition";
 
@@ -21,11 +19,7 @@ type Props = {
 
 export const DashboardThemeToggle = ({ variant, size }: Props) => {
   const setThemeMode = useThemeCustomizerStore((s) => s.setThemeMode);
-  // flushSync so the new class is on <html> before the view transition
-  // captures its "after" frame.
-  const { trigger } = useCircularTransition((mode: ThemeMode) =>
-    flushSync(() => setThemeMode(mode))
-  );
+  const { trigger } = useCircularTransition(setThemeMode);
 
   return (
     <DropdownMenu>

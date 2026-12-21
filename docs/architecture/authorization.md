@@ -8,7 +8,7 @@ independently of each other.
 
 `ROLES = ["admin", "user"]` in `src/shared/constants/auth.ts`. The better-auth
 admin plugin stores the role in the `role` column of the `users` table, and new
-users get `user`. The `AuthUser` type (`src/features/auth/types.ts`) exposes it
+users get `user`. The `AuthUser` type (`src/shared/domain/auth.ts`) exposes it
 as `role`.
 
 In development, `pnpm db:seed` creates the first admin. In production, promote a

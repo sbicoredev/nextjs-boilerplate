@@ -32,14 +32,14 @@ describe("mapAuthUser", () => {
     expect(mapAuthUser(user(null)).role).toBe("user");
   });
 
-  it("normalises optional fields to null", () => {
+  it("normalises optional fields (image to null, banned to false)", () => {
     expect(mapAuthUser(user("admin"))).toEqual({
       id: "u1",
       name: "Ada",
       email: "ada@example.com",
       image: null,
       role: "admin",
-      banned: null,
+      banned: false,
     });
   });
 });

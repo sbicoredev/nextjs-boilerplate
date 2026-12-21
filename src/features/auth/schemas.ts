@@ -1,21 +1,25 @@
 import { z } from "zod";
 
+import { PASSWORD_INPUT_MAX, SIGNUP_NAME_MIN } from "~/constants/limits";
 import {
   confirmPasswordSchema,
   emailValidator,
-  existingPasswordValidator,
+  nameValidator,
   otpValidator,
 } from "~/lib/validators/common";
 
 export const signInSchema = z.object({
   email: emailValidator,
-  password: existingPasswordValidator,
+  // Not the strength rules: those apply when a password is chosen. An older
+  // or longer password must still be able to sign in.
+  password: z.string().min(1, "Enter your password").max(PASSWORD_INPUT_MAX),
   rememberMe: z.boolean().optional(),
 });
 export type SignInInput = z.infer<typeof signInSchema>;
 
 export const signUpSchema = confirmPasswordSchema.extend({
-  name: z.string().min(3),
+  // Signing up asks for a real name (3+); editing a profile allows 2.
+  name: nameValidator.min(SIGNUP_NAME_MIN),
   email: emailValidator,
 });
 export type SignUpInput = z.infer<typeof signUpSchema>;

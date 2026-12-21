@@ -1,25 +1,31 @@
 import { z } from "zod";
 
+import { PASSWORD_INPUT_MAX } from "~/constants/limits";
 import {
   emailValidator,
-  existingPasswordValidator,
+  nameValidator,
   otpValidator,
   PASSWORDS_DONT_MATCH,
   passwordValidator,
 } from "~/lib/validators/common";
 
 export const updateProfileSchema = z.object({
-  name: z.string().min(2).max(30),
-  // Empty (no picture) or an http(s) URL; never javascript:/data: etc.
-  image: z.union([z.literal(""), z.url({ protocol: /^https?$/u })]),
+  name: nameValidator,
+  /** Empty (no picture) or an http(s) URL. Blocks `javascript:`, `data:` and the like. */
+  image: z.union([z.literal(""), z.url({ protocol: /^https?$/u })]).optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const updatePasswordSchema = z
   .object({
-    currentPassword: existingPasswordValidator,
+    // Not the strength rules: an older password may predate them.
+    currentPassword: z
+      .string()
+      .min(1, "Enter your current password")
+      .max(PASSWORD_INPUT_MAX),
     newPassword: passwordValidator,
-    confirmPassword: z.string().min(1, "Confirm your password"),
+    // Only has to equal `newPassword` (see confirmPasswordSchema).
+    confirmPassword: z.string(),
   })
   .refine(
     ({ newPassword, confirmPassword }) => newPassword === confirmPassword,

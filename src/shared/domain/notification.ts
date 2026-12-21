@@ -7,7 +7,7 @@ export type ActionStyle = "primary" | "danger" | "default";
 export type NotificationAction = {
   id: string;
   label: string;
-  /** Same-origin path, e.g. "/dashboard/settings/security". */
+  /** Path on this site, e.g. "/dashboard/settings/security". Not a full URL. */
   href: string;
   style?: ActionStyle;
 };

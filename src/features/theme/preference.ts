@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import type { FontKey, ThemePreference } from "~/constants/theme";
 import {
   DEFAULT_THEME_PREFERENCE as D,
   PAGE_DIRECTION,
@@ -11,16 +10,13 @@ import {
   THEME_MODE,
   THEME_PRESETS,
 } from "~/constants/theme";
+import type { FontKey, ThemePreference } from "~/contexts/theme-context";
 import { fontRegistry } from "~/lib/fonts";
 
 const fontKeys = Object.keys(fontRegistry) as [FontKey, ...FontKey[]];
 
-/**
- * Every field recovers on its own via `.catch(default)`: a stale value (a font
- * renamed in a later release, a removed preset) or a hand-edited cookie only
- * resets THAT setting instead of failing the whole parse.
- */
-const themePreferenceSchema = z.object({
+/** Every field falls back on its own, so one bad value never breaks the rest. */
+const preferenceSchema = z.object({
   isCustomizerOpen: z.boolean().catch(D.isCustomizerOpen),
   themeMode: z.enum(THEME_MODE).catch(D.themeMode),
   themePreset: z.enum(THEME_PRESETS).catch(D.themePreset),
@@ -34,10 +30,9 @@ const themePreferenceSchema = z.object({
 });
 
 /**
- * Parses the raw `dashboard-theme` cookie value (zustand `persist` format:
- * `{ state, version }`). The cookie is readable and writable by the browser,
- * so it is untrusted input: this never throws and always returns a complete,
- * valid preference.
+ * Turns the raw theme cookie into a safe preference. The cookie is written by
+ * the browser, so it is untrusted: malformed JSON, wrong shapes and unknown
+ * values all fall back to the defaults instead of crashing the dashboard.
  */
 export function parseThemePreference(raw: string | undefined): ThemePreference {
   if (!raw) {
@@ -49,8 +44,8 @@ export function parseThemePreference(raw: string | undefined): ThemePreference {
   } catch {
     return D;
   }
-  const parsed = themePreferenceSchema.safeParse(
-    state && typeof state === "object" ? state : {}
-  );
-  return parsed.success ? parsed.data : D;
+  if (typeof state !== "object" || state === null) {
+    return D;
+  }
+  return preferenceSchema.parse(state);
 }

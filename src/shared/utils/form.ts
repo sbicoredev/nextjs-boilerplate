@@ -2,53 +2,63 @@ import type { FormEvent } from "react";
 
 import { ErrorMessage } from "~/constants/error-message";
 
-/** Map a flat record of field errors to TanStack Form's field error shape. */
-export function mapToFormError(fieldErr: Record<string, string[]>) {
+type FieldErrors = Record<string, string[] | undefined>;
+
+/** Maps a flat record of field errors to TanStack Form's per-field error shape. */
+export function mapToFormError(fieldErrors: FieldErrors) {
   return Object.fromEntries(
-    Object.keys(fieldErr).map((i) => [
-      i,
-      [{ message: fieldErr[i]?.[0] ?? fieldErr[i] }],
+    Object.entries(fieldErrors).map(([name, messages]) => [
+      name,
+      [{ message: messages?.[0] ?? ErrorMessage.validation.failed }],
     ])
   );
 }
 
+type FormLike = {
+  setErrorMap: (map: {
+    onSubmit: { form: string; fields: Record<string, unknown> };
+  }) => void;
+};
+
 type ActionErrors = {
-  validationErrors?: { fieldErrors: Record<string, string[]> } | undefined;
-  serverError?: string | undefined;
+  serverError?: string;
+  validationErrors?: { fieldErrors: FieldErrors };
 };
 
 /**
- * Puts a next-safe-action result's errors onto a TanStack form: field-level
- * validation errors (from the server-side schema) or a form-level server
- * error. Every form used to hand-copy this block.
+ * Shows a failed Server Action result on a TanStack form: field errors on the
+ * fields, anything else as the form-level error. Does nothing for a success.
+ * Validation errors win over a server error.
  */
 export function applyActionErrors(
-  formApi: {
-    // Method syntax on purpose: it is bivariant, so a concrete TanStack form
-    // API (whose setErrorMap takes a more specific type) is assignable.
-    // biome-ignore lint/style/useConsistentMethodSignatures: needed for that bivariance.
-    setErrorMap(map: {
-      onSubmit: { form: string; fields: Record<string, unknown> };
-    }): void;
-  },
-  { validationErrors, serverError }: ActionErrors
-) {
-  if (validationErrors) {
+  formApi: FormLike,
+  result: ActionErrors | undefined
+): void {
+  if (result?.validationErrors) {
     formApi.setErrorMap({
       onSubmit: {
         form: ErrorMessage.validation.failed,
-        fields: mapToFormError(validationErrors.fieldErrors),
+        fields: mapToFormError(result.validationErrors.fieldErrors),
       },
     });
-  } else if (serverError) {
-    formApi.setErrorMap({ onSubmit: { form: serverError, fields: {} } });
+    return;
+  }
+  if (result?.serverError) {
+    formApi.setErrorMap({ onSubmit: { form: result.serverError, fields: {} } });
   }
 }
 
-/** Show a field as invalid only after the user has touched it. */
-export const isFieldInvalid = (field: {
-  state: { meta: { isTouched: boolean; isValid: boolean } };
-}) => field.state.meta.isTouched && !field.state.meta.isValid;
+/**
+ * Same as `applyActionErrors`, but returns true when the result is a success,
+ * so callers can continue (`if (!applyActionResult(result, formApi)) return;`).
+ */
+export function applyActionResult(
+  result: ActionErrors | undefined,
+  formApi: FormLike
+): boolean {
+  applyActionErrors(formApi, result);
+  return !(result?.validationErrors || result?.serverError);
+}
 
 /** `<form onSubmit={submitForm(form)}>`: stops the native submit. */
 export const submitForm =

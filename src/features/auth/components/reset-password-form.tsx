@@ -1,18 +1,15 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import Link from "next/link";
 import type * as React from "react";
 
-import { ButtonSpinner } from "~/components/button-spinner";
-import { OtpField } from "~/components/form/otp-field";
-import { TextField } from "~/components/form/text-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
 import { Card, CardContent } from "~/components/ui/card";
 import { FieldDescription, FieldGroup } from "~/components/ui/field";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { PASSWORD_LENGTH } from "~/constants/limits";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useResetPassword } from "../hooks/use-reset-password";
 import { resetPasswordSchema } from "../schemas";
@@ -23,19 +20,13 @@ type Props = React.ComponentProps<"div"> & {
 };
 
 export const ResetPasswordForm = ({ email, className, ...props }: Props) => {
-  const { mutateAsync, isSuccess } = useResetPassword();
+  const { mutateAsync } = useResetPassword();
 
-  const form = useForm({
-    defaultValues: {
-      email,
-      otp: "",
-      password: "",
-      confirmPassword: "",
-    },
+  const form = useAppForm({
+    defaultValues: { email, otp: "", password: "", confirmPassword: "" },
     validators: { onSubmit: resetPasswordSchema },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync(value);
-      applyActionErrors(formApi, { validationErrors, serverError });
+      applyActionResult(await mutateAsync(value), formApi);
     },
   });
 
@@ -55,54 +46,42 @@ export const ResetPasswordForm = ({ email, className, ...props }: Props) => {
                 </p>
               </div>
 
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(errors) =>
-                  errors && isSuccess ? (
-                    <FormErrorAlert message={String(errors.toString())} />
-                  ) : null
-                }
-              </form.Subscribe>
+              <form.AppForm>
+                <form.FormError />
+              </form.AppForm>
 
-              <form.Field name="otp">
-                {(field) => (
-                  <OtpField field={field} label="OTP" layout="spaced" />
-                )}
-              </form.Field>
+              <form.AppField name="otp">
+                {(field) => <field.OtpField label="OTP" layout="spread" />}
+              </form.AppField>
 
-              <form.Field name="password">
+              <form.AppField name="password">
                 {(field) => (
-                  <TextField
-                    description="Must be at least 8 characters long."
-                    field={field}
+                  <field.TextField
+                    autoComplete="new-password"
+                    description={`Must be at least ${PASSWORD_LENGTH.min} characters long.`}
                     label="Password"
                     placeholder="Enter your password"
-                    required
                     type="password"
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
-              <form.Field name="confirmPassword">
+              <form.AppField name="confirmPassword">
                 {(field) => (
-                  <TextField
-                    field={field}
+                  <field.TextField
+                    autoComplete="new-password"
                     label="Confirm Password"
                     placeholder="Enter your password"
-                    required
                     type="password"
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
-                  <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-                    {isSubmitting ? "Updating…" : "Update Password"}
-                  </ButtonSpinner>
-                )}
-              </form.Subscribe>
+              <form.AppForm>
+                <form.SubmitButton submittingLabel="Updating…">
+                  Update Password
+                </form.SubmitButton>
+              </form.AppForm>
 
               <FieldDescription className="text-center">
                 Back to <Link href={AUTH_ROUTES.signIn}>Sign in</Link>

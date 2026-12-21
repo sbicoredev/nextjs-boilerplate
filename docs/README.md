@@ -49,7 +49,7 @@ like `src/server/actions/client.ts` are relative to the repository root.
 - [OAuth providers](guides/oauth-providers.md)
 - [Email](guides/email.md): SMTP, TLS modes and new templates.
 - [Roles and permissions](guides/roles-and-permissions.md)
-- [Forms](guides/forms.md): `TextField`, `OtpField` and the recipe for a new form.
+- [Forms](guides/forms.md): `useAppForm`, the shared fields and the recipe for a new form.
 - [Theming](guides/theming.md)
 - [Testing](guides/testing.md): Vitest and Playwright.
 

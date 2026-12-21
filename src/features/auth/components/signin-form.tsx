@@ -1,14 +1,11 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import Link from "next/link";
 import type * as React from "react";
 
-import { ButtonSpinner } from "~/components/button-spinner";
-import { ForgotPasswordLink } from "~/components/forgot-password-link";
-import { TextField } from "~/components/form/text-field";
-import { FormErrorAlert } from "~/components/form-error-alert";
+import { useAppForm } from "~/components/form/use-app-form";
+import { Button } from "~/components/ui/button";
 import { Card, CardContent } from "~/components/ui/card";
 import {
   FieldDescription,
@@ -17,7 +14,7 @@ import {
 } from "~/components/ui/field";
 import type { OAuthProvider } from "~/constants/auth";
 import { AUTH_ROUTES } from "~/constants/auth";
-import { applyActionErrors, submitForm } from "~/utils/form";
+import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useSignIn } from "../hooks/use-signin";
 import { signInSchema } from "../schemas";
@@ -33,14 +30,13 @@ export const SignInForm = ({
   /** Providers configured on the server; empty hides the social buttons. */
   oauthProviders?: readonly OAuthProvider[];
 }) => {
-  const { mutateAsync, isSuccess } = useSignIn();
+  const { mutateAsync } = useSignIn();
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { email: "", password: "" },
     validators: { onSubmit: signInSchema },
     onSubmit: async ({ value, formApi }) => {
-      const { validationErrors, serverError } = await mutateAsync(value);
-      applyActionErrors(formApi, { validationErrors, serverError });
+      applyActionResult(await mutateAsync(value), formApi);
     },
   });
 
@@ -57,48 +53,48 @@ export const SignInForm = ({
                 </p>
               </div>
 
-              <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
-                {(errors) =>
-                  errors && isSuccess ? (
-                    <FormErrorAlert message={String(errors.toString())} />
-                  ) : null
-                }
-              </form.Subscribe>
+              <form.AppForm>
+                <form.FormError />
+              </form.AppForm>
 
-              <form.Field name="email">
+              <form.AppField name="email">
                 {(field) => (
-                  <TextField
-                    field={field}
+                  <field.TextField
+                    autoComplete="email"
                     label="Email"
                     placeholder="Enter your email"
-                    required
                     type="email"
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
-              <form.Field name="password">
+              <form.AppField name="password">
                 {(field) => (
-                  <TextField
-                    field={field}
+                  <field.TextField
+                    autoComplete="current-password"
                     label="Password"
-                    labelAction={<ForgotPasswordLink />}
+                    labelAction={
+                      <Button
+                        className="ms-auto h-4 p-0"
+                        nativeButton={false}
+                        render={<Link href={AUTH_ROUTES.forgotPassword} />}
+                        type="button"
+                        variant="link"
+                      >
+                        Forgot your password?
+                      </Button>
+                    }
                     placeholder="Enter your password"
-                    required
                     type="password"
                   />
                 )}
-              </form.Field>
+              </form.AppField>
 
-              <form.Subscribe
-                selector={(state) => [state.canSubmit, state.isSubmitting]}
-              >
-                {([canSubmit, isSubmitting]) => (
-                  <ButtonSpinner disabled={!canSubmit} spin={isSubmitting}>
-                    {isSubmitting ? "Signing in…" : "Sign in"}
-                  </ButtonSpinner>
-                )}
-              </form.Subscribe>
+              <form.AppForm>
+                <form.SubmitButton submittingLabel="Signing in…">
+                  Sign in
+                </form.SubmitButton>
+              </form.AppForm>
 
               {oauthProviders.length > 0 ? (
                 <>

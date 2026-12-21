@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "~/components/ui/sidebar";
-import type { AuthUser } from "~/lib/auth-types";
+import type { AuthUser } from "~/domain/auth";
 
 import { UserAvatar } from "../user-avatar";
 import { UserMenu } from "./user-menu";

@@ -2,9 +2,9 @@ import "server-only";
 
 import { and, count, desc, eq } from "drizzle-orm";
 
+import type { NotificationAction } from "~/domain/notification";
 import { db } from "~/server/db/client";
 
-import type { NotificationAction } from "../types";
 import { notificationPreferences, notifications } from "./db-schema";
 
 /**

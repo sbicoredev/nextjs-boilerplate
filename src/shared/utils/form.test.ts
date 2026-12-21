@@ -2,12 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ErrorMessage } from "~/constants/error-message";
 
-import {
-  applyActionErrors,
-  isFieldInvalid,
-  mapToFormError,
-  submitForm,
-} from "./form";
+import { applyActionErrors, mapToFormError, submitForm } from "./form";
 
 describe("mapToFormError", () => {
   it("keeps the first message per field", () => {
@@ -55,17 +50,6 @@ describe("applyActionErrors", () => {
     expect(formApi.setErrorMap.mock.calls[0]?.[0].onSubmit.form).toBe(
       ErrorMessage.validation.failed
     );
-  });
-});
-
-describe("isFieldInvalid", () => {
-  const field = (isTouched: boolean, isValid: boolean) => ({
-    state: { meta: { isTouched, isValid } },
-  });
-  it("only flags a field once it has been touched", () => {
-    expect(isFieldInvalid(field(false, false))).toBe(false);
-    expect(isFieldInvalid(field(true, false))).toBe(true);
-    expect(isFieldInvalid(field(true, true))).toBe(false);
   });
 });
 

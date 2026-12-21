@@ -66,7 +66,7 @@ TanStack Query is configured in `src/shared/lib/query-client.ts`:
 | Session in dashboard | React context                   | `useAuth()`                                                |
 
 The theme store is saved to a cookie (`dashboard-theme`, `SameSite=Strict`,
-24 hours) through `createCookieStorage`
+365 days, sliding) through `createCookieStorage`
 (`src/shared/lib/zustand-cookie-storage.ts`, which uses the Cookie Store API).
 A cookie works better than `localStorage` here, because the server can read it
 and render the right theme on the first paint.
@@ -76,12 +76,12 @@ and render the right theme on the first paint.
 - `src/shared/components/ui/`: shadcn/ui primitives (style `base-vega`, built on
   `@base-ui/react`, Lucide icons, RTL support). Add more with
   `pnpm ui:add <component>`. These files are left out of coverage.
-- `src/shared/components/`: shared composites such as `dashboard-sidebar/`,
-  `sections/` (site header, footer, nav), `app-breadcrumb`, `user-avatar` and
-  `logo`.
+- `src/shared/components/` has shared composites: `app-breadcrumb`, `user-avatar`,
+  `logo`, and the form pieces in `form/` (`useAppForm`, `TextField`, `OtpField`,
+  `SubmitButton`, `FormError`).
 - Feature components live in `features/<name>/components`.
 
-The `cn()` helper in `src/shared/lib/utils.ts` merges Tailwind classes.
+The `cn()` helper in `cn` merges Tailwind classes.
 
 ## Navigation
 

@@ -2,8 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { ActionResult } from "~/lib/action-result";
-import { unwrapActionResult } from "~/lib/action-result";
+import { QUERY_KEYS } from "~/constants/query-keys";
+import type { NotificationSummary } from "~/domain/notification";
+import type { ActionResult } from "~/utils/action-result";
+import { unwrapActionResult } from "~/utils/action-result";
 
 import {
   deleteNotificationAction,
@@ -11,9 +13,8 @@ import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from "../actions/notification-action";
-import type { NotificationSummary } from "../types";
 
-export const notificationsKey = ["notifications"] as const;
+const notificationsKey = QUERY_KEYS.notifications;
 
 const EMPTY: NotificationSummary = { items: [], unreadCount: 0 };
 
