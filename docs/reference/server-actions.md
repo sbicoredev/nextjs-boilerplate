@@ -78,7 +78,7 @@ them from server code with `createNotification(userId, { title, body, actions })
 | `setRoleSchema`             | `userId`, `role`                                                                                       |
 | `banUserSchema`             | `userId`, `reason?` (max 200), `days?` (1 to 365; omit for permanent)                                  |
 
-The password rules are the same everywhere: 8 to 30 characters, one uppercase
+The password rules are the same everywhere: 8 to 64 characters, one uppercase
 letter and one number (`src/shared/lib/validators/common.ts`). Email addresses use
 Zod's email validator.
 

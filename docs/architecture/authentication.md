@@ -154,7 +154,7 @@ account by itself.
 ## Password rules
 
 The rules are defined once, in `src/shared/lib/validators/common.ts`, and every
-form and action uses them: 8 to 30 characters, with at least one uppercase letter
+form and action uses them: 8 to 64 characters, with at least one uppercase letter
 and one number. better-auth hashes passwords with scrypt.
 
 ## Client-side session access
