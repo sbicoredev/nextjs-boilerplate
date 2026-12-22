@@ -1,25 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTH_ROUTES } from "~/constants/auth";
-
-import { isAuthPath, isProtectedPath } from "./route-matching";
-
-describe("isAuthPath", () => {
-  it.each(Object.values(AUTH_ROUTES))("%s is an auth page", (route) => {
-    expect(isAuthPath(route)).toBe(true);
-  });
-
-  it.each([
-    "/",
-    "/dashboard",
-    "/authors",
-    "/auth",
-    "/auth/anything",
-    "/signin/x",
-  ])("%s is not (exact match only, no prefix matching)", (path) => {
-    expect(isAuthPath(path)).toBe(false);
-  });
-});
+import { isProtectedPath } from "./route-matching";
 
 describe("isProtectedPath", () => {
   it.each([

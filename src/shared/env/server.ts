@@ -1,9 +1,6 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
-/** Default for CLIENT_IP_HEADER; exported for code that runs at module load. */
-export const DEFAULT_CLIENT_IP_HEADER = "x-forwarded-for";
-
 export const serverEnv = createEnv({
   server: {
     NODE_ENV: z
@@ -53,7 +50,7 @@ export const serverEnv = createEnv({
      * sets/overwrites (e.g. cf-connecting-ip, x-real-ip); a header a client
      * can send freely lets anyone dodge rate limits. Default: x-forwarded-for.
      */
-    CLIENT_IP_HEADER: z.string().min(1).default(DEFAULT_CLIENT_IP_HEADER),
+    CLIENT_IP_HEADER: z.string().min(1).default("x-forwarded-for"),
     /**
      * Number of trusted reverse proxies that append to x-forwarded-for. The
      * client IP is taken that many entries from the RIGHT, since anything to
@@ -61,28 +58,15 @@ export const serverEnv = createEnv({
      */
     TRUSTED_PROXY_HOPS: z.coerce.number().int().min(1).default(1),
     /**
-     * Comma separated proxy IPs/CIDRs handed to better-auth as
-     * `advanced.ipAddress.trustedProxies` (see its rate-limit docs).
-     */
-    TRUSTED_PROXIES: z
-      .string()
-      .optional()
-      .transform((v) =>
-        v
-          ?.split(",")
-          .map((entry) => entry.trim())
-          .filter(Boolean)
-      ),
-    /**
      * General limit, applied per client IP by proxy.ts to every page request
-     * (and by public Server Actions). Generous on purpose: one page view can
-     * be several requests, so this only stops scraping and floods.
+     * including prefetches and Server Actions. Generous on purpose: one page
+     * view can be several requests, so this only stops scraping and floods.
      */
     RATE_LIMIT_TTL: z.coerce.number().default(60),
-    RATE_LIMIT_MAX: z.coerce.number().default(120),
+    RATE_LIMIT_MAX: z.coerce.number().default(300),
     /**
      * Strict limit for credential-style endpoints (sign-in, sign-up, OTP
-     * requests, /api/auth/*), per client IP.
+     * requests, the exposed /api/auth/* endpoints), per client IP.
      */
     AUTH_RATE_LIMIT_TTL: z.coerce.number().default(60),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().default(10),
@@ -102,6 +86,14 @@ export const serverEnv = createEnv({
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    // Avatar storage (any S3-compatible service). Optional: uploads are offered
+    // only when the bucket and both credentials are set.
+    /** Leave empty for AWS S3. */
+    S3_ENDPOINT: z.url().optional(),
+    S3_REGION: z.string().default("us-east-1"),
+    S3_BUCKET: z.string().optional(),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
   },
   // If you're using Next.js < 13.4.4, you'll need to specify the runtimeEnv manually
   // runtimeEnv: {
@@ -146,4 +138,20 @@ for (const [name, id, secret] of [
       `${name}_CLIENT_ID and ${name}_CLIENT_SECRET must be set together.`
     );
   }
+}
+
+// Same for storage: a partial setup would silently hide avatar uploads.
+const storage = [
+  serverEnv.S3_BUCKET,
+  serverEnv.S3_ACCESS_KEY_ID,
+  serverEnv.S3_SECRET_ACCESS_KEY,
+];
+if (
+  !process.env.SKIP_ENV_VALIDATION &&
+  storage.some(Boolean) &&
+  !storage.every(Boolean)
+) {
+  throw new Error(
+    "S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set together."
+  );
 }

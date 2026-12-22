@@ -49,7 +49,7 @@ docker volume ls                 # find the postgres-data volume (prefixed by th
 docker volume rm <volume name>
 pnpm docker:up
 pnpm db:migrate
-pnpm db:seed                     # with pnpm dev running
+pnpm db:seed
 ```
 
 `make db-reset` does the same in one step. See the
@@ -96,9 +96,9 @@ new schema. Prefer changes that work with both:
 ## Seed data
 
 `pnpm db:seed` (`scripts/seed.ts`) creates the admin account and two demo
-notifications. It needs the dev server running, because it signs up through the
-real HTTP endpoint. Extend it for your own fixtures, and keep the production
-guard at the top of the file.
+notifications. It writes straight to the database, so it needs no running server.
+Extend it for your own fixtures, and keep the production guard at the top of the
+file.
 
 ## Connection settings
 

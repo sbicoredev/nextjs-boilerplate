@@ -5,7 +5,6 @@ import { NOTIFICATION_CHANNELS } from "~/domain/notification";
 export const notificationIdSchema = z.object({
   id: z.string().min(1),
 });
-export type NotificationIdInput = z.infer<typeof notificationIdSchema>;
 
 // No `userId` field anywhere: it always comes from `ctx.user.id`.
 export const updatePreferencesSchema = z.object({

@@ -5,7 +5,7 @@ import { FieldGroup } from "~/components/ui/field";
 import { applyActionResult } from "~/utils/form";
 
 import { useChangePassword } from "../../hooks/use-change-password";
-import { updatePasswordSchema } from "../../schemas/profile-schema";
+import { updatePasswordSchema } from "../../schemas";
 
 export const PasswordUpdateForm = () => {
   const { mutateAsync } = useChangePassword();

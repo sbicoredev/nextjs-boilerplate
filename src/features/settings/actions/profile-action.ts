@@ -1,17 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
-import z from "zod";
 
 import { rateLimitedAuthenticatedAction } from "~/server/actions/client";
+import { getAuthHeaders } from "~/server/get-ip";
 
 import {
+  avatarUploadSchema,
   deleteAccountSchema,
   emailChangeSchema,
   updatePasswordSchema,
   updateProfileSchema,
-} from "../schemas/profile-schema";
+} from "../schemas";
+import { removeAvatar, uploadAvatar } from "../server/avatar-service";
 import {
   changeEmail,
   changePassword,
@@ -25,25 +26,22 @@ export const updateProfileAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "updateProfileAction" })
   .inputSchema(updateProfileSchema)
   .action(
-    async ({ parsedInput }) => await updateProfile(parsedInput, await headers())
+    async ({ parsedInput }) =>
+      await updateProfile(parsedInput, await getAuthHeaders())
   );
 
 export const uploadAvatarAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "uploadAvatarAction" })
-  .inputSchema(z.instanceof(FormData))
-  // biome-ignore lint/suspicious/useAwait: next-safe-action needs a Promise; the storage call that will `await` here is not implemented yet.
-  .action(async () => {
-    // const file = parsedInput.get("file");
-    // Size and content are checked in setAvatar.
-    // implement storage file upload
+  .inputSchema(avatarUploadSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    await uploadAvatar(ctx.user.id, parsedInput);
     revalidatePath("/dashboard", "layout");
   });
 
 export const removeAvatarAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "removeAvatarAction" })
-  // biome-ignore lint/suspicious/useAwait: next-safe-action needs a Promise; the storage call that will `await` here is not implemented yet.
-  .action(async () => {
-    // implement storage file remove
+  .action(async ({ ctx }) => {
+    await removeAvatar(ctx.user.id);
     revalidatePath("/dashboard", "layout");
   });
 
@@ -52,21 +50,22 @@ export const changePasswordAction = rateLimitedAuthenticatedAction
   .inputSchema(updatePasswordSchema)
   .action(
     async ({ parsedInput }) =>
-      await changePassword(parsedInput, await headers())
+      await changePassword(parsedInput, await getAuthHeaders())
   );
 
 export const deleteAccountAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "deleteAccountAction" })
   .inputSchema(deleteAccountSchema)
   .action(
-    async ({ parsedInput }) => await deleteAccount(parsedInput, await headers())
+    async ({ parsedInput }) =>
+      await deleteAccount(parsedInput, await getAuthHeaders())
   );
 
 export const sendCurrentEmailCodeAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "sendCurrentEmailCodeAction" })
   .action(
     async ({ ctx }) =>
-      await sendCurrentEmailOtp(ctx.user.email, await headers())
+      await sendCurrentEmailOtp(ctx.user.email, await getAuthHeaders())
   );
 
 export const requestEmailChangeAction = rateLimitedAuthenticatedAction
@@ -74,12 +73,13 @@ export const requestEmailChangeAction = rateLimitedAuthenticatedAction
   .inputSchema(emailChangeSchema)
   .action(
     async ({ parsedInput }) =>
-      await requestEmailChange(parsedInput, await headers())
+      await requestEmailChange(parsedInput, await getAuthHeaders())
   );
 
 export const changeEmailAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "changeEmailAction" })
   .inputSchema(emailChangeSchema)
   .action(
-    async ({ parsedInput }) => await changeEmail(parsedInput, await headers())
+    async ({ parsedInput }) =>
+      await changeEmail(parsedInput, await getAuthHeaders())
   );

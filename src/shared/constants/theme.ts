@@ -1,5 +1,3 @@
-import type { ThemePreference } from "~/contexts/theme-context";
-
 export const DASHBOARD_THEME_COOKIE_NAME = "dashboard-theme";
 
 export const THEME_MODE = ["system", "dark", "light"] as const;
@@ -21,7 +19,7 @@ export const SIDEBAR_SIDE = ["left", "right"] as const;
 export const SIDEBAR_VARIANT = ["sidebar", "floating", "inset"] as const;
 export const SIDEBAR_COLLAPSIBLE = ["offcanvas", "icon", "none"] as const;
 
-export const DEFAULT_THEME_PREFERENCE: ThemePreference = {
+export const DEFAULT_THEME_PREFERENCE = {
   isCustomizerOpen: false,
   themeMode: "system",
   themePreset: "default",
@@ -32,4 +30,4 @@ export const DEFAULT_THEME_PREFERENCE: ThemePreference = {
   sidebarSide: "left",
   sidebarVariant: "sidebar",
   sidebarCollapsible: "icon",
-};
+} as const;

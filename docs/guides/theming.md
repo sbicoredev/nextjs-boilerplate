@@ -12,7 +12,7 @@ customizer in the dashboard.
 | Presets               | `src/styles/presets/theme-*.css`, selected with `data-theme-preset` on `<html>`                           |
 | Fonts                 | self-hosted through Fontsource, registered in `src/styles/fonts.css`, listed in `src/shared/lib/fonts.ts` |
 | Dashboard preferences | Zustand store saved in the `dashboard-theme` cookie                                                       |
-| Server-side render    | `getThemePreference()` reads the cookie so the first paint is correct                                     |
+| Server-side render    | `getThemePreference()` (`~/features/theme/server`) reads the cookie so the first paint is correct         |
 | Public pages          | `@wrksz/themes` `ThemeProvider` (class `dark` on `<html>`, follows the system setting)                    |
 
 The defaults are in `DEFAULT_THEME_PREFERENCE` (`src/shared/constants/theme.ts`):
@@ -34,7 +34,7 @@ The cookie lasts 365 days (the expiry slides forward on every change) and uses
 from the dashboard header (closed by default).
 
 **The cookie is untrusted input.** It's readable and writable from the browser,
-so `parseThemePreference()` (`src/shared/lib/theme-preference.ts`) validates it
+so `parseThemePreference()` (`src/features/theme/preference.ts`) validates it
 with zod and recovers field by field: an unknown font after a rename, or a
 hand-edited value, resets only that setting instead of breaking the page. Only
 the preferences are persisted, not whether the panel is open.

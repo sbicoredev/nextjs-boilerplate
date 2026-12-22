@@ -136,6 +136,11 @@ export const deleteBookmarkAction = rateLimitedAuthenticatedAction
 Use `adminAction` for admin-only mutations. Use `authRoutesActionClient` only for
 sign-in style flows that need an IP-based limit.
 
+Add the action to the lists in `src/features/action-authorization.test.ts`. That
+test fails until you do, and then proves that anonymous callers (and non-admins,
+for admin actions) are rejected. It also counts the action files, so update that
+number and mock the new service there.
+
 ## 6. Add hooks
 
 `hooks/use-bookmarks.ts` is where the TanStack Query hooks go. Turn `serverError`
@@ -147,13 +152,36 @@ Server Components should read through the service and pass the result in as
 
 ## 7. Build the UI and the public API
 
-Put the components in `components/` (build forms from the pieces in [Forms](forms.md)), and export only client-safe symbols from
-`index.ts`. Keep `server/` modules out of that barrel. Give the feature a
-`server.ts` that re-exports what other code may call on the server, and import
-that from server code (`~/features/bookmark/server`). Biome fails the lint if you
-import `~/features/bookmark/server/bookmark-service` from outside the feature.
+Put the components in `components/` (build forms from the pieces in
+[Forms](forms.md)), and export only client-safe symbols from `index.ts`. Keep
+`server/` modules out of that barrel. If code outside the feature has to call a
+service, add a `server.ts` that re-exports it, and import that from server code
+(`~/features/bookmark/server`).
 
-## 8. Add the page and navigation
+## 8. Add the dependency rule
+
+In `.rev-dep.config.jsonc`, add the feature to `moduleBoundaries`:
+
+```jsonc
+{
+  "name": "feature-bookmark",
+  "pattern": "src/features/bookmark/**/*",
+  "deny": ["src/features/**/*"],
+  "denyIgnore": [
+    "src/features/bookmark/**/*",
+    "src/features/*/index.ts",
+    "src/features/*/server.ts",
+    "src/features/*/server/db-schema.ts"
+  ]
+}
+```
+
+It lets the feature import itself and only the public API of other features.
+`scripts/dependency-rules.test.ts` fails until the entry exists, and
+`pnpm deps:check` fails if anything outside imports
+`~/features/bookmark/server/bookmark-service`.
+
+## 9. Add the page and navigation
 
 ```tsx
 // src/app/(dashboard)/dashboard/bookmarks/page.tsx
@@ -167,7 +195,7 @@ export default async function BookmarksPage() {
 Add an entry to `dashboardNav` in `src/configs/dashboard-config.ts`. For an
 admin page, set `adminOnly: true` **and** call `requireAdmin()` in the page.
 
-## 9. Test it
+## 10. Test it
 
 - Write unit tests next to the code. `schemas.test.ts` is the pattern to follow.
 - Add an e2e spec in `e2e/` for any user flow.
@@ -182,6 +210,8 @@ See [Testing](testing.md).
 - [ ] No `userId` in any input schema
 - [ ] Each action has `metadata({ actionName })` and the right client
 - [ ] The barrel exports nothing server-only
+- [ ] `moduleBoundaries` entry added, and `pnpm deps:check` passes
+- [ ] Actions listed in `action-authorization.test.ts`
 - [ ] Page guarded (`requireUser` / `requireAdmin`), nav entry added
 - [ ] New environment variables added to the env schema, `.env.example` and the
       [reference](../reference/environment-variables.md)

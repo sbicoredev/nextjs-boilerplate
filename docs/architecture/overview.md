@@ -12,6 +12,7 @@ flowchart TD
     Route -->|"Client Component"| Hook["TanStack Query hook"]
     Hook --> Action["Server action<br/>rate limit, session and role check,<br/>Zod validation, logging"]
     Guard --> Service["Service (features/*/server)<br/>business rules"]
+    Browser -->|"/api/auth/*, a few endpoints"| BA
     Action --> Service
     Service --> Repo[Repository]
     Service --> BA[better-auth API]
@@ -28,7 +29,11 @@ flowchart TD
 | Action         | `features/*/actions`              | Public mutation API. Validates input and picks the right client                                   |
 | Service        | `features/*/server/*-service.ts`  | Business logic. Gets the user's identity from the action context                                  |
 | Repository     | `features/*/server/repository.ts` | Queries only. Always scoped by owner id                                                           |
-| Infrastructure | `src/server/**`                   | better-auth, database client, rate limiting, mailer                                               |
+| Infrastructure | `src/server/**`                   | better-auth, database client, rate limiting, object storage, mailer                               |
+
+Dependencies point one way: `app -> features -> server -> shared`.
+`pnpm deps:check` enforces it. See
+[Code conventions](../contributing/code-conventions.md#dependency-rules).
 
 ## Request lifecycle
 
@@ -37,8 +42,8 @@ flowchart TD
 1. `proxy.ts` works out the client IP and applies the general rate limit (when
    it's enabled). For `/dashboard/**`, it redirects to
    `/signin?callback-url=...` if there's no session cookie. The matcher skips
-   `/api`, static assets, metadata files, prefetches and server action
-   requests.
+   `/api`, static assets and metadata files. It counts prefetches and Server
+   Action requests too, because a client can fake the headers that mark them.
 2. The route-group layout runs. The dashboard layout calls `getCurrentSession()`,
    which asks better-auth to check the session against the database. That is
    the real authentication check. The proxy's cookie test only decides where to
@@ -121,4 +126,5 @@ sequenceDiagram
 - [Server actions](server-actions.md)
 - [Rate limiting](rate-limiting.md)
 - [Data layer](data-layer.md)
+- [Code conventions](../contributing/code-conventions.md)
 - [Frontend](frontend.md)

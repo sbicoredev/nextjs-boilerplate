@@ -18,9 +18,9 @@ type Props = {
 };
 
 /**
- * Public-site equivalent of `~/components/theme-toggle.tsx`.
+ * Public-site equivalent of `./dashboard-theme-toggle.tsx`.
  *
- * The dashboard's `ThemeToggle` reads/writes the cookie-persisted
+ * The dashboard's `DashboardThemeToggle` reads/writes the cookie-persisted
  * `ThemeCustomizerContext` Zustand store, which requires that context to be
  * present — fine inside `(dashboard)`, which is already dynamic. Public
  * marketing/auth pages don't have (and shouldn't need) that context, so this

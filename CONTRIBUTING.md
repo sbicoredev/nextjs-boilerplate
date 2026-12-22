@@ -4,7 +4,7 @@
 
 ```bash
 cp .env.example .env
-docker compose up -d      # postgres + valkey + mailpit
+docker compose up -d      # postgres, valkey, mailpit, S3 storage
 pnpm install
 pnpm db:migrate           # or `pnpm db:push` for throwaway dev databases
 pnpm dev
@@ -22,10 +22,13 @@ can contain letters, numbers and hyphens, for example `feature/user-avatars`.
 ## Before you open a PR
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
-pnpm test:e2e             # needs `pnpm build`, Postgres and Mailpit running
+pnpm typecheck && pnpm lint && pnpm deps:check && pnpm test
+pnpm test:e2e             # needs `pnpm build`, Postgres, Mailpit and storage
 ```
 
+- **Layering:** `app -> features -> server -> shared`, and code outside a
+  feature imports only its `index.ts`, `server.ts` or `server/db-schema.ts`. See
+  [Dependency rules](docs/contributing/code-conventions.md#dependency-rules).
 - **Schema changes:** edit the feature's `server/db-schema.ts`, run
   `pnpm db:generate`, and commit the new folder it creates under `migrations/`.
 - **New env vars:** add them to `src/shared/env/server.ts` (or `client.ts`),

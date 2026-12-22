@@ -4,8 +4,8 @@ import { Component } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_THEME_PREFERENCE } from "~/constants/theme";
+import type { ThemeMode } from "~/domain/theme";
 
-import type { ThemeMode } from "./theme-context";
 import { ThemeCustomizerContext, useThemeCustomizer } from "./theme-context";
 
 const cookieStore = {

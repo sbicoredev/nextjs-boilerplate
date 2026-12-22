@@ -1,19 +1,30 @@
 "use server";
 
-import { headers } from "next/headers";
-
 import { rateLimitedAuthenticatedAction } from "~/server/actions/client";
+import { getAuthHeaders } from "~/server/get-ip";
 
-import { tokenSchema } from "../schemas/session-schema";
-import { revokeOtherSessions, revokeSession } from "../server/session-service";
+import { sessionIdSchema } from "../schemas";
+import {
+  listSessions,
+  revokeOtherSessions,
+  revokeSession,
+} from "../server/session-service";
+
+export const listSessionsAction = rateLimitedAuthenticatedAction
+  .metadata({ actionName: "listSessionsAction" })
+  .action(async ({ ctx }) =>
+    listSessions(ctx.sessionId, await getAuthHeaders())
+  );
 
 export const revokeSessionAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "revokeSessionAction" })
-  .inputSchema(tokenSchema)
-  .action(
-    async ({ parsedInput }) => await revokeSession(parsedInput, await headers())
-  );
+  .inputSchema(sessionIdSchema)
+  .action(async ({ parsedInput }) => {
+    await revokeSession(parsedInput.sessionId, await getAuthHeaders());
+  });
 
 export const revokeOtherSessionsAction = rateLimitedAuthenticatedAction
   .metadata({ actionName: "revokeOtherSessionsAction" })
-  .action(async () => await revokeOtherSessions(await headers()));
+  .action(async () => {
+    await revokeOtherSessions(await getAuthHeaders());
+  });

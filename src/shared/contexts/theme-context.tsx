@@ -6,44 +6,23 @@ import type { StoreApi } from "zustand";
 import { createStore, useStore } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import type {
-  PAGE_DIRECTION,
-  PAGE_LAYOUT,
-  SIDEBAR_COLLAPSIBLE,
-  SIDEBAR_SIDE,
-  SIDEBAR_VARIANT,
-  THEME_MODE,
-  THEME_PRESETS,
-} from "~/constants/theme";
 import {
   DASHBOARD_THEME_COOKIE_NAME,
   DEFAULT_THEME_PREFERENCE,
 } from "~/constants/theme";
-import type { fontRegistry } from "~/lib/fonts";
+import type {
+  FontKey,
+  PageDirection,
+  PageLayout,
+  SidebarCollapsible,
+  SidebarSide,
+  SidebarVariant,
+  ThemeMode,
+  ThemePreference,
+  ThemePreset,
+} from "~/domain/theme";
 import { applyDarkClass, resolveDark } from "~/lib/theme-mode";
 import { createCookieStorage } from "~/lib/zustand-cookie-storage";
-
-export type ThemeMode = (typeof THEME_MODE)[number];
-export type ThemePreset = (typeof THEME_PRESETS)[number];
-export type FontKey = keyof typeof fontRegistry;
-export type PageDirection = (typeof PAGE_DIRECTION)[number];
-export type PageLayout = (typeof PAGE_LAYOUT)[number];
-export type SidebarSide = (typeof SIDEBAR_SIDE)[number];
-export type SidebarVariant = (typeof SIDEBAR_VARIANT)[number];
-export type SidebarCollapsible = (typeof SIDEBAR_COLLAPSIBLE)[number];
-
-export type ThemePreference = {
-  isCustomizerOpen: boolean;
-  themeMode: ThemeMode;
-  themePreset: ThemePreset;
-  fontPrimary: FontKey;
-  fontHeading: FontKey;
-  pageLayout: PageLayout;
-  pageDirection: PageDirection;
-  sidebarSide: SidebarSide;
-  sidebarVariant: SidebarVariant;
-  sidebarCollapsible: SidebarCollapsible;
-};
 
 type ThemeCustomizerStore = ThemePreference & {
   _hydrated: boolean;

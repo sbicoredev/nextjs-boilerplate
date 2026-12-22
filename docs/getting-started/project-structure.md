@@ -10,20 +10,22 @@ src/
     (site)/               public marketing pages
     (auth)/               sign-in, sign-up, verify, forgot/reset password
     (dashboard)/          authenticated area (theme cookie, session check)
-    api/                  better-auth handler, /api/health
+    api/                  better-auth handler, /api/avatars, /api/health
     sitemap.ts robots.ts manifest.ts global-error.tsx not-found.tsx global-not-found.tsx
   features/               one folder per feature
     auth/ settings/ notification/ admin/ theme/
+    site-layout/ dashboard-layout/    app chrome (header, footer, sidebar)
   server/                 server-only infrastructure
     actions/              next-safe-action client hierarchy and middleware
-    auth/                 better-auth instance, auth client, session helpers, guards
+    auth/                 better-auth instance, exposed endpoints, session helpers, guards
     db/                   Drizzle client and schema aggregator
     rate-limit/           Upstash limiters, fail mode, better-auth storage adapter
     email/                nodemailer transport and react-email templates
+    storage/              S3 client and picture processing
     get-ip.ts resolve-client-ip.ts
   shared/                 code used by more than one feature
-    components/           shadcn/ui primitives (ui/) and shared layout components
-    contexts/ hooks/ lib/ utils/ constants/
+    components/           shadcn/ui primitives (ui/) and shared components
+    contexts/ domain/ hooks/ lib/ utils/ constants/
     env/                  validated environment variables
   configs/                site, dashboard navigation and auth configuration
   styles/                 Tailwind entry, fonts, theme presets
@@ -31,7 +33,7 @@ src/
   proxy.ts                Next.js proxy: rate limit and optimistic auth redirect
 migrations/               generated Drizzle SQL migrations
 e2e/                      Playwright specs
-scripts/                  seed.ts, start-standalone.sh
+scripts/                  seed.ts, start-standalone.sh, repository-level tests
 docs/                     this documentation
 ```
 
@@ -45,8 +47,8 @@ that match no route. See [Frontend](../architecture/frontend.md).
 
 ## Anatomy of a feature
 
-Every folder in `src/features` has the same shape. `src/features/notification`
-is the complete reference:
+Feature folders share one layout. `src/features/notification` is the complete
+reference:
 
 ```
 features/<name>/
@@ -60,14 +62,21 @@ features/<name>/
   components/           UI
   types.ts              shared types
   index.ts              client-safe public API of the feature
+  server.ts             server-only public API of the feature
 ```
 
-Not every feature needs every folder. `theme` has no database table, and `auth`
-leaves most of its logic to better-auth. The
+A feature has only what it needs. `theme` has no database table, `auth` leaves
+most of its logic to better-auth, `auth` and `settings` have no `server.ts`
+because nothing outside them calls their services, and the two layout features
+are only components. The
 [Adding a feature](../guides/adding-a-feature.md) guide walks through each
 step.
 
 ## Import rules
+
+The direction is `app -> features -> server -> shared`, checked by
+`pnpm deps:check`. See
+[Code conventions](../contributing/code-conventions.md#dependency-rules).
 
 - **Path aliases.** `~/components/*`, `~/constants/*`, `~/contexts/*`, `~/env/*`,
   `~/hooks/*`, `~/lib/*` and `~/utils/*` point into `src/shared/`. Everything
@@ -90,6 +99,7 @@ step.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | A user-facing capability with data and UI | a new folder in `src/features/`                                                                                           |
 | A page                                    | `src/app/...`, calling into the feature                                                                                   |
+| A header, sidebar or other app chrome     | `src/features/site-layout` or `dashboard-layout`                                                                          |
 | A sidebar entry                           | `src/configs/dashboard-config.ts`                                                                                         |
 | A UI primitive                            | `pnpm ui:add <name>` (lands in `src/shared/components/ui/`)                                                               |
 | A helper used by several features         | `src/shared/utils/` or `src/shared/lib/`                                                                                  |

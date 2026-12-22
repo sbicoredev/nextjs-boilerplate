@@ -23,25 +23,30 @@ flowchart LR
     quality --> e2e
     quality --> scan["docker-scan<br/>(app and migrate images)"]
     scan -->|"pushes only"| publish["docker-publish"]
+    e2e --> publish
+    audit --> publish
     build
-    audit
 ```
 
-| Job              | Needs         | Runs on       | What it does                                                                                                   |
-| ---------------- | ------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `quality`        |               | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, unit tests                                                  |
-| `build`          |               | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                          |
-| `e2e`            | `quality`     | every trigger | Postgres and Mailpit service containers, migrations, build with real env validation, Playwright, report upload |
-| `docker-scan`    | `quality`     | every trigger | Builds the `app` and `migrate` images (matrix) and scans each with Trivy                                       |
-| `docker-publish` | `docker-scan` | pushes only   | Pushes both images to GHCR                                                                                     |
-| `audit`          |               | every trigger | `pnpm audit --prod --audit-level high`                                                                         |
+| Job              | Needs                         | Runs on       | What it does                                                                                                                          |
+| ---------------- | ----------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality`        |                               | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, `deps:check`, unit tests with coverage thresholds                                  |
+| `build`          |                               | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                                                 |
+| `e2e`            | `quality`                     | every trigger | Postgres, Mailpit and S3 service containers, migrations, integration tests, build with real env validation, Playwright, report upload |
+| `docker-scan`    | `quality`                     | every trigger | Builds the `app` and `migrate` images (matrix) and scans each with Trivy                                                              |
+| `docker-publish` | `docker-scan`, `e2e`, `audit` | pushes only   | Pushes both images to GHCR                                                                                                            |
+| `audit`          |                               | every trigger | `pnpm audit --prod --audit-level high`                                                                                                |
+
+The coverage thresholds are in `vitest.config.mts`. They sit just under what the
+suite reaches, so a drop fails the build.
 
 ### e2e environment
 
 The job sets `NODE_ENV=production`, the public URL and name, a throwaway
 `BETTER_AUTH_SECRET`, SMTP pointing at Mailpit on `127.0.0.1:1025` with
-`SMTP_SERVER_TLS=none`, and `RATE_LIMIT_ENABLED=false` (the suite doesn't use
-Redis). The Playwright config starts `pnpm start` itself and waits for
+`SMTP_SERVER_TLS=none`, the `S3_*` settings for the storage container, and
+`RATE_LIMIT_ENABLED=false` (the suite doesn't use Redis). It creates the
+`avatars` bucket before the tests run. The Playwright config starts `pnpm start` itself and waits for
 `/api/health`. The HTML report is uploaded as the `playwright-report` artifact and
 kept for 7 days.
 
@@ -66,13 +71,13 @@ pnpm test:e2e`.
   Verify a new SHA yourself before you update it (for example with
   `git ls-remote https://github.com/aquasecurity/trivy-action <tag>`), and never
   point it at a moving tag. This job holds **no registry credentials**.
-- The other third-party actions are pinned by major version, except
-  `pnpm/action-setup`, which is pinned by SHA.
+- Every other action is pinned to a full commit SHA too, with the version in a
+  comment. Dependabot updates both.
 
 ### Publishing
 
-`docker-publish` runs only after the scan passes, and only on pushes (never on
-pull requests). It logs in to GHCR with `GITHUB_TOKEN` and needs
+`docker-publish` runs only after the scan, the `e2e` job and the audit pass, and
+only on pushes (never on pull requests). It logs in to GHCR with `GITHUB_TOKEN` and needs
 `packages: write`.
 
 | Event          | Tags                          |
@@ -100,7 +105,8 @@ into one PR, with up to 10 open), GitHub Actions, Docker and docker-compose.
 | ----------- | -------------------------------------- |
 | typecheck   | `pnpm typecheck`                       |
 | lint        | `pnpm lint`                            |
-| unit tests  | `pnpm test`                            |
+| deps check  | `pnpm deps:check`                      |
+| unit tests  | `pnpm test:coverage`                   |
 | build       | `SKIP_ENV_VALIDATION=1 pnpm build`     |
 | integration | `pnpm test:integration`                |
 | e2e         | `pnpm test:e2e`                        |
@@ -111,8 +117,7 @@ into one PR, with up to 10 open), GitHub Actions, Docker and docker-compose.
 
 - Update the Node and pnpm versions in the workflow, the `Dockerfile` and
   `package.json` together.
-- Pin new third-party actions to a commit SHA when they run with elevated
-  permissions or touch credentials.
+- Pin every new action to a commit SHA.
 - Keep scanning and publishing in separate jobs, so scanner code never sees
   registry credentials.
 - Be deliberate when you add a job to a `needs` chain. `e2e` and `docker-scan`

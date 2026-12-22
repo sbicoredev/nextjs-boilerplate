@@ -1,9 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
-
 import { ActionError } from "~/server/actions/action-error";
 import { adminAction } from "~/server/actions/client";
+import { getAuthHeaders } from "~/server/get-ip";
 
 import { banUserSchema, setRoleSchema, userIdSchema } from "../schemas";
 import {
@@ -26,7 +25,7 @@ export const setUserRoleAction = adminAction
   .inputSchema(setRoleSchema)
   .action(async ({ parsedInput, ctx }) => {
     assertNotSelf(parsedInput.userId, ctx.user.id);
-    await setUserRole(parsedInput, await headers());
+    await setUserRole(parsedInput, await getAuthHeaders());
   });
 
 export const banUserAction = adminAction
@@ -34,14 +33,14 @@ export const banUserAction = adminAction
   .inputSchema(banUserSchema)
   .action(async ({ parsedInput, ctx }) => {
     assertNotSelf(parsedInput.userId, ctx.user.id);
-    await banUser(parsedInput, await headers());
+    await banUser(parsedInput, await getAuthHeaders());
   });
 
 export const unbanUserAction = adminAction
   .metadata({ actionName: "unbanUserAction" })
   .inputSchema(userIdSchema)
   .action(async ({ parsedInput }) => {
-    await unbanUser(parsedInput, await headers());
+    await unbanUser(parsedInput, await getAuthHeaders());
   });
 
 export const removeUserAction = adminAction
@@ -49,12 +48,12 @@ export const removeUserAction = adminAction
   .inputSchema(userIdSchema)
   .action(async ({ parsedInput, ctx }) => {
     assertNotSelf(parsedInput.userId, ctx.user.id);
-    await removeUser(parsedInput, await headers());
+    await removeUser(parsedInput, await getAuthHeaders());
   });
 
 export const revokeUserSessionsAction = adminAction
   .metadata({ actionName: "revokeUserSessionsAction" })
   .inputSchema(userIdSchema)
   .action(async ({ parsedInput }) => {
-    await revokeUserSessions(parsedInput, await headers());
+    await revokeUserSessions(parsedInput, await getAuthHeaders());
   });

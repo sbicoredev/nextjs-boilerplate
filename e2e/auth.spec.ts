@@ -1,6 +1,29 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { getLatestOtpFor } from "./helpers/mailpit";
+
+/**
+ * Submits and checks that the button is disabled while the request is pending.
+ * The request is held until the check is done: these actions answer fast (email
+ * is sent in the background), so the pending state could otherwise end before
+ * Playwright sees it.
+ */
+async function submitAndExpectPending(page: Page, submitButton: Locator) {
+  const url = page.url();
+  const held = Promise.withResolvers<void>();
+  await page.route(url, async (route) => {
+    if (route.request().method() === "POST") {
+      await held.promise;
+    }
+    await route.continue();
+  });
+  await submitButton.click();
+  await expect(submitButton).toBeDisabled();
+  held.resolve();
+  // Waits for the held handler to finish before removing it.
+  await page.unrouteAll({ behavior: "wait" });
+}
 
 /**
  * The one end-to-end path the architecture review flagged as needing
@@ -9,7 +32,7 @@ import { getLatestOtpFor } from "./helpers/mailpit";
  * middleware, the sign-up/verify/sign-in pages, and the dashboard's
  * server-side session gate.
  *
- * Needs Postgres + Mailpit (`pnpm docker:up`). playwright.config.ts starts
+ * Needs Postgres, Mailpit and S3 storage (`pnpm docker:up`). playwright.config.ts starts
  * the built app itself (or reuses a running `pnpm dev`) — see the README.
  */
 test("sign up, verify email, sign in, forgot password, reset password and sign out", async ({
@@ -43,10 +66,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await confirmPassInput.fill(password);
     await expect(confirmPassInput).toHaveValue(password);
 
-    await Promise.all([
-      submitButton.click(),
-      expect(submitButton).toBeDisabled(),
-    ]);
+    await submitAndExpectPending(page, submitButton);
 
     await expect(page).toHaveURL("/verify-email");
   });
@@ -126,10 +146,7 @@ test("sign up, verify email, sign in, forgot password, reset password and sign o
     await emailInput.fill(email);
     await expect(emailInput).toHaveValue(email);
 
-    await Promise.all([
-      submitButton.click(),
-      expect(submitButton).toBeDisabled(),
-    ]);
+    await submitAndExpectPending(page, submitButton);
 
     await expect(page).toHaveURL("/reset-password");
   });

@@ -14,7 +14,8 @@ const isDev = process.env.NODE_ENV === "development";
  *
  * Tighten per project: drop 'unsafe-inline' for scripts by moving to nonces
  * (see the guide) or the experimental SRI mode, and list any third-party
- * origins (analytics, fonts, S3 avatars) in the relevant directive.
+ * origins (analytics, fonts) in the relevant directive. Uploaded avatars are
+ * served by this app, so they need nothing extra.
  * `img-src https:` is needed because a user's profile image is an arbitrary
  * https URL (e.g. Google/GitHub avatars).
  */
@@ -37,6 +38,8 @@ const config: NextConfig = {
     // Lets src/app/global-not-found.tsx render the 404 for unmatched URLs with
     // its own <html>/<body> (the root layout has none; see that file).
     globalNotFound: true,
+    // Room for a 2 MB avatar plus multipart overhead (default is 1 MB).
+    serverActions: { bodySizeLimit: "3mb" },
   },
   agentRules: false,
   output: "standalone",

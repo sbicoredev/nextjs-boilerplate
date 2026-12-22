@@ -1,42 +1,12 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import type { VariantProps } from "class-variance-authority";
-import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import type React from "react";
 
-const containerVariants = cva("mx-auto p-4 lg:p-6", {
-  variants: {
-    variant: {
-      constrained: "max-w-7xl",
-      constrainedNoPadding: "max-w-7xl px-0 lg:px-0",
-      constrainedNoPaddingOnPhone: "max-w-7xl px-0 md:px-4 lg:px-6",
-      narrow: "max-w-4xl",
-      narrowNoPadding: "max-w-4xl px-0 lg:px-0",
-      narrowNoPaddingOnPhone: "max-w-4xl px-0 md:px-4 lg:px-6",
-      fluid: "",
-      fluidNoPadding: "px-0 lg:px-0",
-      fluidNoPaddingOnPhone: "px-0 md:px-4 lg:px-6",
-      responsive: "!container",
-      responsiveNoPadding: "!container px-0",
-    },
-  },
-  defaultVariants: {
-    variant: "constrained",
-  },
-});
+type ContainerProps = useRender.ComponentProps<"div">;
 
-export type ContainerProps = React.HTMLAttributes<HTMLDivElement> &
-  VariantProps<typeof containerVariants> &
-  useRender.ComponentProps<"div"> & {};
-
-const Container = ({
-  className,
-  variant,
-  render,
-  ...props
-}: ContainerProps) => {
-  const containerClasses = cn(containerVariants({ variant }), className);
+const Container = ({ className, render, ...props }: ContainerProps) => {
+  const containerClasses = cn("mx-auto max-w-7xl p-4 lg:p-6", className);
 
   return useRender({
     defaultTagName: "div",
@@ -52,4 +22,4 @@ const Container = ({
   });
 };
 
-export { Container, containerVariants };
+export { Container };

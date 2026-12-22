@@ -1,9 +1,7 @@
-/** TanStack Query keys shared across features, so none of them hard-codes a string. */
+/** TanStack Query keys shared across a feature, so none of them hard-codes a string. */
 export const QUERY_KEYS = {
-  /** The signed-in user, as fetched from /api/session. */
-  session: ["session"],
-  /** The user's active sessions (devices), from /api/sessions. */
+  /** The user's active sessions (devices). */
   sessions: ["sessions"],
-  /** Notification summary, from /api/notifications. */
+  /** Notification summary. */
   notifications: ["notifications"],
 } as const;

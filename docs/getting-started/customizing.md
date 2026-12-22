@@ -5,26 +5,26 @@ through the checklist before you launch a product built on it.
 
 ## Replace before shipping
 
-| What                                                                        | Where                                                                                                                                              |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App name, URL (the env vars)                                                | `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` in `.env`                                                                         |
-| Name, description, keywords, language                                       | `siteConfig` in `src/configs/site-config.ts`                                                                                                       |
-| Author credit (footer, metadata)                                            | `siteConfig.author`: your name, GitHub, X, LinkedIn, email. Remove the footer links you don't want in `shared/components/sections/site-footer.tsx` |
-| Product X account                                                           | `siteConfig.social.x` (a handle without `@`). Empty means no `twitter:site` tag                                                                    |
-| Terms of Service / Privacy Policy                                           | `siteConfig.legal`. While a URL is empty the sign-in and sign-up consent line shows plain text, not a dead link                                    |
-| Repository link in the header                                               | `siteConfig.githubRepo`                                                                                                                            |
-| Icons, logo and share image                                                 | `public/`: `favicon.ico`, `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-icon.png`, `logo.svg`, `opengraph-image.png` (1200x630)               |
-| Auth side artwork                                                           | `public/assets/placeholder.svg`, used by `features/auth/components/auth-side-image.tsx`                                                            |
-| Sender address and email copy                                               | `EMAIL_FROM`, `src/server/email/templates/`                                                                                                        |
-| Admin account for development                                               | `pnpm db:seed` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`; a random password is printed once if you don't set one)                                 |
-| Security headers and CSP (add any third-party script or image host you use) | `next.config.ts`                                                                                                                                   |
+| What                                                                        | Where                                                                                                                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name, URL (the env vars)                                                | `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` in `.env`                                                                              |
+| Name, description, keywords, language                                       | `siteConfig` in `src/configs/site-config.ts`                                                                                                            |
+| Author credit (footer, metadata)                                            | `siteConfig.author`: your name, GitHub, X, LinkedIn, email. Remove the footer links you don't want in `features/site-layout/components/site-footer.tsx` |
+| Product X account                                                           | `siteConfig.social.x` (a handle without `@`). Empty means no `twitter:site` tag                                                                         |
+| Terms of Service / Privacy Policy                                           | `siteConfig.legal`. While a URL is empty the sign-in and sign-up consent line shows plain text, not a dead link                                         |
+| Repository link in the header                                               | `siteConfig.githubRepo`                                                                                                                                 |
+| Icons, logo and share image                                                 | `public/`: `favicon.ico`, `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-icon.png`, `logo.svg`, `opengraph-image.png` (1200x630)                    |
+| Auth side artwork                                                           | `public/assets/placeholder.svg`, used by `features/auth/components/auth-side-image.tsx`                                                                 |
+| Sender address and email copy                                               | `EMAIL_FROM`, `src/server/email/templates/`                                                                                                             |
+| Admin account for development                                               | `pnpm db:seed` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`; a random password is printed once if you don't set one)                                      |
+| Security headers and CSP (add any third-party script or image host you use) | `next.config.ts`                                                                                                                                        |
 
 ## Demo content you can delete
 
 - **The dashboard home page** (`src/app/(dashboard)/dashboard/page.tsx` and the
-  files next to it: `overview.tsx`, `total-visitor.tsx`, `recent-sales.tsx`, `stats-card.tsx`) uses
-  hard-coded sample data, and its "Download" button does nothing. Replace it with
-  your own overview.
+  files next to it: `overview.tsx`, `total-visitor.tsx`, `recent-sales.tsx`,
+  `stats-card.tsx`) uses hard-coded sample data and charts. Replace it with your
+  own overview.
 - **The notification welcome message** (`features/notification/server/welcome.ts`).
   It also exercises the notification pipeline end to end.
 - **The theme customizer** (`features/theme`) if you don't want end users to

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 
 import { Container } from "~/components/container";
 import { listUsersQuerySchema, UsersTable } from "~/features/admin";
 import { listUsers } from "~/features/admin/server";
 import { requireAdmin } from "~/server/auth/guards";
+import { getAuthHeaders } from "~/server/get-ip";
 
 export const metadata: Metadata = {
   title: "Users",
@@ -21,7 +21,7 @@ export default async function UsersPage({ searchParams }: Props) {
     q: Array.isArray(raw.q) ? raw.q[0] : raw.q,
     page: Array.isArray(raw.page) ? raw.page[0] : raw.page,
   });
-  const { users, total } = await listUsers({ q, page }, await headers());
+  const { users, total } = await listUsers({ q, page }, await getAuthHeaders());
 
   return (
     <Container>

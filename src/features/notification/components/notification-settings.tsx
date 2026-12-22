@@ -1,10 +1,9 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import { AlertTriangleIcon } from "lucide-react";
 
 import { ButtonSpinner } from "~/components/button-spinner";
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
+import { FormErrorAlert } from "~/components/form-error-alert";
 import {
   Field,
   FieldContent,
@@ -94,13 +93,7 @@ export const NotificationSettings = ({ defaultValues }: Props) => {
         <FieldGroup>
           <form.Subscribe selector={(state) => state.errorMap.onSubmit}>
             {(errors) =>
-              errors ? (
-                <Alert className="border border-red-500/20 bg-red-500/10">
-                  <AlertTriangleIcon />
-                  <AlertTitle>Request Error</AlertTitle>
-                  <AlertDescription>{errors.toString()}</AlertDescription>
-                </Alert>
-              ) : null
+              errors ? <FormErrorAlert message={errors.toString()} /> : null
             }
           </form.Subscribe>
 

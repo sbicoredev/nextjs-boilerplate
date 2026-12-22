@@ -7,7 +7,7 @@ import type {
   EmailChangeInput,
   UpdatePasswordInput,
   UpdateProfileInput,
-} from "../schemas/profile-schema";
+} from "../schemas";
 
 export async function updateProfile(
   input: UpdateProfileInput,

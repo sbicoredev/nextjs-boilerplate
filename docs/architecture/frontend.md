@@ -8,11 +8,15 @@ The root layout renders only `<Providers>` (the TanStack Query client, the
 tooltip provider and the toaster). It has no `<html>`, and each route group
 supplies its own.
 
-| Group         | `<html>` set up by       | Theme source                                        | Rendering                     |
-| ------------- | ------------------------ | --------------------------------------------------- | ----------------------------- |
-| `(site)`      | `(site)/layout.tsx`      | `@wrksz/themes` `ThemeProvider` (class on `<html>`) | eligible for static rendering |
-| `(auth)`      | `(auth)/layout.tsx`      | same                                                | eligible for static rendering |
-| `(dashboard)` | `(dashboard)/layout.tsx` | `dashboard-theme` cookie read on the server         | dynamic                       |
+| Group         | `<html>` set up by       | Theme source                                        | Rendering |
+| ------------- | ------------------------ | --------------------------------------------------- | --------- |
+| `(site)`      | `(site)/layout.tsx`      | `@wrksz/themes` `ThemeProvider` (class on `<html>`) | static    |
+| `(auth)`      | `(auth)/layout.tsx`      | same                                                | per page  |
+| `(dashboard)` | `(dashboard)/layout.tsx` | `dashboard-theme` cookie read on the server         | dynamic   |
+
+Among the auth pages, `/forgot-password` is static. `/signin` and `/signup` are
+dynamic because they check the session, and `/verify-email` and
+`/reset-password` because they read a flow cookie.
 
 The root layout stays free of `cookies()` and `headers()` for a reason. Next.js
 decides whether a route is static by looking at its whole layout tree, so one
@@ -22,9 +26,9 @@ cookie read in the root layout would make every page dynamic. Instead:
   `(dashboard)/dashboard/layout.tsx` checks the session and loads the
   notifications, and the group layout reads the theme cookie.
 - **Public pages** read the session in the browser with
-  `authClient.useSession()`. The header can then show "Sign in" or the user menu
-  without making the page dynamic. `AuthContext` (`useAuth()`) exists only inside
-  the dashboard.
+  `authClient.useSession()`. The header and the home page button can then adapt
+  to the visitor without making the page dynamic. `AuthContext` (`useAuth()`)
+  exists only inside the dashboard.
 
 `src/app/global-not-found.tsx` returns a complete HTML document for URLs that
 match no route. It has to, because the root layout has no `<html>` to wrap the
@@ -76,10 +80,14 @@ and render the right theme on the first paint.
 - `src/shared/components/ui/`: shadcn/ui primitives (style `base-vega`, built on
   `@base-ui/react`, Lucide icons, RTL support). Add more with
   `pnpm ui:add <component>`. These files are left out of coverage.
-- `src/shared/components/` has shared composites: `app-breadcrumb`, `user-avatar`,
-  `logo`, and the form pieces in `form/` (`useAppForm`, `TextField`, `OtpField`,
-  `SubmitButton`, `FormError`).
+- `src/shared/components/` has shared composites: `user-avatar`, `logo`, and the
+  form pieces in `form/` (`useAppForm`, `TextField`, `OtpField`, `SubmitButton`,
+  `FormError`).
 - Feature components live in `features/<name>/components`.
+- The app chrome is two features, because it uses other features: the public
+  header and footer are in `features/site-layout`, and the sidebar, breadcrumbs
+  and command menu are in `features/dashboard-layout`. They're separate so that
+  public pages don't download dashboard code through a shared barrel.
 
 The `cn()` helper in `cn` merges Tailwind classes.
 
@@ -87,8 +95,9 @@ The `cn()` helper in `cn` merges Tailwind classes.
 
 The dashboard sidebar is built from data in `src/configs/dashboard-config.ts`
 (`dashboardNav`). An item is either a link (`url`) or a group (`parentUrl` with
-child `items`). `adminOnly: true` hides it from non-admins, but the page itself
-still has to call `requireAdmin()`.
+child `items`). `adminOnly: true` hides it from non-admins in the sidebar and the
+command menu (`visible-nav.ts`), but the page itself still has to call
+`requireAdmin()`.
 
 ## Styling and theming
 

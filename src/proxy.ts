@@ -2,17 +2,13 @@ import { getSessionCookie } from "better-auth/cookies";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import {
-  AUTH_REDIRECT_PATHS,
-  AUTH_ROUTES,
-  CALLBACK_QUERY_NAME,
-} from "~/constants/auth";
+import { AUTH_ROUTES, CALLBACK_QUERY_NAME } from "~/constants/auth";
 import { serverEnv } from "~/env/server";
 
 import { resolveIp } from "./server/get-ip";
 import { checkRateLimit } from "./server/rate-limit/check";
 import { getGeneralRateLimit } from "./server/rate-limit/policies";
-import { isAuthPath, isProtectedPath } from "./server/route-matching";
+import { isProtectedPath } from "./server/route-matching";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -41,19 +37,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const sessionCookie = getSessionCookie(request);
+  // Server Actions are POSTs to the page URL. They enforce their own session
+  // check; redirecting one would only break the call.
+  const isNavigation = request.method === "GET" || request.method === "HEAD";
 
-  if (isAuthPath(pathname)) {
-    // if already login prevent access to auth page
-    if (sessionCookie) {
-      return NextResponse.redirect(
-        new URL(AUTH_REDIRECT_PATHS.afterSignIn, request.nextUrl)
-      );
-    }
-    return NextResponse.next();
-  }
-
-  if (isProtectedPath(pathname) && !sessionCookie) {
+  if (isNavigation && isProtectedPath(pathname) && !getSessionCookie(request)) {
     // Built with URLSearchParams so a "?a=1&b=2" in the original URL stays
     // inside the callback value instead of leaking into this redirect's
     // own query string.
@@ -84,14 +72,5 @@ export async function proxy(request: NextRequest) {
  * src/proxy.test.ts.
  */
 export const config = {
-  matcher: [
-    {
-      source: "/((?!api(?:/|$)|_next/|assets/|\\.well-known/|.*\\..*).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "next-action" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  matcher: ["/((?!api(?:/|$)|_next/|assets/|\\.well-known/|.*\\..*).*)"],
 };

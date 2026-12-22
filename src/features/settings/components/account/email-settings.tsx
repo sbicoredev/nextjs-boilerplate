@@ -18,7 +18,7 @@ import {
   useRequestEmailChange,
   useSendCurrentEmailCode,
 } from "../../hooks/use-change-email";
-import { emailChangeSchema } from "../../schemas/profile-schema";
+import { emailChangeSchema } from "../../schemas";
 
 /**
  * Two-step email change (better-auth emailOTP `changeEmail`):

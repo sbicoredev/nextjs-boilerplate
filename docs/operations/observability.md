@@ -15,6 +15,8 @@ entry point for errors. These places call it:
 | Rate limiting (`check.ts`, `better-auth-storage.ts`)         | `scope: "rate-limit"`, identifier or store                     |
 | Mailer startup check                                         | `scope: "mailer"`, host, port, user (never the password)       |
 | Welcome-notification hook                                    | `scope: "welcome-notification"`                                |
+| Database pool (`server/db/client.ts`)                        | `scope: "db-pool"`                                             |
+| Picture cleanup (replace, remove, delete account)            | `scope: "avatar-cleanup"`                                      |
 | Error boundaries (`global-error.tsx`, dashboard `error.tsx`) | `boundary` and the Next.js `digest`                            |
 
 Error boundaries are Client Components. For them, `reportError` runs **in the

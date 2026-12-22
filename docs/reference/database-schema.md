@@ -35,7 +35,7 @@ isn't linked to a user. All foreign keys to `users.id` use `ON DELETE CASCADE`.
 | `name`           | text        | not null                                     |
 | `email`          | text        | not null, unique                             |
 | `email_verified` | boolean     | not null, default `false`                    |
-| `image`          | text        | profile picture URL                          |
+| `image`          | text        | picture: `/api/avatars/...` or OAuth URL     |
 | `created_at`     | timestamptz | not null, default now                        |
 | `updated_at`     | timestamptz | not null, default now, updated automatically |
 | `role`           | text        | admin plugin: `admin` or `user`              |

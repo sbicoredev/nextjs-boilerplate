@@ -35,17 +35,17 @@ import {
   THEME_MODE,
   THEME_PRESETS,
 } from "~/constants/theme";
+import {
+  useThemeCustomizer,
+  useThemeCustomizerStore,
+} from "~/contexts/theme-context";
 import type {
   FontKey,
   PageDirection,
   PageLayout,
   ThemeMode,
   ThemePreset,
-} from "~/contexts/theme-context";
-import {
-  useThemeCustomizer,
-  useThemeCustomizerStore,
-} from "~/contexts/theme-context";
+} from "~/domain/theme";
 import { fontRegistry } from "~/lib/fonts";
 import { toTitleCase } from "~/utils/string";
 

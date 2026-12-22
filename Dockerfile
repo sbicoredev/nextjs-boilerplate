@@ -15,8 +15,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================
-# pnpm: Node 25+ no longer ships Corepack, and package.json has no
-# "packageManager" field anyway, so we install a pinned pnpm from npm.
+# pnpm: Node 25+ no longer ships Corepack, so we install a pinned pnpm from npm.
+# Keep PNPM_VERSION in step with "packageManager" in package.json.
 # ============================================
 FROM base AS pnpm
 

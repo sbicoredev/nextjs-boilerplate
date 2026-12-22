@@ -7,7 +7,6 @@ import { getIP } from "~/server/get-ip";
 import { checkRateLimit } from "~/server/rate-limit/check";
 import {
   getAuthRoutesRateLimit,
-  getGeneralRateLimit,
   getUserRateLimit,
 } from "~/server/rate-limit/policies";
 
@@ -18,7 +17,7 @@ import { ActionError } from "../action-error";
  * implementation, so the "rate limited" and "backend down" outcomes read the
  * same on every action. Limiters are resolved per call (lazily).
  */
-export const createRateLimitMiddleware = (
+const createRateLimitMiddleware = (
   getLimiter: () => Ratelimit,
   getIdentifier: (ctx: {
     actionName?: string;
@@ -44,11 +43,6 @@ export const createRateLimitMiddleware = (
       return next();
     }
   );
-
-export const generalRateLimitMiddleware = createRateLimitMiddleware(
-  getGeneralRateLimit,
-  () => getIP()
-);
 
 export const authRoutesRateLimitMiddleware = createRateLimitMiddleware(
   getAuthRoutesRateLimit,

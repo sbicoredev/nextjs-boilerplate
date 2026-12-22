@@ -1,6 +1,10 @@
+import { config } from "dotenv";
 import { defineConfig } from "vitest/config";
 
 import base from "./vitest.config.mts";
+
+// Variables already set in the environment (CI) win over `.env`.
+config({ quiet: true });
 
 /**
  * Integration tests: real Postgres, no jsdom, real env validation (so

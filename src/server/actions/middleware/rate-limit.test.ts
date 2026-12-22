@@ -4,7 +4,6 @@ import { ErrorMessage } from "~/constants/error-message";
 
 import {
   authRoutesRateLimitMiddleware,
-  generalRateLimitMiddleware,
   userRateLimitMiddleware,
 } from "./rate-limit";
 
@@ -12,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   env: { RATE_LIMIT_ENABLED: true },
   checkRateLimit: vi.fn(),
   getIP: vi.fn(async () => "1.2.3.4"),
-  general: { name: "general" },
   auth: { name: "auth" },
   user: { name: "user" },
 }));
@@ -23,7 +21,6 @@ vi.mock("~/server/rate-limit/check", () => ({
 }));
 vi.mock("~/server/get-ip", () => ({ getIP: mocks.getIP }));
 vi.mock("~/server/rate-limit/policies", () => ({
-  getGeneralRateLimit: () => mocks.general,
   getAuthRoutesRateLimit: () => mocks.auth,
   getUserRateLimit: () => mocks.user,
 }));
@@ -56,24 +53,14 @@ beforeEach(() => {
 
 describe("rate-limit middlewares", () => {
   it("lets the action run when under the limit", async () => {
-    const { next, promise } = run(generalRateLimitMiddleware);
+    const { next, promise } = run(authRoutesRateLimitMiddleware);
     await expect(promise).resolves.toBe("next-result");
     expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it("general and auth limit by client IP, each with its own limiter", async () => {
-    await run(generalRateLimitMiddleware).promise;
+  it("limits auth actions by client IP", async () => {
     await run(authRoutesRateLimitMiddleware).promise;
-    expect(mocks.checkRateLimit).toHaveBeenNthCalledWith(
-      1,
-      mocks.general,
-      "1.2.3.4"
-    );
-    expect(mocks.checkRateLimit).toHaveBeenNthCalledWith(
-      2,
-      mocks.auth,
-      "1.2.3.4"
-    );
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith(mocks.auth, "1.2.3.4");
   });
 
   it("per-user limits by user AND action, so a poll can't starve a form submit", async () => {
@@ -105,7 +92,7 @@ describe("rate-limit middlewares", () => {
       reason: "rate_limited",
       result: {},
     });
-    const { next, promise } = run(generalRateLimitMiddleware);
+    const { next, promise } = run(authRoutesRateLimitMiddleware);
     await expect(promise).rejects.toThrow(
       ErrorMessage.rateLimit.tooManyRequest
     );
@@ -124,7 +111,7 @@ describe("rate-limit middlewares", () => {
 
   it("is skipped entirely when rate limiting is disabled", async () => {
     mocks.env.RATE_LIMIT_ENABLED = false;
-    const { next, promise } = run(generalRateLimitMiddleware);
+    const { next, promise } = run(authRoutesRateLimitMiddleware);
     await expect(promise).resolves.toBe("next-result");
     expect(mocks.checkRateLimit).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalled();

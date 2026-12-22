@@ -1,12 +1,15 @@
+import "server-only";
+
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, emailOTP } from "better-auth/plugins";
+import { after } from "next/server";
 
 import { authConfig } from "~/configs/auth-config";
 import { siteConfig } from "~/configs/site-config";
 import { clientEnv } from "~/env/client";
-import { DEFAULT_CLIENT_IP_HEADER, serverEnv } from "~/env/server";
+import { serverEnv } from "~/env/server";
 import {
   accounts,
   sessions,
@@ -16,10 +19,13 @@ import {
 // better-auth.ts is the one place in server/ allowed to compose a feature in
 // (biome.json override); everything else goes through the feature's public API.
 import { sendWelcomeNotification } from "~/features/notification/server";
+import { reportError } from "~/lib/error-reporter";
 import { db } from "~/server/db/client";
 import { sendEmail } from "~/server/email/send-email";
 import VerifyOTPEmail from "~/server/email/templates/verify-otp-email";
+import { CLIENT_IP_FOR_AUTH_HEADER } from "~/server/get-ip";
 import { betterAuthRateLimitStorage } from "~/server/rate-limit/better-auth-storage";
+import { deleteUserAvatars } from "~/server/storage/avatars";
 
 const OTP_EMAIL_COPY = {
   "email-verification": {
@@ -57,22 +63,23 @@ export const auth = betterAuth({
   }),
   advanced: {
     useSecureCookies: serverEnv.NODE_ENV === "production",
-    // Which header carries the client IP (rate limiting + session ip_address).
-    // Only list headers your reverse proxy overwrites — see CLIENT_IP_HEADER
-    // in src/shared/env/server.ts and the rate-limit notes in README.md.
-    ipAddress: {
-      // `??`: this runs at import time, and with SKIP_ENV_VALIDATION=1 (the
-      // Docker/CI build) t3-env does not apply the schema default.
-      ipAddressHeaders: [
-        (serverEnv.CLIENT_IP_HEADER ?? DEFAULT_CLIENT_IP_HEADER).toLowerCase(),
-      ],
-      ...(serverEnv.TRUSTED_PROXIES && {
-        trustedProxies: serverEnv.TRUSTED_PROXIES,
-      }),
+    // Set by withClientIp (server/get-ip.ts), which applies CLIENT_IP_HEADER
+    // and TRUSTED_PROXY_HOPS. One resolver for the whole app.
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_FOR_AUTH_HEADER] },
+    // Don't make the response wait for email: the delay would reveal whether an
+    // address has an account.
+    backgroundTasks: {
+      handler: (task) => {
+        try {
+          after(task);
+        } catch {
+          // Outside a request (scripts, tests) the task is already running.
+        }
+      },
     },
   },
-  // better-auth's built-in limiter covers /api/auth/* (which proxy.ts does not
-  // match). Enabled in every environment when RATE_LIMIT_ENABLED is true —
+  // better-auth's built-in limiter covers the /api/auth/* endpoints that
+  // http-surface.ts exposes (proxy.ts does not match /api). Enabled in every environment when RATE_LIMIT_ENABLED is true —
   // by default better-auth only enables it in production — and backed by the
   // shared Redis so limits hold across instances.
   rateLimit: {
@@ -98,6 +105,14 @@ export const auth = betterAuth({
       create: {
         after: async (created) => {
           await sendWelcomeNotification(created.id);
+        },
+      },
+      delete: {
+        after: async (deleted) => {
+          // The account is already gone: report, don't fail the request.
+          await deleteUserAvatars(deleted.id).catch((error) => {
+            reportError(error, { scope: "avatar-cleanup" });
+          });
         },
       },
     },

@@ -1,9 +1,6 @@
-/**
- * Limits that more than one place has to agree on. Values that live outside
- * TypeScript (SQL, supabase/config.jsonc, next.config.ts) are checked against
- * these in src/shared/lib/supabase-config.test.ts, so they cannot drift.
- */
+/** Limits that more than one place has to agree on. */
 
+// next.config.ts `serverActions.bodySizeLimit` must stay above this.
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_MAX_MB = AVATAR_MAX_BYTES / (1024 * 1024);
 
@@ -16,5 +13,5 @@ export const PASSWORD_LENGTH = { min: 8, max: 64 } as const;
 /** Cap for password fields that only check an existing password. */
 export const PASSWORD_INPUT_MAX = 128;
 
-/** Must match `auth.email.otp_length` in supabase/config.jsonc. */
+/** Digits in the one-time codes sent by email. */
 export const OTP_LENGTH = 6;

@@ -2,13 +2,13 @@ import "server-only";
 
 import { notFound, redirect } from "next/navigation";
 
-import { AUTH_ROUTES } from "~/constants/auth";
+import { AUTH_REDIRECT_PATHS, AUTH_ROUTES } from "~/constants/auth";
 
 import { getCurrentSession } from "./get-current-session";
 
 export const requireUser = async () => {
   const data = await getCurrentSession();
-  if (!(data?.user && data.session)) {
+  if (!data) {
     return redirect(AUTH_ROUTES.signIn);
   }
   return data.user;
@@ -24,4 +24,14 @@ export const requireAdmin = async () => {
     return notFound();
   }
   return user;
+};
+
+/**
+ * For the sign-in and sign-up pages. Checked against the database, not the
+ * cookie: a revoked or expired session must still be able to sign in again.
+ */
+export const redirectIfSignedIn = async () => {
+  if (await getCurrentSession()) {
+    redirect(AUTH_REDIRECT_PATHS.afterSignIn);
+  }
 };

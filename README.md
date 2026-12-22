@@ -39,7 +39,7 @@ are a short version of the same material.
 | Email          | Nodemailer + react-email                       |
 | Lint           | Biome + Ultracite                              |
 | Testing        | Vitest + Testing Library, Playwright (e2e)     |
-| Dev Infra      | Docker Compose (PG 18 + Valkey + Mailpit)      |
+| Dev Infra      | Docker Compose (PG 18, Valkey, Mailpit, S3)    |
 
 You need **Node >= 26.15** and **pnpm >= 12.29** (see `engines` in
 `package.json`).
@@ -52,22 +52,24 @@ You need **Node >= 26.15** and **pnpm >= 12.29** (see `engines` in
 - **OAuth.** Google and GitHub. A provider switches on as soon as both its
   client id and secret are set, and there's nothing else to enable. See
   [OAuth providers](#oauth-providers).
-- **Account settings.** Change your name and profile picture (an http(s) URL,
-  or none), change your password, **change your email** (a code goes to the
-  current address first, then another to the new one) and **delete your
-  account** (with your password, or with a recently signed-in session).
+- **Account settings.** Change your name, upload or remove a profile picture
+  (stored in any S3-compatible service), change your password, **change your
+  email** (a code goes to the current address first, then another to the new
+  one) and **delete your account** (with your password, or with a recently
+  signed-in session).
 - **Notifications.** Stored in Postgres per user, with a bell menu, a full-page
   list (mark as read, dismiss, action buttons) and per-user delivery
   preferences. New accounts get a welcome notification. This feature is also
   the worked example for [adding your own](#adding-a-new-feature).
 - **Admin.** `/dashboard/users` (search, change role, ban and unban, revoke
   sessions, delete users) and `/dashboard/permissions` (a role and permission
-  matrix). Both are hidden from non-admins in the sidebar and return a 404 to
+  matrix). Both are hidden from non-admins in the navigation and return a 404 to
   them, and every admin action is checked again on the server.
 - **Security defaults.** Rate limiting (proxy, server actions and
-  better-auth), a static CSP and security headers, safe redirects, no secrets
-  or personal data in logs, and a seed script that refuses to run in
-  production.
+  better-auth), only the auth endpoints the browser needs are exposed, session
+  tokens never reach page scripts, a static CSP and security headers, safe
+  redirects, no secrets or personal data in logs, and a seed script that
+  refuses to run in production.
 - **Error reporting hook.** One `reportError` function
   (`src/shared/lib/error-reporter.ts`) is used by the error boundaries, the
   server actions and `instrumentation.ts`. Plug your error tracker in there.
@@ -78,25 +80,18 @@ You need **Node >= 26.15** and **pnpm >= 12.29** (see `engines` in
 
 ```bash
 cp .env.example .env        # then set BETTER_AUTH_SECRET: openssl rand -base64 32
-pnpm docker:up              # postgres + valkey (+ REST shim) + mailpit
+pnpm docker:up              # postgres, valkey (+ REST shim), mailpit, S3 storage
 pnpm install
 pnpm db:migrate             # apply migrations/
-pnpm dev                    # http://localhost:3000 - leave this running
+pnpm db:seed                # admin@example.com + a random password (printed once) + demo notifications
+pnpm dev                    # http://localhost:3000
 ```
 
 Mail sent in development lands in Mailpit at http://localhost:8025.
 
-Once the dev server is up, run this in a second terminal:
-
-```bash
-pnpm db:seed                # admin@example.com + a random password (printed once) + demo notifications
-```
-
-`db:seed` signs up through the real `/api/auth/sign-up/email` endpoint
-(better-auth's cookie plugin needs an actual request), so the dev server has to
-be running first. See `scripts/seed.ts`. The script refuses to run with
-`NODE_ENV=production` unless `SEED_ALLOW_PRODUCTION=true`, because it creates
-an admin with a well-known password.
+`db:seed` writes straight to the database (`DB_URL`), so no server has to be
+running. See `scripts/seed.ts`. Because it creates an admin account, it refuses
+to run with `NODE_ENV=production` unless `SEED_ALLOW_PRODUCTION=true`.
 
 To run the whole stack in Docker instead of `pnpm dev`, see [Docker](#docker).
 
@@ -110,11 +105,12 @@ To run the whole stack in Docker instead of `pnpm dev`, see [Docker](#docker).
 | `pnpm lint`                      | Lint check (Biome via Ultracite)                           |
 | `pnpm lint:fix`                  | Auto-fix lint                                              |
 | `pnpm typecheck`                 | `tsc --noEmit`                                             |
+| `pnpm deps:check`                | Architecture and unused-code rules (rev-dep)               |
 | `pnpm test`                      | Vitest run                                                 |
 | `pnpm test:watch`                | Vitest watch                                               |
 | `pnpm test:coverage`             | Vitest + coverage                                          |
 | `pnpm test:integration`          | Vitest against a real Postgres (after `pnpm db:migrate`)   |
-| `pnpm test:e2e`                  | Playwright (needs a build, Postgres and Mailpit)           |
+| `pnpm test:e2e`                  | Playwright (needs a build, Postgres, Mailpit and S3)       |
 | `pnpm db:generate`               | Generate a migration from schema changes                   |
 | `pnpm db:migrate`                | Apply migrations                                           |
 | `pnpm db:push`                   | Push schema without a migration (throwaway dev DBs only)   |
@@ -132,36 +128,38 @@ checks them at boot in `src/shared/env/server.ts` and
 `src/shared/env/client.ts` (t3-env + Zod), so a missing or malformed value
 stops it right away with a readable error. Empty strings count as unset.
 
-| Variable                                                 | Required               | Default                            | Purpose                                                                                                                                                          |
-| -------------------------------------------------------- | ---------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                                               | no                     | `development`                      | `development` / `test` / `production`                                                                                                                            |
-| `NEXT_PUBLIC_APP_URL`                                    | yes                    | -                                  | Public URL. Set at **build time**, see [build args](#next_public_-build-args)                                                                                    |
-| `NEXT_PUBLIC_APP_NAME`                                   | yes                    | -                                  | App name. Set at **build time**                                                                                                                                  |
-| `DB_URL`                                                 | yes                    | -                                  | Postgres connection string                                                                                                                                       |
-| `BETTER_AUTH_URL`                                        | yes                    | -                                  | Public base URL of the app (also used to build OAuth redirect URIs)                                                                                              |
-| `BETTER_AUTH_SECRET`                                     | yes                    | -                                  | Signing secret: `openssl rand -base64 32`                                                                                                                        |
-| `AUTH_OTP_EXPIRES`                                       | no                     | `300`                              | Seconds an OTP stays valid                                                                                                                                       |
-| `AUTH_OTP_ALLOWED_ATTEMPT`                               | no                     | `3`                                | Wrong guesses before an OTP is invalidated                                                                                                                       |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`              | no                     | -                                  | Turns on Google sign-in (set both or neither)                                                                                                                    |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`              | no                     | -                                  | Turns on GitHub sign-in (set both or neither)                                                                                                                    |
-| `SMTP_SERVER_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | yes                    | -                                  | SMTP server                                                                                                                                                      |
-| `SMTP_SERVER_TLS`                                        | no                     | `auto`                             | `auto` \| `implicit` (465) \| `starttls` (587, upgrade required) \| `none` (dev catchers only). `auto` = implicit on 465, STARTTLS in production, none otherwise |
-| `EMAIL_FROM`                                             | yes                    | -                                  | From address, e.g. `Acme <no-reply@acme.com>`                                                                                                                    |
-| `UPSTASH_REDIS_REST_URL` / `_TOKEN`                      | if rate limiting is on | -                                  | Upstash REST endpoint                                                                                                                                            |
-| `RATE_LIMIT_ENABLED`                                     | no                     | `true` in production, else `false` | Master switch for all rate limiting                                                                                                                              |
-| `RATE_LIMIT_TTL` / `RATE_LIMIT_MAX`                      | no                     | `60` / `120`                       | General limit: window (s) / requests per window                                                                                                                  |
-| `AUTH_RATE_LIMIT_TTL` / `AUTH_RATE_LIMIT_MAX`            | no                     | `60` / `10`                        | Stricter limit for auth routes                                                                                                                                   |
-| `USER_RATE_LIMIT_TTL` / `USER_RATE_LIMIT_MAX`            | no                     | `60` / `60`                        | Per-user, per-action limit for authenticated actions                                                                                                             |
-| `CLIENT_IP_HEADER`                                       | no                     | `x-forwarded-for`                  | Header that carries the client IP, see [proxies](#running-behind-a-proxy)                                                                                        |
-| `TRUSTED_PROXY_HOPS`                                     | no                     | `1`                                | How many trusted proxies append to `x-forwarded-for`                                                                                                             |
-| `TRUSTED_PROXIES`                                        | no                     | -                                  | Comma-separated proxy IPs/CIDRs for better-auth                                                                                                                  |
-| `SEED_ALLOW_PRODUCTION`                                  | no                     | -                                  | Lets `db:seed` run with `NODE_ENV=production`                                                                                                                    |
-| `MAILPIT_URL`                                            | no                     | `http://localhost:8025`            | e2e only: Mailpit API for reading OTP emails                                                                                                                     |
-| `E2E_BASE_URL`                                           | no                     | `http://localhost:3000`            | e2e only: test an already running deployment                                                                                                                     |
+| Variable                                                  | Required               | Default                            | Purpose                                                                                                                                                          |
+| --------------------------------------------------------- | ---------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                | no                     | `development`                      | `development` / `test` / `production`                                                                                                                            |
+| `NEXT_PUBLIC_APP_URL`                                     | yes                    | -                                  | Public URL. Set at **build time**, see [build args](#next_public_-build-args)                                                                                    |
+| `NEXT_PUBLIC_APP_NAME`                                    | yes                    | -                                  | App name. Set at **build time**                                                                                                                                  |
+| `DB_URL`                                                  | yes                    | -                                  | Postgres connection string                                                                                                                                       |
+| `BETTER_AUTH_URL`                                         | yes                    | -                                  | Public base URL of the app (also used to build OAuth redirect URIs)                                                                                              |
+| `BETTER_AUTH_SECRET`                                      | yes                    | -                                  | Signing secret: `openssl rand -base64 32`                                                                                                                        |
+| `AUTH_OTP_EXPIRES`                                        | no                     | `300`                              | Seconds an OTP stays valid                                                                                                                                       |
+| `AUTH_OTP_ALLOWED_ATTEMPT`                                | no                     | `3`                                | Wrong guesses before an OTP is invalidated                                                                                                                       |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`               | no                     | -                                  | Turns on Google sign-in (set both or neither)                                                                                                                    |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`               | no                     | -                                  | Turns on GitHub sign-in (set both or neither)                                                                                                                    |
+| `SMTP_SERVER_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD`  | yes                    | -                                  | SMTP server                                                                                                                                                      |
+| `SMTP_SERVER_TLS`                                         | no                     | `auto`                             | `auto` \| `implicit` (465) \| `starttls` (587, upgrade required) \| `none` (dev catchers only). `auto` = implicit on 465, STARTTLS in production, none otherwise |
+| `EMAIL_FROM`                                              | yes                    | -                                  | From address, e.g. `Acme <no-reply@acme.com>`                                                                                                                    |
+| `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | no                     | -                                  | Turns on profile picture uploads (set all three or none)                                                                                                         |
+| `S3_ENDPOINT` / `S3_REGION`                               | no                     | - / `us-east-1`                    | Leave the endpoint empty for AWS S3                                                                                                                              |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN`                       | if rate limiting is on | -                                  | Upstash REST endpoint                                                                                                                                            |
+| `RATE_LIMIT_ENABLED`                                      | no                     | `true` in production, else `false` | Master switch for all rate limiting                                                                                                                              |
+| `RATE_LIMIT_TTL` / `RATE_LIMIT_MAX`                       | no                     | `60` / `300`                       | General limit: window (s) / requests per window                                                                                                                  |
+| `AUTH_RATE_LIMIT_TTL` / `AUTH_RATE_LIMIT_MAX`             | no                     | `60` / `10`                        | Stricter limit for auth actions and `/api/auth/*`                                                                                                                |
+| `USER_RATE_LIMIT_TTL` / `USER_RATE_LIMIT_MAX`             | no                     | `60` / `60`                        | Per-user, per-action limit for authenticated actions                                                                                                             |
+| `CLIENT_IP_HEADER`                                        | no                     | `x-forwarded-for`                  | Header that carries the client IP, see [proxies](#running-behind-a-proxy)                                                                                        |
+| `TRUSTED_PROXY_HOPS`                                      | no                     | `1`                                | How many trusted proxies append to `x-forwarded-for`                                                                                                             |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`                | no                     | `admin@example.com` / random       | Account created by `db:seed`                                                                                                                                     |
+| `SEED_ALLOW_PRODUCTION`                                   | no                     | -                                  | Lets `db:seed` run with `NODE_ENV=production`                                                                                                                    |
+| `MAILPIT_URL`                                             | no                     | `http://localhost:8025`            | e2e only: Mailpit API for reading OTP emails                                                                                                                     |
+| `E2E_BASE_URL`                                            | no                     | `http://localhost:3000`            | e2e only: test an already running deployment                                                                                                                     |
 
 `docker-compose.yaml` also reads a few optional variables: `APP_PREFIX`,
 `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT`, `REDIS_PORT`,
-`REDIS_PROXY_PORT`, `MAIL_UI_PORT` and `SRH_TOKEN`. They're listed at the
+`REDIS_PROXY_PORT`, `MAIL_UI_PORT`, `STORAGE_PORT` and `SRH_TOKEN`. They're listed at the
 bottom of `.env.example`.
 
 ### OAuth providers
@@ -181,10 +179,12 @@ request, so you don't need to rebuild.
 
 ### Running behind a proxy
 
-Rate limits are keyed by client IP. Next.js 15 and later have no `request.ip`,
-so the app reads the address from a request header. That header has to be one
-**only your proxy can set**. If a client can send it freely, it can pick its
-own rate-limit bucket.
+**Run the app behind a reverse proxy.** Rate limits are keyed by client IP, and
+Next.js 15 and later have no `request.ip`, so the app reads the address from a
+request header. That header has to be one **only your proxy can set**. Without a
+proxy, a client can send any address it likes and get a fresh rate-limit bucket
+on every request. For that reason `docker compose` publishes the app on
+`127.0.0.1` only.
 
 - **Your proxy sets a single-value header** (Cloudflare's `cf-connecting-ip`,
   or nginx with `proxy_set_header X-Real-IP $remote_addr`): set
@@ -194,17 +194,26 @@ own rate-limit bucket.
   is the entry that many places from the **right**. Each proxy appends what it
   saw, so anything further left might have been written by the client. With one
   proxy (the default of `1`) the last entry is used.
-- **`TRUSTED_PROXIES`** (comma-separated IPs or CIDRs) is passed to better-auth
-  as `advanced.ipAddress.trustedProxies`. better-auth ignores multi-value
-  headers like a chained `x-forwarded-for` unless it knows which proxies to
-  trust. Set it whenever you rely on `x-forwarded-for`, otherwise better-auth's
-  own rate limit and the session's `ip_address` may not see a client IP.
-- If the configured header is missing, the request goes into one shared
-  `anonymous` bucket. A wrong header name therefore shows up quickly as
-  "everyone is rate limited together".
 
-The IP is also saved in each session's `ip_address`. The logic and its tests
-are in `src/server/resolve-client-ip.ts`.
+There is one resolver for the whole app: better-auth gets the address it
+resolved, so there is no separate list of proxy addresses to keep in step. If
+the configured header is missing, pages and actions are bucketed by a coarse
+browser fingerprint, and callers of `/api/auth/*` share one bucket per path. The
+IP is also saved in each session's `ip_address`. The logic and its tests are in
+`src/server/resolve-client-ip.ts` and `src/server/get-ip.ts`.
+
+## Profile pictures
+
+Uploads need an S3-compatible bucket (`S3_*` variables). Without one, the upload
+control is hidden. The server checks the file's bytes (PNG, JPEG or WebP, up to
+2 MB), re-encodes it to a 256 px WebP without metadata and stores it under
+`avatars/<user id>/`. The bucket stays private: the app serves the images from
+`/api/avatars/...` to signed-in users. Replacing or removing a picture, or
+deleting the account, deletes the old files.
+
+`docker compose` runs [versitygw](https://github.com/versity/versitygw) locally
+and creates the `avatars` bucket. In production, create the bucket yourself and
+leave `S3_ENDPOINT` empty for AWS S3, or set it to your provider's endpoint.
 
 ## Project Structure
 
@@ -212,33 +221,36 @@ are in `src/server/resolve-client-ip.ts`.
 src/
   app/                    Routing only (thin: pages and layouts call into features/server)
     (auth)/ (dashboard)/ (site)/   route groups, each with its own <html> layout
-    api/                  better-auth handler, /api/health
+    api/                  better-auth handler, /api/avatars, /api/health
     sitemap.ts robots.ts manifest.ts global-error.tsx not-found.tsx
   features/               one folder per feature (see "Adding a new feature")
     auth/                 sign-in, sign-up, OTP verify, reset, OAuth buttons
-    settings/             profile, email change, password, sessions, notification prefs
-    notification/         DB-backed notifications (the worked example)
+    settings/             profile and picture, email change, password, sessions
+    notification/         DB-backed notifications and preferences (the worked example)
     admin/                users + permissions pages (admin only)
     theme/                theme customizer
+    site-layout/          header and footer of the public pages
+    dashboard-layout/     sidebar, breadcrumbs and command menu
   server/
     actions/client.ts     next-safe-action client hierarchy
-    auth/                 better-auth instance, auth client, session + admin guards
+    auth/                 better-auth instance, exposed endpoints, session + admin guards
     db/                   Drizzle client + schema aggregator
     rate-limit/           Upstash limiters, fail mode, better-auth storage adapter
+    storage/              S3 client and avatar processing
     email/                nodemailer transport + react-email templates
     get-ip.ts resolve-client-ip.ts    client IP resolution
   shared/
-    components/           shadcn/ui primitives + shared layout components
+    components/           shadcn/ui primitives + shared components
     env/                  validated env vars (@t3-oss/env-nextjs)
     contexts/             React contexts (dashboard-only AuthContext)
-    constants/ hooks/ lib/ utils/
+    domain/ constants/ hooks/ lib/ utils/
   configs/                site, dashboard navigation and auth configuration
   instrumentation.ts      boot: verifies the mailer; onRequestError -> reportError
   proxy.ts                Next.js proxy (rate limit + optimistic auth redirect.
-                          Never the real security gate; see features/auth/server)
+                          Never the real security gate; see server/auth)
 migrations/               Drizzle SQL migrations
-e2e/                      Playwright specs (smoke + auth flow)
-scripts/                  seed.ts, start-standalone.sh
+e2e/                      Playwright specs
+scripts/                  seed.ts, start-standalone.sh, repository-level tests
 ```
 
 ## Architecture
@@ -250,21 +262,39 @@ Each client adds one thing on top of the one before it:
 ```mermaid
 flowchart TD
     A["publicAction<br/>logging + error handling"]
-    A --> B["rateLimitedPublicAction<br/>+ general IP rate limit"]
     A --> C["authRoutesActionClient<br/>+ stricter auth-route rate limit"]
     A --> D["authenticatedAction<br/>+ requires a valid session"]
     D --> E["rateLimitedAuthenticatedAction<br/>+ per-user rate limit"]
     E --> F["adminAction<br/>+ requires role = admin"]
 ```
 
-`adminAction` sits on top of `rateLimitedAuthenticatedAction`, so admin
-mutations are rate limited per user too.
+`publicAction` and `authenticatedAction` are building blocks and aren't
+exported. Actions use `authRoutesActionClient`,
+`rateLimitedAuthenticatedAction` or `adminAction`. `adminAction` sits on top of
+`rateLimitedAuthenticatedAction`, so admin mutations are rate limited per user
+too.
 
 For errors, throw a better-auth `APIError`, or an `ActionError`
 (`src/server/actions/action-error.ts`) for anything else you want the user to
 see as written: not found, forbidden and so on. Any other error is replaced with
 a generic message and reported. The comment in `action-error.ts` explains why
 the two are treated differently.
+
+### Dependency rules
+
+`app -> features -> server -> shared`. [rev-dep](https://rev-dep.com) checks the
+resolved imports (`pnpm deps:check`, also in CI), so a relative path can't slip
+past. The rules are in `.rev-dep.config.jsonc`:
+
+- A feature's public API is `index.ts` (client-safe) and `server.ts`. Table
+  definitions (`server/db-schema.ts`) may also be imported directly.
+- `shared/` imports nothing above it (`configs/site-config.ts` is the one
+  exception).
+- Only `server/auth/better-auth.ts` and `server/db/schema.ts` compose features
+  from inside `server/`.
+- Nothing server-only is reachable from a feature's `index.ts`.
+- No cycles, orphan files, unused exports or unused dependencies. The shadcn kit
+  in `shared/components/ui` is exempt from the unused checks.
 
 ### Adding a new feature
 
@@ -279,15 +309,18 @@ the two are treated differently.
 4. `schemas.ts`: Zod schemas with no `userId` field. The id comes from
    `ctx.user.id`, never from client input.
 5. `actions/<name>-action.ts`: `next-safe-action` actions built on
-   `authenticatedAction` / `rateLimitedAuthenticatedAction` (or `adminAction`).
+   `rateLimitedAuthenticatedAction` (or `adminAction`), and add each new action
+   to the lists in `src/features/action-authorization.test.ts`.
 6. `hooks/`: TanStack Query hooks that call the actions. Server Components read
    through the service directly and can pass the result in as `initialData`
    (the dashboard layout does this for notifications). Only mutations go
    through actions.
 7. `components/`, plus an `index.ts` that exports the client-safe public API
    (keep server-only modules out of it) and a `server.ts` that exports what
-   other code may call on the server.
-8. Tests next to the code (`schemas.test.ts` is the pattern) and a nav entry in
+   other code may call on the server. Add only the barrels you need.
+8. A `feature-<name>` entry under `moduleBoundaries` in `.rev-dep.config.jsonc`.
+   `scripts/dependency-rules.test.ts` fails until you add it.
+9. Tests next to the code (`schemas.test.ts` is the pattern) and a nav entry in
    `src/configs/dashboard-config.ts`. For admin pages set `adminOnly: true` and
    guard the page with `requireAdmin`.
 
@@ -297,12 +330,12 @@ By default, Compose runs only the development infrastructure. The `app` profile
 adds the migration job and the app itself:
 
 ```bash
-pnpm docker:up                                  # postgres, valkey, redis-http-proxy, mailpit
+pnpm docker:up                                  # postgres, valkey, redis-http-proxy, mailpit, storage
 docker compose --profile app up -d --build      # + migrate (runs first, then exits) + app
 ```
 
 Inside the compose network, the `app` service overrides `DB_URL`, the Upstash
-URL and token, and the SMTP host, port and TLS mode. That way a `.env` written
+URL and token, the SMTP host, port and TLS mode, and the S3 settings. That way a `.env` written
 for `pnpm dev` (with `127.0.0.1`) keeps working.
 
 The standalone image is multi-stage, runs as the non-root `nodejs` user and has
@@ -371,14 +404,14 @@ lazily.
 `.github/workflows/ci.yaml` runs on every push and pull request. It has these
 jobs:
 
-| Job              | What it does                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `quality`        | typecheck, lint, unit tests                                                                                              |
-| `build`          | production build (with `SKIP_ENV_VALIDATION`, like the Docker build)                                                     |
-| `e2e`            | Postgres + Mailpit service containers, `pnpm db:migrate`, build with real env validation, Playwright, uploads the report |
-| `docker-scan`    | builds the runtime (`app`) and `migrator` (`migrate`) images, then scans each with Trivy (see below)                     |
-| `docker-publish` | pushes both images to GHCR after the scan passes, on pushes to `main` and `v*.*.*` tags only                             |
-| `audit`          | `pnpm audit --prod --audit-level high` (fails on high/critical advisories in production dependencies)                    |
+| Job              | What it does                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quality`        | typecheck, lint, dependency rules, unit tests with coverage thresholds                                                                     |
+| `build`          | production build (with `SKIP_ENV_VALIDATION`, like the Docker build)                                                                       |
+| `e2e`            | Postgres, Mailpit and S3 service containers, migrations, integration tests, build with real env validation, Playwright, uploads the report |
+| `docker-scan`    | builds the runtime (`app`) and `migrator` (`migrate`) images, then scans each with Trivy (see below)                                       |
+| `docker-publish` | pushes both images to GHCR after the scan, `e2e` and `audit` pass, on pushes to `main` and `v*.*.*` tags only                              |
+| `audit`          | `pnpm audit --prod --audit-level high` (fails on high/critical advisories in production dependencies)                                      |
 
 ### Image scan and publishing
 
@@ -422,7 +455,9 @@ compose dependencies up to date. Keep the Node version the same in
 - [x] Non-root Docker user + container healthcheck (`/api/health`)
 - [x] .env excluded from image and git
 - [x] Rate limiting (proxy + server actions + better-auth endpoints), with the fail mode set in one place (`rate-limit/check.ts`)
-- [x] Client IP taken from a configured trusted header, never from one a client can spoof
+- [x] Client IP taken from one configured header that your reverse proxy sets
+- [x] Only the browser-facing `/api/auth/*` endpoints are exposed; session tokens stay server-side
+- [x] Uploaded pictures are type-checked, re-encoded and served from a private bucket
 - [x] Zod validation on all server actions; admin actions re-checked on the server
 - [x] scrypt password hashing (via better-auth)
 - [x] No secrets in logs, no personal data in email logs, generic error pages
@@ -434,8 +469,8 @@ compose dependencies up to date. Keep the Node version the same in
 The CSP is a static header set in `next.config.ts` (`default-src 'self'`,
 `frame-ancestors 'none'`, `object-src 'none'`, and so on). It still allows
 `'unsafe-inline'` for scripts and styles, because Next.js emits inline
-bootstrap scripts, and `img-src https:`, because a profile picture can be any
-https URL. It's static on purpose. A nonce has to be generated for every
+bootstrap scripts, and `img-src https:`, because Google and GitHub profile
+pictures are https URLs. It's static on purpose. A nonce has to be generated for every
 request, which forces every page to render dynamically and turns off static
 optimization for the public pages.
 

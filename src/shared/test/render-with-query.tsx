@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
 /** A fresh client per test: no retries, no cache shared between tests. */
-export const createTestQueryClient = () =>
+const createTestQueryClient = () =>
   new QueryClient({
     defaultOptions: {
       queries: { retry: false },

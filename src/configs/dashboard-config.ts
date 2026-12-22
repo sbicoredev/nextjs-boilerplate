@@ -6,7 +6,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 
-export type SidebarNav = {
+type SidebarNav = {
   label: string;
   items: Array<
     | {
@@ -19,11 +19,8 @@ export type SidebarNav = {
         title: string;
         icon: LucideIcon;
         url: string;
-        disabled?: boolean;
-        external?: boolean;
         /** Only shown to (and reachable by) users with the admin role. */
         adminOnly?: boolean;
-        description?: string;
       }
   >;
 };

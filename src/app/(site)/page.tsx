@@ -1,26 +1,20 @@
-import { cn } from "cn";
 import Link from "next/link";
 
-import { SiteFooter } from "~/components/sections/site-footer";
-import { SiteHeader } from "~/components/sections/site-header";
 import { Button } from "~/components/ui/button";
 import { siteConfig } from "~/configs/site-config";
-import { AUTH_ROUTES } from "~/constants/auth";
-import { getCurrentSession } from "~/server/auth/get-current-session";
+import { SiteFooter, SiteHeader } from "~/features/site-layout";
 
-export default async function HomePage() {
-  const auth = await getCurrentSession();
+import { HomeCta } from "./home-cta";
+
+// No session read here, so this page stays static. The parts that depend on
+// who is looking (header, call to action) resolve in the browser.
+export default function HomePage() {
   return (
     <div className="relative flex h-full min-h-screen w-full flex-col bg-card">
       <SiteHeader />
       <div className="z-10 mx-auto flex w-full max-w-5xl flex-col gap-4 px-6">
         <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-4 p-12 md:p-24">
-          <Button
-            className={cn(
-              "hidden h-8 rounded-full bg-white/40 px-3 text-sm font-bold backdrop-blur hover:text-primary md:flex dark:bg-secondary"
-            )}
-            variant="outline"
-          >
+          <p className="hidden h-8 items-center gap-1 rounded-full border bg-white/40 px-3 text-sm font-bold backdrop-blur md:flex dark:bg-secondary">
             <span className="flex items-center font-medium text-primary/60">
               Introducing
               <svg
@@ -38,7 +32,7 @@ export default async function HomePage() {
               </svg>
             </span>
             {siteConfig.name}
-          </Button>
+          </p>
           <h1 className="text-center text-6xl leading-tight font-bold text-primary md:text-7xl lg:leading-tight">
             Production Ready
             <br />
@@ -53,16 +47,7 @@ export default async function HomePage() {
             Next.js-powered. Open Source.
           </p>
           <div className="mt-2 flex w-full items-center justify-center gap-2">
-            <Button
-              className="hidden sm:flex"
-              nativeButton={false}
-              render={
-                <Link href={auth?.user ? "/dashboard" : AUTH_ROUTES.signIn} />
-              }
-              size="sm"
-            >
-              {auth?.user ? "Go To Dashboard" : "Get Started"}
-            </Button>
+            <HomeCta />
             <Button
               className="hidden sm:flex dark:bg-secondary dark:hover:opacity-80"
               nativeButton={false}

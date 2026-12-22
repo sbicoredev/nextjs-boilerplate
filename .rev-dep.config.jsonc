@@ -1,0 +1,216 @@
+// Architecture and dead-code checks: `pnpm deps:check`.
+// Layering: app -> features -> server -> shared. See CONTRIBUTING.md.
+{
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/2.2.schema.json?raw=true",
+  "configVersion": "2.2",
+  "workspaces": [
+    {
+      "path": ".",
+      "prodEntryPoints": [
+        "src/app/**/{page,layout,route,loading,error,not-found,global-error,global-not-found}.{ts,tsx}",
+        "src/app/{manifest,robots,sitemap}.ts",
+        "src/proxy.ts",
+        "src/instrumentation.ts",
+        "next.config.ts"
+      ],
+      "devEntryPoints": [
+        "**/*.test.{ts,tsx}",
+        "e2e/**/*.spec.ts",
+        "scripts/**",
+        "*.config.{ts,mts,mjs}",
+        "vitest.setup.ts",
+        "vitest.server-only.ts",
+        "types.d.ts"
+      ],
+      // The shadcn kit is kept whole, including parts nothing imports yet.
+      "ignoreEntryPoints": ["src/shared/components/ui/**/*"],
+
+      // Each feature has its own rule: add one when you add a feature
+      // (scripts/dependency-rules.test.ts fails until you do).
+      // Note: rev-dep globs have no negation; "!(...)" silently matches nothing.
+      "moduleBoundaries": [
+        {
+          "name": "shared-is-the-lowest-layer",
+          "pattern": "src/shared/**/*",
+          "deny": [
+            "src/app/**/*",
+            "src/features/**/*",
+            "src/server/**/*",
+            "src/configs/**/*",
+            "src/proxy.ts",
+            "src/instrumentation.ts"
+          ],
+          "denyIgnore": ["src/configs/site-config.ts"]
+        },
+        {
+          "name": "public-api-only",
+          "pattern": "{src/app/**/*,src/server/**/*,scripts/**/*,src/proxy.ts,src/instrumentation.ts}",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-admin",
+          "pattern": "src/features/admin/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/admin/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-auth",
+          "pattern": "src/features/auth/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/auth/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-dashboard-layout",
+          "pattern": "src/features/dashboard-layout/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/dashboard-layout/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-notification",
+          "pattern": "src/features/notification/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/notification/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-settings",
+          "pattern": "src/features/settings/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/settings/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-site-layout",
+          "pattern": "src/features/site-layout/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/site-layout/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "feature-theme",
+          "pattern": "src/features/theme/**/*",
+          "deny": ["src/features/**/*"],
+          "denyIgnore": [
+            "src/features/theme/**/*",
+            "src/features/*/index.ts",
+            "src/features/*/server.ts",
+            "src/features/*/server/db-schema.ts"
+          ]
+        },
+        {
+          "name": "configs-import-shared-values-only",
+          "pattern": "src/configs/**/*",
+          "allow": [
+            "src/configs/**/*",
+            "src/shared/env/**/*",
+            "src/shared/constants/**/*",
+            "src/shared/domain/**/*"
+          ]
+        }
+      ],
+      "restrictedDirectImportersDetection": [
+        // Besides app/ and other features, only the two composition points in
+        // server/ may import a feature.
+        {
+          "enabled": true,
+          "files": ["src/features/**/*"],
+          "allowImporters": [
+            "src/app/**/*",
+            "src/features/**/*",
+            "src/server/auth/better-auth.ts",
+            "src/server/db/schema.ts",
+            "scripts/**/*",
+            "**/*.test.{ts,tsx}"
+          ]
+        },
+        {
+          "enabled": true,
+          "files": ["src/app/**/*"],
+          "allowImporters": ["src/app/**/*", "**/*.test.{ts,tsx}"]
+        }
+      ],
+      // A feature's index.ts is imported by Client Components, so nothing
+      // server-only may be reachable from it. Server Actions are the exception.
+      "restrictedImportsDetection": {
+        "enabled": true,
+        "entryPoints": ["src/features/*/index.ts"],
+        "graphExclude": ["src/features/*/actions/**/*"],
+        "denyFiles": [
+          "src/server/**/*",
+          "src/features/*/server.ts",
+          "src/features/*/server/**/*",
+          "src/shared/env/server.ts"
+        ],
+        "denyModules": [
+          "server-only",
+          "next/headers",
+          "pg",
+          "nodemailer",
+          "sharp",
+          "@aws-sdk/*"
+        ],
+        "ignoreTypeImports": true
+      },
+      "circularImportsDetection": { "enabled": true },
+      "orphanFilesDetection": { "enabled": true },
+      "unusedExportsDetection": { "enabled": true },
+      "unusedNodeModulesDetection": {
+        "enabled": true,
+        "filesWithModules": [
+          "src/styles/globals.css",
+          "src/styles/fonts.css",
+          "postcss.config.mjs"
+        ],
+        "pkgJsonFieldsWithBinaries": ["scripts", "lint-staged"],
+        "filesWithBinaries": [".husky/pre-commit"],
+        // Loaded by a tool or framework, never imported by name.
+        "excludeModules": [
+          "@biomejs/biome",
+          "@types/*",
+          "@testing-library/dom",
+          "@vitest/coverage-v8",
+          "jsdom",
+          "react-dom"
+        ]
+      },
+      "missingNodeModulesDetection": { "enabled": true },
+      "unresolvedImportsDetection": { "enabled": true },
+      "devDepsUsageOnProdDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true
+      }
+    }
+  ]
+}

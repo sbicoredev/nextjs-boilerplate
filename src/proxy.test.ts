@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { config } from "./proxy";
 
-const [entry] = config.matcher;
-if (!entry) {
+const [source] = config.matcher;
+if (!source) {
   throw new Error("proxy matcher is empty");
 }
 
@@ -11,7 +11,7 @@ if (!entry) {
  * Next compiles `source` with path-to-regexp; for this pattern (`/(` custom
  * regex `)`) that is the same as anchoring the string as a RegExp.
  */
-const matcher = new RegExp(`^${entry.source}$`, "u");
+const matcher = new RegExp(`^${source}$`, "u");
 const runsProxy = (path: string) => matcher.test(path);
 
 describe("proxy matcher: pages go through the proxy", () => {
@@ -66,11 +66,13 @@ describe("proxy matcher: these never burn rate-limit budget", () => {
       expect(runsProxy(`/${file}`), `/${file}`).toBe(false);
     }
   });
+});
 
-  it("keeps skipping prefetches and Server Actions", () => {
-    const keys = entry.missing.map((m) => m.key);
-    expect(keys).toEqual(
-      expect.arrayContaining(["next-router-prefetch", "next-action"])
+describe("proxy matcher: no request header can skip the proxy", () => {
+  it("has no `has`/`missing` conditions", () => {
+    // A condition on a client-controlled header would switch off rate limiting.
+    expect(config.matcher.every((entry) => typeof entry === "string")).toBe(
+      true
     );
   });
 });

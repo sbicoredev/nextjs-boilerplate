@@ -73,7 +73,7 @@ describe.each<Case>([
     name: "useUpdateProfile",
     useHook: useUpdateProfile as unknown as Case["useHook"],
     action: mock(updateProfileAction),
-    input: { name: "Ada", image: "" },
+    input: { name: "Ada" },
     success: "Profile updated.",
   },
 ])("$name (a form shows the error itself)", (c) => {
@@ -98,7 +98,7 @@ describe.each<Case>([
     name: "useRevokeSession",
     useHook: useRevokeSession as unknown as Case["useHook"],
     action: mock(revokeSessionAction),
-    input: { token: "t" },
+    input: { sessionId: "s1" },
     success: "Session terminated.",
   },
   {

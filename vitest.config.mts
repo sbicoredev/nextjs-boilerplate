@@ -63,6 +63,14 @@ export default defineConfig({
         "src/proxy.ts",
         "src/instrumentation.ts",
       ],
+      // A floor just under what the suite reaches today, so CI catches a drop.
+      // Raise these as tests are added; never lower them to get a build green.
+      thresholds: {
+        statements: 42,
+        branches: 36,
+        functions: 36,
+        lines: 42,
+      },
     },
   },
 });

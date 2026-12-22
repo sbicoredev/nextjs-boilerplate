@@ -5,7 +5,7 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 /**
  * See https://playwright.dev/docs/test-configuration.
  *
- * The e2e suite needs Postgres and Mailpit (`pnpm docker:up`) and a built app
+ * The e2e suite needs Postgres, Mailpit, S3 storage (`pnpm docker:up`) and a built app
  * (`pnpm build`). The config starts `pnpm start` itself, or reuses a server
  * already listening on the base URL (e.g. `pnpm dev`) when not in CI. Point
  * E2E_BASE_URL at a deployed environment to skip starting a server.

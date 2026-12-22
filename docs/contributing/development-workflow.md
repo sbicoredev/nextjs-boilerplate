@@ -51,18 +51,18 @@ tested locally, so run the checks below yourself.
 ## Before opening a pull request
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+pnpm typecheck && pnpm lint && pnpm deps:check && pnpm test
 pnpm test:integration # when you touched the database layer or a service
 pnpm test:e2e        # when you touched auth, routing, the proxy or headers
 ```
 
-`pnpm test:e2e` needs `pnpm build`, Postgres and Mailpit running. CI runs the same
+`pnpm test:e2e` needs `pnpm build`, Postgres, Mailpit and S3 storage running. CI runs the same
 checks, plus a build, Docker image scans and a dependency audit. See
 [CI/CD](../operations/ci-cd.md).
 
 ### Checklist (from the PR template)
 
-- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm deps:check` and `pnpm test` pass
 - [ ] New or changed behavior has tests (unit, or e2e for user flows)
 - [ ] New environment variables are in `src/shared/env/*`, `.env.example` and the
       documentation

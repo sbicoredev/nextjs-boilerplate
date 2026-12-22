@@ -12,12 +12,11 @@ import { ActionError } from "./action-error";
 import { loggerMiddleware } from "./middleware/logger";
 import {
   authRoutesRateLimitMiddleware,
-  generalRateLimitMiddleware,
   userRateLimitMiddleware,
 } from "./middleware/rate-limit";
 
 // Base client: error handling, logging, metadata
-export const publicAction = createSafeActionClient({
+const publicAction = createSafeActionClient({
   handleServerError(e) {
     if (isAPIError(e)) {
       return e.message;
@@ -40,23 +39,18 @@ export const publicAction = createSafeActionClient({
   defaultValidationErrorsShape: "flattened",
 }).use(loggerMiddleware);
 
-/** Action client with rate limit configured */
-export const rateLimitedPublicAction = publicAction.use(
-  generalRateLimitMiddleware
-);
-
 /** Action client for auth routes with rate limit configured */
 export const authRoutesActionClient = publicAction.use(
   authRoutesRateLimitMiddleware
 );
 
 /** Authenticated client: requires valid session */
-export const authenticatedAction = publicAction.use(async ({ next }) => {
+const authenticatedAction = publicAction.use(async ({ next }) => {
   const auth = await getCurrentSession();
-  if (!auth?.user) {
+  if (!auth) {
     throw new ActionError(ErrorMessage.auth.unauthorized);
   }
-  return next({ ctx: { user: auth.user } });
+  return next({ ctx: { user: auth.user, sessionId: auth.sessionId } });
 });
 
 /**

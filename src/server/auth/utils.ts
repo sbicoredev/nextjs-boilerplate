@@ -1,8 +1,7 @@
 import type { UserWithRole } from "better-auth/plugins";
-import type { Session } from "better-auth/types";
 
 import { ROLES } from "~/constants/auth";
-import type { AuthSession, AuthUser, UserRole } from "~/domain/auth";
+import type { AuthUser, UserRole } from "~/domain/auth";
 
 /**
  * `users.role` is a nullable text column, so rows created before the admin
@@ -21,13 +20,5 @@ export function mapAuthUser(user: Nullish<UserWithRole>): AuthUser {
     image: user.image ?? null,
     role: toUserRole(user.role),
     banned: Boolean(user.banned),
-  };
-}
-
-export function mapAuthSession(session: Session): AuthSession {
-  return {
-    id: session.id,
-    token: session.token,
-    expiresAt: session.expiresAt,
   };
 }

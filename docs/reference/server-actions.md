@@ -22,16 +22,19 @@ and `role === "admin"`).
 
 ## Settings (`src/features/settings/actions`)
 
-| Action                       | Client | Input schema               | Behavior                                                                                |
-| ---------------------------- | ------ | -------------------------- | --------------------------------------------------------------------------------------- |
-| `updateProfileAction`        | user   | `updateProfileSchema`      | Name (2 to 30 chars) and picture (empty or http(s) URL)                                 |
-| `changePasswordAction`       | user   | `updatePasswordSchema`     | Changes the password and revokes other sessions                                         |
-| `deleteAccountAction`        | user   | `deleteAccountSchema`      | Deletes the account. Password optional for OAuth-only accounts (fresh session required) |
-| `sendCurrentEmailCodeAction` | user   | none                       | Sends a code to the current address (taken from the session)                            |
-| `requestEmailChangeAction`   | user   | `requestEmailChangeSchema` | Verifies the current-address code, sends a code to the new address                      |
-| `changeEmailAction`          | user   | `changeEmailSchema`        | Completes the change with the new-address code                                          |
-| `revokeSessionAction`        | user   | `tokenSchema`              | Revokes one session by token                                                            |
-| `revokeOtherSessionsAction`  | user   | none                       | Revokes every session except the current one                                            |
+| Action                       | Client | Input schema           | Behavior                                                                                |
+| ---------------------------- | ------ | ---------------------- | --------------------------------------------------------------------------------------- |
+| `updateProfileAction`        | user   | `updateProfileSchema`  | Changes the name (2 to 30 chars)                                                        |
+| `uploadAvatarAction`         | user   | `avatarUploadSchema`   | Checks, re-encodes and stores a picture                                                 |
+| `removeAvatarAction`         | user   | none                   | Removes the picture and its stored files                                                |
+| `changePasswordAction`       | user   | `updatePasswordSchema` | Changes the password and revokes other sessions                                         |
+| `deleteAccountAction`        | user   | `deleteAccountSchema`  | Deletes the account. Password optional for OAuth-only accounts (fresh session required) |
+| `sendCurrentEmailCodeAction` | user   | none                   | Sends a code to the current address (taken from the session)                            |
+| `requestEmailChangeAction`   | user   | `emailChangeSchema`    | Verifies the current-address code, sends a code to the new address                      |
+| `changeEmailAction`          | user   | `emailChangeSchema`    | Completes the change with the new-address code                                          |
+| `listSessionsAction`         | user   | none                   | The caller's sessions, without tokens                                                   |
+| `revokeSessionAction`        | user   | `sessionIdSchema`      | Revokes one of the caller's sessions by id                                              |
+| `revokeOtherSessionsAction`  | user   | none                   | Revokes every session except the current one                                            |
 
 ## Notifications (`src/features/notification/actions/notification-action.ts`)
 
@@ -44,7 +47,9 @@ and `role === "admin"`).
 | `updatePreferencesAction`        | user   | `updatePreferencesSchema` | Upserts preferences, revalidates the settings page  |
 
 There's **no** client-facing action to create a notification, on purpose. Create
-them from server code with `createNotification(userId, { title, body, actions })`.
+them from server code with `createNotification(userId, { title, body, actions })`
+(`server/notification-service.ts`). To call it from outside the feature, export it
+from `features/notification/server.ts` first.
 
 ## Admin (`src/features/admin/actions/admin-action.ts`)
 
@@ -66,12 +71,12 @@ them from server code with `createNotification(userId, { title, body, actions })
 | `sendVerificationOtpSchema` | `email`, `type` (`sign-in`, `email-verification`, `forget-password`)                                   |
 | `forgotPasswordSchema`      | `email`                                                                                                |
 | `resetPasswordSchema`       | `email`, `otp`, `password`, `confirmPassword`                                                          |
-| `updateProfileSchema`       | `name`, `image`                                                                                        |
+| `updateProfileSchema`       | `name`                                                                                                 |
+| `avatarUploadSchema`        | `FormData` with a `file` of 2 MB or less                                                               |
 | `updatePasswordSchema`      | `currentPassword`, `newPassword`, `confirmPassword`                                                    |
 | `deleteAccountSchema`       | `password?` (max 128)                                                                                  |
-| `requestEmailChangeSchema`  | `newEmail`, `otp` (six digits)                                                                         |
-| `changeEmailSchema`         | `newEmail`, `otp` (six digits)                                                                         |
-| `tokenSchema`               | `token`                                                                                                |
+| `emailChangeSchema`         | `newEmail`, `otp` (six digits)                                                                         |
+| `sessionIdSchema`           | `sessionId`                                                                                            |
 | `notificationIdSchema`      | `id`                                                                                                   |
 | `updatePreferencesSchema`   | `type` (`all`, `mentions`, `none`), `mobile`, `communicationEmails`, `socialEmails`, `marketingEmails` |
 | `userIdSchema`              | `userId`                                                                                               |

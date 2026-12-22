@@ -15,12 +15,15 @@ import {
   CommandSeparator,
 } from "~/components/ui/command";
 import { SidebarMenuButton } from "~/components/ui/sidebar";
-import { dashboardNav } from "~/configs/dashboard-config";
+import { useAuth } from "~/contexts/auth-context";
 import { useThemeCustomizer } from "~/contexts/theme-context";
+
+import { visibleNav } from "./visible-nav";
 
 export const CommandMenu = () => {
   const { store } = useThemeCustomizer();
   const router = useRouter();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
 
   const setTheme = store.getState().setThemeMode;
@@ -37,23 +40,11 @@ export const CommandMenu = () => {
   }, []);
 
   const handleSelect = useCallback(
-    (item: {
-      title: string;
-      url: string;
-      disabled?: boolean;
-      external?: boolean;
-    }) => {
-      if (item.disabled) {
-        return;
-      }
+    (url: string) => {
       setOpen(false);
-      if (item.external) {
-        window.open(item.url, "_blank", "noopener,noreferrer");
-      } else {
-        router.push(item.url);
-      }
+      router.push(url);
     },
-    [router, setOpen]
+    [router]
   );
 
   return (
@@ -70,13 +61,13 @@ export const CommandMenu = () => {
           <CommandInput placeholder="Type a command or search..." />
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
-            {dashboardNav.map((group) => (
+            {visibleNav(user.role).map((group) => (
               <CommandGroup heading={group.label} key={group.label}>
                 {group.items.map((item) =>
                   "url" in item ? (
                     <CommandItem
                       key={item.title}
-                      onSelect={() => handleSelect(item)}
+                      onSelect={() => handleSelect(item.url)}
                     >
                       <item.icon />
                       <span>{item.title}</span>
@@ -85,7 +76,7 @@ export const CommandMenu = () => {
                     item.items.map((sub) => (
                       <CommandItem
                         key={`${item.title}-${sub.title}`}
-                        onSelect={() => handleSelect(sub)}
+                        onSelect={() => handleSelect(sub.url)}
                       >
                         <item.icon />
                         <span>{item.title}</span>

@@ -7,16 +7,17 @@ Google and GitHub OAuth are optional, and sessions are stored in the database.
 
 ## Building blocks
 
-| Piece           | File                                       | Role                                                          |
-| --------------- | ------------------------------------------ | ------------------------------------------------------------- |
-| Server instance | `src/server/auth/better-auth.ts`           | The `auth` object: plugins, session policy, rate limit, hooks |
-| Browser client  | `src/server/auth/auth-client.ts`           | `authClient` with the `emailOTP` and `admin` client plugins   |
-| Session helper  | `src/server/auth/get-current-session.ts`   | `getCurrentSession()`, cached per request with React `cache`  |
-| Guards          | `src/server/auth/guards.ts`                | `requireUser()` and `requireAdmin()` for pages                |
-| Auth service    | `src/features/auth/server/auth-service.ts` | Thin wrappers over `auth.api.*` that the actions use          |
-| Auth actions    | `src/features/auth/actions/auth-action.ts` | Server actions behind the auth forms                          |
-| Configuration   | `src/configs/auth-config.ts`               | Which sign-in methods and OAuth providers are enabled         |
-| Route handler   | `src/app/api/auth/[...all]/route.ts`       | Exposes better-auth's HTTP API under `/api/auth/*`            |
+| Piece            | File                                       | Role                                                           |
+| ---------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| Server instance  | `src/server/auth/better-auth.ts`           | The `auth` object: plugins, session policy, rate limit, hooks  |
+| Browser client   | `src/shared/lib/auth-client.ts`            | `authClient`, for the session, social sign-in and sign-out     |
+| Session helper   | `src/server/auth/get-current-session.ts`   | `getCurrentSession()`, cached per request with React `cache`   |
+| Guards           | `src/server/auth/guards.ts`                | `requireUser()`, `requireAdmin()` and `redirectIfSignedIn()`   |
+| Exposed HTTP API | `src/server/auth/http-surface.ts`          | Which `/api/auth/*` endpoints exist, and session token removal |
+| Route handler    | `src/app/api/auth/[...all]/route.ts`       | Applies that list, then hands the request to better-auth       |
+| Auth service     | `src/features/auth/server/auth-service.ts` | Thin wrappers over `auth.api.*` that the actions use           |
+| Auth actions     | `src/features/auth/actions/auth-action.ts` | Server actions behind the auth forms                           |
+| Configuration    | `src/configs/auth-config.ts`               | Which sign-in methods and OAuth providers are enabled          |
 
 The database adapter is Drizzle (`provider: "pg"`). The auth tables are in
 `src/features/auth/server/db-schema.ts`. See the
@@ -40,6 +41,30 @@ The database adapter is Drizzle (`provider: "pg"`). The auth tables are in
 
 To close sign-up, set `enableSignUp` to `false` in `src/configs/auth-config.ts`.
 It's wired to better-auth's `disableSignUp`.
+
+## What is exposed over HTTP
+
+better-auth mounts dozens of endpoints under `/api/auth`. The app does its work
+through Server Actions, which validate, rate limit and authorize, so the route
+handler only forwards what the browser has to call:
+
+| Method        | Path                            | Used by                        |
+| ------------- | ------------------------------- | ------------------------------ |
+| `GET`         | `/api/auth/get-session`         | `authClient.useSession()`      |
+| `POST`        | `/api/auth/sign-in/social`      | the OAuth buttons              |
+| `GET`, `POST` | `/api/auth/callback/<provider>` | the provider's redirect back   |
+| `GET`         | `/api/auth/error`               | better-auth's OAuth error page |
+| `POST`        | `/api/auth/sign-out`            | `authClient.signOut()`         |
+
+Everything else answers 404 over HTTP and stays usable from the server through
+`auth.api.*`. Without this, a direct request could skip the Zod schemas, the
+per-user limits and the admin self-action checks. **If you add an `authClient.*`
+call, add its endpoint to `http-surface.ts`.**
+
+The session cookie is `HttpOnly`, and the token in it never reaches page
+scripts: it's removed from the `get-session` response, it isn't part of the
+session the app passes to components, and the device list identifies sessions by
+id.
 
 ## Flows
 
@@ -87,7 +112,10 @@ and sign-up carries on.
 
 ### Sign-in
 
-`signInWithPasswordAction` calls `auth.api.signInEmail`. The redirect target
+`/signin` and `/signup` send a visitor who already has a session to `/`. They
+check the session in the database, not the cookie, so someone whose session was
+revoked can sign in again. `signInWithPasswordAction` calls
+`auth.api.signInEmail`. The redirect target
 comes from the `callback-url` query parameter. The proxy sets it when it sends an
 anonymous visitor away from `/dashboard/...`. The value goes through
 `getSafeRedirectPath`, so only same-origin paths are accepted. The default
@@ -115,11 +143,22 @@ account at a different address:
 
 ### Password change, sessions and account deletion
 
-- `changePasswordAction` revokes the user's other sessions.
-- `revokeSessionAction` and `revokeOtherSessionsAction` power the device list in
-  Settings, Security.
+- `changePasswordAction` revokes the user's other sessions. better-auth issues a
+  new session cookie, and `getCurrentSession()` reads it through `cookies()` so
+  the page that re-renders in the same request stays signed in.
+- Settings, Security lists the devices. `revokeSessionAction` takes a session
+  **id**, looks the token up on the server among the caller's own sessions, and
+  revokes it. `revokeOtherSessionsAction` revokes the rest.
 - `deleteAccountAction` asks for the password. For accounts that only use OAuth,
-  it asks for a session newer than the fresh-session window instead.
+  it asks for a session newer than the fresh-session window instead. Deleting a
+  user also deletes their stored profile pictures.
+
+### Profile pictures
+
+`uploadAvatarAction` and `removeAvatarAction` write `users.image`. No other
+action accepts an image, so a picture is either one the server stored or one an
+OAuth provider supplied. See
+[Deployment](../operations/deployment.md#object-storage).
 
 ### Sign-out
 
@@ -146,6 +185,10 @@ button calls `authClient.signIn.social`. You have to register
 | `sign-in`            | OTP sign-in (supported by the plugin)        | Your sign-in code              |
 | `change-email`       | confirming the new address                   | Confirm your new email address |
 
+The request doesn't wait for better-auth to send its mail: `better-auth.ts`
+hands it to Next.js `after()`. Otherwise the response time would show whether an
+address has an account.
+
 The app name is added to the end of each subject. The emails use the
 `verify-otp-email` template, covered in [Email](../guides/email.md). The plugin's
 OTP sign-up is turned off (`disableSignUp: true`), so a code can never create an
@@ -155,7 +198,8 @@ account by itself.
 
 The rules are defined once, in `src/shared/lib/validators/common.ts`, and every
 form and action uses them: 8 to 64 characters, with at least one uppercase letter
-and one number. better-auth hashes passwords with scrypt.
+and one number. better-auth hashes passwords with scrypt. The sign-up and
+password endpoints aren't exposed over HTTP, so these rules can't be skipped.
 
 ## Client-side session access
 
@@ -168,13 +212,15 @@ browser. That keeps public pages statically renderable. See
 ## Extending
 
 - **Add a plugin** (passkeys, two-factor, organizations): add it to `plugins` in
-  `better-auth.ts` and the matching client plugin in `auth-client.ts`. Then
-  regenerate the schema with the better-auth CLI and add a Drizzle migration.
-  See [Database and migrations](../guides/database-and-migrations.md).
+  `better-auth.ts`. If the browser calls it, add the client plugin in
+  `src/shared/lib/auth-client.ts` and allow its endpoints in `http-surface.ts`.
+  Then regenerate the schema with the better-auth CLI and add a Drizzle
+  migration. See
+  [Database and migrations](../guides/database-and-migrations.md).
 - **Add an OAuth provider**: extend `authConfig` and `OAUTH_PROVIDERS`
   (`src/shared/constants/auth.ts`), add the env vars to
   `src/shared/env/server.ts`, and add a button definition in
   `social-sign-in.tsx`.
 - **Change a redirect**: edit `AUTH_REDIRECT_PATHS` and `AUTH_ROUTES` in
-  `src/shared/constants/auth.ts`. The sitemap and the proxy read the same
-  constants.
+  `src/shared/constants/auth.ts`. The sitemap, the proxy and the guards read
+  the same constants.

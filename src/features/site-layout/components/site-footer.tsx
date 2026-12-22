@@ -1,37 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Container } from "~/components/container";
 import { Logo } from "~/components/logo";
 import { siteConfig } from "~/configs/site-config";
-
-import { Container } from "../container";
-
-const links = [
-  {
-    title: "Features",
-    href: "#",
-  },
-  {
-    title: "Solution",
-    href: "#",
-  },
-  {
-    title: "Customers",
-    href: "#",
-  },
-  {
-    title: "Pricing",
-    href: "#",
-  },
-  {
-    title: "Help",
-    href: "#",
-  },
-  {
-    title: "About",
-    href: "#",
-  },
-];
 
 export const SiteFooter = () => (
   <footer className="mt-auto py-8 md:py-10">
@@ -40,17 +12,6 @@ export const SiteFooter = () => (
         <Logo />
       </Link>
 
-      <div className="my-8 flex flex-wrap justify-center gap-6 text-sm">
-        {links.map((link) => (
-          <Link
-            className="block text-muted-foreground duration-150 hover:text-primary"
-            href={link.href}
-            key={link.title}
-          >
-            <span>{link.title}</span>
-          </Link>
-        ))}
-      </div>
       <div className="my-8 flex flex-wrap justify-center gap-6 text-sm">
         <Link
           aria-label="Github"

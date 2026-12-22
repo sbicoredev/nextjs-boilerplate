@@ -58,6 +58,22 @@ Set both values of a pair, or neither. One without the other fails at boot. See
 
 See [Email](../guides/email.md).
 
+## Object storage (optional)
+
+Profile picture uploads use any S3-compatible service.
+
+| Variable               | Required | Default     | Description                                                                                    |
+| ---------------------- | -------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `S3_BUCKET`            | no       |             | Bucket for uploads. Keep it private                                                            |
+| `S3_ACCESS_KEY_ID`     | no       |             | Access key                                                                                     |
+| `S3_SECRET_ACCESS_KEY` | no       |             | Secret key                                                                                     |
+| `S3_ENDPOINT`          | no       |             | Leave empty for AWS S3. Otherwise a URL; the bucket is then addressed as `<endpoint>/<bucket>` |
+| `S3_REGION`            | no       | `us-east-1` | Region (`auto` for Cloudflare R2)                                                              |
+
+Set the bucket and both keys, or none of them: a partial set fails at boot.
+Without them the upload control is hidden. See
+[Deployment](../operations/deployment.md#object-storage).
+
 ## Rate limiting
 
 | Variable                   | Required                 | Default                            | Description                                         |
@@ -66,15 +82,15 @@ See [Email](../guides/email.md).
 | `UPSTASH_REDIS_REST_URL`   | when rate limiting is on |                                    | Upstash REST endpoint (a valid URL)                 |
 | `UPSTASH_REDIS_REST_TOKEN` | when rate limiting is on |                                    | Upstash REST token                                  |
 | `RATE_LIMIT_TTL`           | no                       | `60`                               | General window, in seconds                          |
-| `RATE_LIMIT_MAX`           | no                       | `120`                              | General requests per window, per client IP          |
-| `AUTH_RATE_LIMIT_TTL`      | no                       | `60`                               | Auth-route window, in seconds                       |
-| `AUTH_RATE_LIMIT_MAX`      | no                       | `10`                               | Auth-route requests per window, per client IP       |
+| `RATE_LIMIT_MAX`           | no                       | `300`                              | General requests per window, per client IP          |
+| `AUTH_RATE_LIMIT_TTL`      | no                       | `60`                               | Auth window, in seconds                             |
+| `AUTH_RATE_LIMIT_MAX`      | no                       | `10`                               | Auth requests per window, per client IP             |
 | `USER_RATE_LIMIT_TTL`      | no                       | `60`                               | Per-user action window, in seconds                  |
 | `USER_RATE_LIMIT_MAX`      | no                       | `60`                               | Per-user, per-action requests per window            |
 
 With rate limiting on, the app refuses to boot if the two Upstash variables are
-missing. `.env.example` sets `RATE_LIMIT_ENABLED=true` and loosens the limits to
-30 requests per 10 seconds for local development. See
+missing. `.env.example` sets `RATE_LIMIT_ENABLED=true` and raises
+`AUTH_RATE_LIMIT_MAX` to 30 for local development. See
 [Rate limiting](../architecture/rate-limiting.md).
 
 ## Reverse proxy and client IP
@@ -83,9 +99,9 @@ missing. `.env.example` sets `RATE_LIMIT_ENABLED=true` and loosens the limits to
 | -------------------- | -------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `CLIENT_IP_HEADER`   | no       | `x-forwarded-for` | Header that carries the client IP. Must be one only your proxy can set                                               |
 | `TRUSTED_PROXY_HOPS` | no       | `1`               | Trusted proxies that append to `x-forwarded-for`; the client is that many entries from the right. Integer, minimum 1 |
-| `TRUSTED_PROXIES`    | no       |                   | Comma-separated proxy IPs or CIDRs handed to better-auth as `trustedProxies`                                         |
 
-See [Deployment](../operations/deployment.md#running-behind-a-reverse-proxy).
+The app needs a reverse proxy in front of it for these to be trustworthy. See
+[Deployment](../operations/deployment.md#running-behind-a-reverse-proxy).
 
 ## Development and test only
 
@@ -104,7 +120,8 @@ doesn't cover them, except for `SKIP_ENV_VALIDATION`.
 ## Docker Compose only
 
 `docker-compose.yaml` reads these for container names, ports and credentials. The
-app never reads them. Keep `DB_URL` in step with `DB_USER`, `DB_PASSWORD` and
+app never reads them. Compose also passes `S3_ACCESS_KEY_ID` and
+`S3_SECRET_ACCESS_KEY` to its local storage service as the root credentials. Keep `DB_URL` in step with `DB_USER`, `DB_PASSWORD` and
 `DB_NAME`.
 
 | Variable           | Default                              |
@@ -118,6 +135,7 @@ app never reads them. Keep `DB_URL` in step with `DB_USER`, `DB_PASSWORD` and
 | `REDIS_PROXY_PORT` | `8079`                               |
 | `MAIL_UI_PORT`     | `8025`                               |
 | `SRH_TOKEN`        | `local-dev-token-not-for-production` |
+| `STORAGE_PORT`     | `7070`                               |
 
 ## Build-time behavior
 
@@ -128,8 +146,8 @@ environments. It has two consequences:
 - t3-env **doesn't apply schema defaults** while it's set. Code that runs at
   import time can't rely on defaults. That's why the rate limiters are created
   lazily, and why `better-auth.ts` uses `??` fallbacks.
-- The cross-field checks (Upstash required when rate limiting is on, OAuth pairs)
-  are skipped too.
+- The cross-field checks (Upstash required when rate limiting is on, OAuth pairs,
+  the S3 set) are skipped too.
 
 The CI `e2e` job builds **without** `SKIP_ENV_VALIDATION`, so real validation runs
 once in every pipeline.

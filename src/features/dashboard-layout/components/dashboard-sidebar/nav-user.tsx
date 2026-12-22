@@ -8,9 +8,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "~/components/ui/sidebar";
+import { UserAvatar } from "~/components/user-avatar";
 import type { AuthUser } from "~/domain/auth";
 
-import { UserAvatar } from "../user-avatar";
 import { UserMenu } from "./user-menu";
 
 export const NavUser = ({ user }: { user: AuthUser }) => {

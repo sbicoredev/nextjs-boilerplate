@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { PASSWORD_INPUT_MAX } from "~/constants/limits";
+import {
+  AVATAR_MAX_BYTES,
+  AVATAR_MAX_MB,
+  PASSWORD_INPUT_MAX,
+} from "~/constants/limits";
 import {
   emailValidator,
   nameValidator,
@@ -11,8 +15,6 @@ import {
 
 export const updateProfileSchema = z.object({
   name: nameValidator,
-  /** Empty (no picture) or an http(s) URL. Blocks `javascript:`, `data:` and the like. */
-  image: z.union([z.literal(""), z.url({ protocol: /^https?$/u })]).optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
@@ -59,3 +61,23 @@ export const emailChangeSchema = z.object({
   otp: otpValidator,
 });
 export type EmailChangeInput = z.infer<typeof emailChangeSchema>;
+
+export const sessionIdSchema = z.object({
+  sessionId: z.string().min(1),
+});
+
+/**
+ * The avatar arrives as `FormData`. This is a first check on size only; the
+ * bytes are inspected and re-encoded in server/storage/avatars.ts.
+ */
+export const avatarUploadSchema = z
+  .instanceof(FormData)
+  .transform((data) => data.get("file"))
+  .pipe(
+    z
+      .instanceof(File, { error: "Choose an image." })
+      .refine(
+        (file) => file.size <= AVATAR_MAX_BYTES,
+        `Choose an image of ${AVATAR_MAX_MB} MB or less.`
+      )
+  );

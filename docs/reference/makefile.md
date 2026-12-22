@@ -20,12 +20,12 @@ WSL.
 | Target     | What it does                                                                                                                    |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `setup`    | `env`, then `docker-up`, `install` and `db-migrate`. Run it once after cloning                                                  |
-| `check`    | `typecheck`, `lint` and `test`. Run it before opening a PR                                                                      |
+| `check`    | `typecheck`, `lint`, `deps:check` and `test`. Run it before opening a PR                                                        |
 | `ci`       | `check`, then a build with `SKIP_ENV_VALIDATION=1` and `pnpm audit --prod --audit-level high` (the CI jobs that need no Docker) |
 | `e2e`      | `build`, then Playwright. Needs `make docker-up` and `make db-migrate` first                                                    |
 | `db-reset` | **Destructive.** `docker compose down -v`, `up -d --wait`, then migrate                                                         |
 
-After `make setup`, run `make dev`, and run `make db-seed` in another terminal.
+After `make setup`, run `make db-seed` to create an admin, then `make dev`.
 
 ## Targets
 
@@ -50,7 +50,8 @@ After `make setup`, run `make dev`, and run `make db-seed` in another terminal.
 | Target       | Command              |
 | ------------ | -------------------- |
 | `lint`       | `pnpm lint`          |
-| `fix`        | `pnpm lint:fix`      |
+| `format`     | `pnpm lint:fix`      |
+| `deps-check` | `pnpm deps:check`    |
 | `typecheck`  | `pnpm typecheck`     |
 | `test`       | `pnpm test`          |
 | `test-watch` | `pnpm test:watch`    |
@@ -58,28 +59,28 @@ After `make setup`, run `make dev`, and run `make db-seed` in another terminal.
 
 ### Database
 
-| Target        | Command                                       |
-| ------------- | --------------------------------------------- |
-| `db-migrate`  | `pnpm db:migrate`                             |
-| `db-generate` | `pnpm db:generate`                            |
-| `db-push`     | `pnpm db:push` (throwaway databases only)     |
-| `db-studio`   | `pnpm db:studio`                              |
-| `db-seed`     | `pnpm db:seed` (needs the dev server running) |
-| `db-reset`    | see Workflows. Asks for confirmation          |
+| Target        | Command                                   |
+| ------------- | ----------------------------------------- |
+| `db-migrate`  | `pnpm db:migrate`                         |
+| `db-generate` | `pnpm db:generate`                        |
+| `db-push`     | `pnpm db:push` (throwaway databases only) |
+| `db-studio`   | `pnpm db:studio`                          |
+| `db-seed`     | `pnpm db:seed` (needs only the database)  |
+| `db-reset`    | see Workflows. Asks for confirmation      |
 
-`db-reset` removes **all** volumes of the compose project, which today is only the
-Postgres data volume. It asks `[y/N]` first. Pass `CONFIRM=1` to skip the prompt,
+`db-reset` removes **all** volumes of the compose project: the Postgres data and
+the stored pictures. It asks `[y/N]` first. Pass `CONFIRM=1` to skip the prompt,
 for example in scripts. When it finishes, run `make db-seed` again to recreate the
 admin account.
 
 ### Docker: local services
 
-| Target        | Command                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| `docker-up`   | `docker compose up -d --wait`: Postgres, Valkey, REST shim, Mailpit. Waits for healthchecks |
-| `docker-down` | `docker compose down` (keeps the data volume)                                               |
-| `docker-ps`   | `docker compose --profile app ps`                                                           |
-| `docker-logs` | follows the logs; limit it with `s=<service>`: `make docker-logs s=postgres`                |
+| Target        | Command                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `docker-up`   | `docker compose up -d --wait`: Postgres, Valkey, REST shim, Mailpit, S3 storage |
+| `docker-down` | `docker compose down` (keeps the data volume)                                   |
+| `docker-ps`   | `docker compose --profile app ps`                                               |
+| `docker-logs` | follows the logs; limit it with `s=<service>`: `make docker-logs s=postgres`    |
 
 ### Docker: full stack and images
 

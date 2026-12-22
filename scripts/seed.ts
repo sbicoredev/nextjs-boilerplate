@@ -6,24 +6,16 @@
  * seeded database never contains a guessable admin login. Override the email
  * with `SEED_ADMIN_EMAIL`.
  *
- * Requires the dev server to be running (`pnpm dev`), because it signs up
- * through better-auth's real HTTP endpoint rather than calling
- * `auth.api.signUpEmail()` in-process — better-auth's `nextCookies()`
- * plugin needs a real Next.js request context (`next/headers`) to set the
- * session cookie, which a standalone script doesn't have. Hitting the
- * actual endpoint is also just a more faithful test that sign-up works at
- * all, which running this script tends to double as.
+ * Writes straight to the database, so no dev server is needed. The password is
+ * hashed with better-auth's own hasher and checked against the app's password
+ * policy first. If the account already exists, only its role and verification
+ * are updated.
  *
- * After sign-up, this script connects to Postgres directly to mark the
- * account as email-verified and grant the `admin` role — both steps a
- * normal user goes through UI/OTP flows for, which doesn't make sense to
- * automate for a one-off seed.
- *
- * Usage: pnpm dev            (in one terminal)
- *        pnpm db:seed        (in another)
+ * Usage: pnpm db:migrate && pnpm db:seed
  */
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
+import { hashPassword } from "better-auth/crypto";
 import { config } from "dotenv";
 import { eq } from "drizzle-orm";
 
@@ -42,78 +34,67 @@ if (
   process.exit(1);
 }
 
-const APP_URL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
+// better-auth stores and looks up email addresses in lower case.
+const ADMIN_EMAIL = (
+  process.env.SEED_ADMIN_EMAIL ?? "admin@example.com"
+).toLowerCase();
 const PASSWORD_FROM_ENV = Boolean(process.env.SEED_ADMIN_PASSWORD);
-// Random fallback: 18 url-safe chars + a guaranteed uppercase letter and digit,
-// so it satisfies the app's password policy.
+// Random fallback: 18 url-safe chars + a guaranteed lowercase letter, uppercase
+// letter and digit, so it satisfies the app's password policy.
 const ADMIN_PASSWORD =
   process.env.SEED_ADMIN_PASSWORD ??
-  `${randomBytes(13).toString("base64url")}A1`;
-let createdAdmin = true;
-const ADMIN_NAME = "Admin";
+  `${randomBytes(13).toString("base64url")}aA1`;
 
 async function main() {
   // Imported after `config()` so these modules see the loaded env vars.
   const { db } = await import("../src/server/db/client");
-  const { users } = await import("../src/features/auth/server/db-schema");
+  const { accounts, users } = await import(
+    "../src/features/auth/server/db-schema"
+  );
   const { notifications } = await import(
     "../src/features/notification/server/db-schema"
   );
+  const { passwordValidator } = await import(
+    "../src/shared/lib/validators/common"
+  );
 
-  console.log(`Seeding admin account at ${APP_URL} ...`);
-
-  const response = await fetch(`${APP_URL}/api/auth/sign-up/email`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Origin: APP_URL,
-    },
-    body: JSON.stringify({
-      email: ADMIN_EMAIL,
-      password: ADMIN_PASSWORD,
-      name: ADMIN_NAME,
-    }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text();
-    if (body.includes("already exists") || response.status === 422) {
-      console.log(
-        `${ADMIN_EMAIL} already exists — skipping sign-up, just verifying role/verification.`
-      );
-      createdAdmin = false;
-    } else {
-      throw new Error(
-        `Sign-up failed (${response.status}): ${body}\n\n` +
-          "Is the dev server running? This script needs `pnpm dev` in another terminal."
-      );
-    }
-  }
-
-  const [updated] = await db
-    .update(users)
-    .set({ emailVerified: true, role: "admin" })
-    .where(eq(users.email, ADMIN_EMAIL))
-    .returning();
-
-  if (!updated) {
+  const password = passwordValidator.safeParse(ADMIN_PASSWORD);
+  if (!password.success) {
     throw new Error(
-      `Could not find ${ADMIN_EMAIL} after sign-up — check DB_URL points at the same database the dev server is using.`
+      `SEED_ADMIN_PASSWORD: ${password.error.issues[0]?.message}`
     );
   }
 
-  // The welcome notification is created by a better-auth hook on sign-up;
-  // add a couple of extra ones so the notification UI has content to show.
-  const existing = await db
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(eq(notifications.userId, updated.id))
-    .limit(2);
-  if (existing.length < 2) {
-    await db.insert(notifications).values([
+  const created = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .update(users)
+      .set({ emailVerified: true, role: "admin" })
+      .where(eq(users.email, ADMIN_EMAIL))
+      .returning({ id: users.id });
+    if (existing) {
+      return false;
+    }
+
+    const userId = randomUUID();
+    await tx.insert(users).values({
+      id: userId,
+      name: "Admin",
+      email: ADMIN_EMAIL,
+      emailVerified: true,
+      role: "admin",
+    });
+    await tx.insert(accounts).values({
+      id: randomUUID(),
+      accountId: userId,
+      providerId: "credential",
+      userId,
+      password: await hashPassword(ADMIN_PASSWORD),
+      updatedAt: new Date(),
+    });
+    // Sample content for the notification screens.
+    await tx.insert(notifications).values([
       {
-        userId: updated.id,
+        userId,
         title: "Your seeded admin account",
         body: "You can manage roles and bans from the Users page.",
         actions: [
@@ -126,7 +107,7 @@ async function main() {
         ],
       },
       {
-        userId: updated.id,
+        userId,
         title: "Notifications preferences",
         body: "Choose which emails you want to receive.",
         actions: [
@@ -138,11 +119,12 @@ async function main() {
         ],
       },
     ]);
-  }
+    return true;
+  });
 
   console.log("Done. You can sign in with:");
   console.log(`  email:    ${ADMIN_EMAIL}`);
-  if (!createdAdmin) {
+  if (!created) {
     console.log("  password: unchanged (the account already existed)");
   } else if (PASSWORD_FROM_ENV) {
     console.log("  password: the value of SEED_ADMIN_PASSWORD");

@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  BellIcon,
-  CreditCardIcon,
-  LogOutIcon,
-  StarIcon,
-  UserIcon,
-} from "lucide-react";
+import { BellIcon, LogOutIcon, StarIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Logo } from "~/components/logo";
-import { SiteThemeToggle } from "~/components/site-theme-toggle";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -26,6 +19,8 @@ import { siteConfig } from "~/configs/site-config";
 import { AUTH_ROUTES } from "~/constants/auth";
 import { useSignOut } from "~/hooks/use-signout";
 import { authClient } from "~/lib/auth-client";
+
+import { SiteThemeToggle } from "./site-theme-toggle";
 
 /**
  * Uses `authClient.useSession()` (client-side, better-auth's own hook)
@@ -145,14 +140,6 @@ export const SiteHeader = () => {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem>
-                    <UserIcon />
-                    Account
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <CreditCardIcon />
-                    Billing
-                  </DropdownMenuItem>
                   <DropdownMenuItem
                     nativeButton={false}
                     render={<Link href="/dashboard/notifications" />}

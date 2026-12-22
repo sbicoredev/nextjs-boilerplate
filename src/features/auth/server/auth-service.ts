@@ -18,10 +18,6 @@ export async function signInWithPassword(input: SignInInput, headers: Headers) {
   });
 }
 
-export async function signOut(headers: Headers) {
-  return await auth.api.signOut({ headers });
-}
-
 export async function signUpWithPassword(input: SignUpInput, headers: Headers) {
   return await auth.api.signUpEmail({
     headers,

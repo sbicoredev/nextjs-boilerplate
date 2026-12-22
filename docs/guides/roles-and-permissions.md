@@ -44,8 +44,8 @@ The sidebar flag is cosmetic, so always enforce the rule on the server too.
 ## Custom permissions
 
 The permissions page is a read-only view of better-auth's access control. To
-define permissions of your own, build an access controller and give it to both
-admin plugins. Here's a sketch. Check better-auth's access-control documentation
+define permissions of your own, build an access controller and give it to the
+admin plugin. Here's a sketch. Check better-auth's access-control documentation
 for the exact API in the version you have installed:
 
 ```ts
@@ -76,10 +76,10 @@ Then pass them in:
 admin({ ac, roles, defaultRole: "user" }),
 ```
 
-```ts
-// src/server/auth/auth-client.ts
-adminClient({ ac, roles }),
-```
+The browser client has no admin plugin, because the admin UI goes through Server
+Actions. If you call `authClient.admin.*` from the browser, add `adminClient` to
+`src/shared/lib/auth-client.ts` and allow those endpoints in
+`src/server/auth/http-surface.ts`.
 
 Update `roleStatements()` to read your `statement` and `roles` instead of
 `defaultStatements` and `defaultRoles`, as the comment in that file says.

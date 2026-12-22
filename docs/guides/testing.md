@@ -57,22 +57,31 @@ The configuration is in `vitest.config.mts`.
 - Coverage includes `src/**/*.{ts,tsx}`. It leaves out type declarations, the
   shadcn primitives (`src/shared/components/ui`), `src/shared/env`,
   `src/proxy.ts` and `src/instrumentation.ts`.
+- `pnpm test:coverage` fails when coverage drops below `coverage.thresholds`.
+  Raise the thresholds as you add tests.
+- Files that need Node instead of a DOM start with
+  `// @vitest-environment node`.
 
 ### What is tested today
 
-| Area                  | Files                                                                                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Validation schemas    | `src/features/auth/schemas.test.ts`, `src/features/notification/schemas.test.ts`, `src/features/settings/schemas/profile-schema.test.ts`, `src/shared/lib/validators/common.test.ts` |
-| Rate limiting         | `src/server/rate-limit/check.test.ts`, `better-auth-storage.test.ts`                                                                                                                 |
-| Client IP resolution  | `src/server/resolve-client-ip.test.ts`                                                                                                                                               |
-| Open-redirect defense | `src/shared/utils/safe-redirect.test.ts`                                                                                                                                             |
-| Utilities             | `string`, `form` helpers, `src/shared/lib/action-result.test.ts`                                                                                                                     |
-| Theme                 | `src/shared/lib/theme-preference.test.ts`, `theme-mode.test.ts`, `src/shared/contexts/theme-context.test.tsx`                                                                        |
-| Form components       | `src/shared/components/form/text-field.test.tsx`, `otp-field.test.tsx`                                                                                                               |
-| Form behavior         | `signin-form.test.tsx`, `signup-form.test.tsx`, `verify-email-form.test.tsx`, `password-update-form.test.tsx`, `email-settings.test.tsx`                                             |
-| Mutation feedback     | `src/features/settings/hooks/mutation-feedback.test.tsx` (no success toast on a failed action)                                                                                       |
-| Proxy                 | `src/proxy.test.ts` (matcher), `src/server/route-matching.test.ts`                                                                                                                   |
-| Metadata routes       | `src/app/metadata-routes.test.ts` (sitemap, robots, manifest)                                                                                                                        |
+| Area                  | Files                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Authorization         | `src/features/action-authorization.test.ts`                                                                                                |
+| Auth HTTP surface     | `src/server/auth/http-surface.test.ts`, `src/app/api/auth/[...all]/route.test.ts`                                                          |
+| Sessions              | `src/server/auth/get-current-session.test.ts`, `src/features/settings/server/session-service.test.ts`                                      |
+| Uploads               | `src/server/storage/*.test.ts`, `src/features/settings/server/avatar-service.test.ts`, `src/app/api/avatars/[userId]/[file]/route.test.ts` |
+| Validation schemas    | `schemas.test.ts` in `auth`, `notification` and `settings`, `src/shared/lib/validators/common.test.ts`                                     |
+| Rate limiting         | `src/server/rate-limit/*.test.ts`, `src/server/actions/middleware/rate-limit.test.ts`                                                      |
+| Client IP resolution  | `src/server/resolve-client-ip.test.ts`, `src/server/get-ip.test.ts`                                                                        |
+| Open-redirect defense | `src/shared/utils/safe-redirect.test.ts`                                                                                                   |
+| Utilities             | `string`, `form` and `action-result` in `src/shared/utils/`                                                                                |
+| Theme                 | `src/features/theme/preference.test.ts`, `src/shared/lib/theme-mode.test.ts`, `src/shared/contexts/theme-context.test.tsx`                 |
+| Navigation            | `visible-nav.test.ts` (admin links)                                                                                                        |
+| Form behavior         | `signin-form.test.tsx`, `signup-form.test.tsx`, `verify-email-form.test.tsx`, `password-update-form.test.tsx`, `email-settings.test.tsx`   |
+| Mutation feedback     | `src/features/settings/hooks/mutation-feedback.test.tsx` (no success toast on a failed action)                                             |
+| Proxy                 | `src/proxy.test.ts` (matcher), `src/server/route-matching.test.ts`                                                                         |
+| Metadata routes       | `src/app/metadata-routes.test.ts` (sitemap, robots, manifest)                                                                              |
+| Repository rules      | `scripts/dependency-rules.test.ts`, `scripts/husky-branch-regex.test.ts`                                                                   |
 
 ### Patterns
 
@@ -125,9 +134,13 @@ const { checkRateLimit } = await import("./check");
 environment, which is exactly why it can be tested without mocks. Pull logic out
 into pure functions whenever you can.
 
-**What unit tests don't cover.** Server actions, repositories (they need a
-database) and the proxy. Cover them with e2e tests, or add integration tests
-that run against the compose Postgres.
+**Authorization.** `src/features/action-authorization.test.ts` runs every Server
+Action against anonymous and non-admin callers, with the services mocked, and
+checks that no service is called. It also fails when an action is missing from its
+lists, so add each new action there.
+
+**What unit tests don't cover.** Repositories need a database and the proxy needs
+a server. Cover them with integration or e2e tests.
 
 ## End-to-end tests (Playwright)
 
@@ -136,7 +149,7 @@ The configuration is in `playwright.config.ts`, and the specs live in `e2e/`.
 What you need first:
 
 ```bash
-pnpm docker:up        # Postgres and Mailpit
+pnpm docker:up        # Postgres, Mailpit and S3 storage
 pnpm db:migrate
 pnpm build            # the config starts `pnpm start`, which serves the build
 pnpm test:e2e
@@ -159,10 +172,11 @@ Install the browser once with `pnpm exec playwright install chromium`.
 
 ### Existing specs
 
-| Spec                | Covers                                                                                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `e2e/smoke.spec.ts` | health endpoint, anonymous redirect with the full `callback-url`, admin page protection, custom 404 with `<html lang>`, security headers (and that the proxy does not echo `Cookie`), sitemap URLs resolve, robots rules |
-| `e2e/auth.spec.ts`  | sign up, verify email through the Mailpit OTP, sign in, sign out, forgot password, reset password                                                                                                                        |
+| Spec                 | Covers                                                                                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `e2e/smoke.spec.ts`  | health endpoint, anonymous redirect with the full `callback-url`, admin page protection, custom 404 with `<html lang>`, security headers (and that the proxy does not echo `Cookie`), sitemap URLs resolve, robots rules |
+| `e2e/auth.spec.ts`   | sign up, verify email through the Mailpit OTP, sign in, sign out, forgot password, reset password                                                                                                                        |
+| `e2e/avatar.spec.ts` | upload a picture, check the app serves it after a reload, remove it                                                                                                                                                      |
 
 `e2e/helpers/mailpit.ts` exports `getLatestOtpFor(email)`. It polls Mailpit's API
 and pulls the six-digit code out of the plain-text body. It only works with
@@ -181,8 +195,9 @@ Mailpit, not with a real SMTP provider.
 
 ## Continuous integration
 
-CI runs typecheck, lint and unit tests in the `quality` job, and Playwright in
-the `e2e` job against Postgres and Mailpit service containers. See
+CI runs typecheck, lint, `deps:check` and unit tests with coverage in the
+`quality` job. The `e2e` job runs the integration tests and Playwright against
+Postgres, Mailpit and S3 service containers. See
 [CI/CD](../operations/ci-cd.md).
 
 ## Before you push

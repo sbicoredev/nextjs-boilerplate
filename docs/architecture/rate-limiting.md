@@ -7,11 +7,13 @@ instances.
 
 ## Three layers
 
-| Layer                 | Covers                                                       | Key                             | Limit                                             | Code                                                       |
-| --------------------- | ------------------------------------------------------------ | ------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
-| Proxy                 | page requests (not `/api`, assets, prefetch, server actions) | client IP                       | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s           | `src/proxy.ts`                                             |
-| Server actions        | every action, by client                                      | IP, or user id + action name    | general, auth, or per-user                        | `src/server/actions/middleware/rate-limit.ts`, `client.ts` |
-| better-auth endpoints | `/api/auth/*`                                                | better-auth's key (IP and path) | `AUTH_RATE_LIMIT_MAX` per `AUTH_RATE_LIMIT_TTL` s | `rateLimit` in `src/server/auth/better-auth.ts`            |
+| Layer                 | Covers                                         | Key                          | Limit                                             | Code                                                       |
+| --------------------- | ---------------------------------------------- | ---------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| Proxy                 | page requests, prefetches and Server Actions   | client IP                    | `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL` s           | `src/proxy.ts`                                             |
+| Server actions        | auth actions, and every signed-in action       | IP, or user id + action name | auth, or per-user                                 | `src/server/actions/middleware/rate-limit.ts`, `client.ts` |
+| better-auth endpoints | the [exposed `/api/auth/*` endpoints][surface] | IP and path                  | `AUTH_RATE_LIMIT_MAX` per `AUTH_RATE_LIMIT_TTL` s | `rateLimit` in `src/server/auth/better-auth.ts`            |
+
+[surface]: authentication.md#what-is-exposed-over-http
 
 The proxy matcher skips `/api`, so the third layer is what protects the
 better-auth HTTP endpoints. better-auth's own limiter keeps its counters in
@@ -28,31 +30,29 @@ true. On its own, better-auth only enables it in production.
 
 | Policy      | Used by                                         | Variables                                    | Schema default      | Keyed by      |
 | ----------- | ----------------------------------------------- | -------------------------------------------- | ------------------- | ------------- |
-| General     | proxy, `rateLimitedPublicAction`                | `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`           | 120 requests / 60 s | client IP     |
+| General     | proxy                                           | `RATE_LIMIT_TTL`, `RATE_LIMIT_MAX`           | 300 requests / 60 s | client IP     |
 | Auth routes | `authRoutesActionClient`, better-auth endpoints | `AUTH_RATE_LIMIT_TTL`, `AUTH_RATE_LIMIT_MAX` | 10 requests / 60 s  | client IP     |
 | Per user    | `rateLimitedAuthenticatedAction`                | `USER_RATE_LIMIT_TTL`, `USER_RATE_LIMIT_MAX` | 60 requests / 60 s  | user + action |
 
 The three policies are separate on purpose. The general limit is generous because
-the proxy counts every page request and one page view can be several requests.
-The auth limit is strict because those endpoints take credentials. The per-user
-limit is per **action**, so a background poll (the notification bell calls
-`listNotificationsAction` every minute) can't use up the budget of a form submit.
+the proxy counts every page request, and one page view can be several requests
+once prefetches are included. The auth limit is strict because those endpoints
+take credentials. The per-user limit is per **action**, so a background poll (the
+notification bell calls `listNotificationsAction` every minute) can't use up the
+budget of a form submit.
 
-`.env.example` loosens the first two further for local development. Tune all of
-them for your real traffic.
+`.env.example` loosens the auth limit to 30 for local development. Tune all of
+them for your real traffic, or move volume limiting to your CDN or WAF.
+
+**Why prefetches count.** Next.js marks prefetch and Server Action requests with
+headers (`next-router-prefetch`, `next-action`, `purpose: prefetch`). Any client
+can send those headers, so skipping them would let anyone turn the limit off.
 
 **What the proxy does not count.** Anything with a file extension (`logo.svg`,
 `opengraph-image.png`, `robots.txt`, ...), `/_next/*`, `/assets/*`,
 `/.well-known/*` and `/api` (which has its own limiter). Exclusions are anchored
 to a path segment, so a future `/apikeys` page is still protected. The pattern is
 tested in `src/proxy.test.ts`.
-
-**No client IP.** If the configured `CLIENT_IP_HEADER` is missing (a proxy that
-doesn't set it, or a direct connection), requests are bucketed by a coarse
-fingerprint of `User-Agent` and `Accept-Language` instead of one shared
-"anonymous" bucket that a single noisy client could exhaust for everyone. That
-is not a security boundary (headers can be spoofed). Configure
-`CLIENT_IP_HEADER` and `TRUSTED_PROXY_HOPS` for real per-IP limits.
 
 When the rate-limit backend is down, actions answer "This service is temporarily
 unavailable" (fail closed) instead of claiming the user made too many requests.
@@ -118,17 +118,20 @@ When the proxy rejects a request, it responds with HTTP 429 and the headers
 ## Client IP resolution
 
 Limits are keyed by IP, so the IP has to come from something clients can't forge.
-Next.js 15 and later have no `request.ip`, so the app reads a header.
+Next.js 15 and later have no `request.ip`, so the app reads a header, and that
+needs **a reverse proxy in front of the app** that sets it. Without one, a client
+can send any address it likes and get a new bucket each time.
 
 - `src/server/resolve-client-ip.ts` is the pure, unit-tested logic.
-- `src/server/get-ip.ts` wraps it with the environment configuration
-  (`resolveIp(headers)`, and `getIP()` for server actions).
+- `src/server/get-ip.ts` wraps it with the environment configuration.
+  `getIP()` gives the rate-limit identity, and `getAuthHeaders()` /
+  `withClientIp()` copy the resolved address into the internal
+  `x-app-client-ip` header.
 
 | Your setup                                                                          | Configure                                                    |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Proxy sets a single-value header (Cloudflare `cf-connecting-ip`, nginx `X-Real-IP`) | `CLIENT_IP_HEADER=<that header>`. The last value is used     |
 | Only `x-forwarded-for` (default)                                                    | `TRUSTED_PROXY_HOPS=<number of proxies you run>` (default 1) |
-| Relying on `x-forwarded-for` and better-auth                                        | also set `TRUSTED_PROXIES=<comma separated IPs/CIDRs>`       |
 
 With `x-forwarded-for`, every trusted proxy appends the address it saw on the
 right. So the client is the entry `TRUSTED_PROXY_HOPS` places from the
@@ -136,15 +139,24 @@ right. So the client is the entry `TRUSTED_PROXY_HOPS` places from the
 code took the left-most entry, anyone could choose their own bucket just by
 adding a header.
 
-If the configured header is missing, the request is counted in one shared
-`anonymous` bucket. The symptom is "everyone is rate limited together", and the
-usual cause is a wrong header name or a proxy that doesn't set it.
+better-auth is configured to read only `x-app-client-ip`, which the app always
+overwrites. There is one resolver, so better-auth's limiter and the IP stored on
+each session can't disagree with the app's own limits. Always pass
+`getAuthHeaders()` to `auth.api.*`.
 
-The same header settings feed better-auth (`advanced.ipAddress`), so the IP
-stored on each session matches the one used for limiting.
+**No client IP.** If the configured header is missing (a proxy that doesn't set
+it, or a direct connection):
+
+- the proxy and the actions bucket requests by a coarse fingerprint of
+  `User-Agent` and `Accept-Language`, so one noisy client doesn't lock out
+  everyone. It isn't a security boundary, because headers can be spoofed;
+- better-auth has no address at all. In production, everyone calling
+  `/api/auth/*` then shares one bucket per path, and sessions are saved without
+  an IP.
 
 ## Testing
 
-`check.test.ts`, `better-auth-storage.test.ts` and `resolve-client-ip.test.ts`
-cover the fail mode, the Redis adapter and the IP logic. See
+`check.test.ts`, `better-auth-storage.test.ts`, `resolve-client-ip.test.ts` and
+`get-ip.test.ts` cover the fail mode, the Redis adapter and the IP logic, and
+`src/proxy.test.ts` covers the matcher. See
 [Testing](../guides/testing.md).

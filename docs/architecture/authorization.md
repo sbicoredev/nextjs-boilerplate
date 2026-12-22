@@ -22,6 +22,7 @@ user in the database, or have another admin do it from **Dashboard, Users**.
 | Dashboard layout | `getCurrentSession()`                      | Checks the session against the database; redirects to sign-in |
 | Page             | `requireUser()` / `requireAdmin()`         | Redirects anonymous users; returns **404** to non-admins      |
 | Navigation       | `adminOnly: true` in `dashboard-config.ts` | Hides admin links from non-admins (cosmetic)                  |
+| Auth HTTP API    | `src/server/auth/http-surface.ts`          | Only browser-facing endpoints exist; `/admin/*` answers 404   |
 | Server action    | `authenticatedAction` / `adminAction`      | Rejects with "Unauthorized!" / "Forbidden!"                   |
 | better-auth API  | admin plugin                               | Checks the caller's role again from the session headers       |
 | Repository       | owner id in every `WHERE`                  | Stops one user from reading or changing another user's rows   |
@@ -49,8 +50,11 @@ exist.
 | `revokeUserSessionsAction` | sign a user out everywhere                                                                | no                  |
 
 `assertNotSelf` keeps an admin from demoting, banning or deleting their own
-account by accident. The service layer calls better-auth's admin API, which
-checks the caller's role once more.
+account by accident. The actions are the only way in, because better-auth's
+`/api/auth/admin/*` endpoints aren't exposed over HTTP. The service layer calls
+better-auth's admin API, which checks the caller's role once more.
+`src/features/action-authorization.test.ts` tests every action against
+anonymous and non-admin callers.
 
 The user list (`listUsers`) has 10 users per page, is sorted by creation date
 and can be searched by email (`contains`). `listUsersQuerySchema` parses the `q`

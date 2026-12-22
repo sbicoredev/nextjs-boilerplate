@@ -10,14 +10,14 @@ import { actionErrorMessage, actionFailed } from "~/utils/action-result";
 
 type ResultData<TResult extends ActionResult> = NonNullable<TResult>["data"];
 
-type Options<TResult extends ActionResult> = {
+type Options<TInput, TResult extends ActionResult> = {
   /**
    * Toast a failed result (default). Forms that show the error inline pass
    * `false` and read `serverError` / `validationErrors` from `mutateAsync`.
    */
   toastErrors?: boolean;
-  /** Toast shown after a successful result. */
-  successMessage?: string;
+  /** Toast shown after a successful result; a function can depend on the input. */
+  successMessage?: string | ((input: TInput) => string);
   /** Query keys to invalidate after success. */
   invalidate?: readonly QueryKey[];
   /** `router.refresh()` after success, to re-render server components. */
@@ -38,7 +38,7 @@ type Options<TResult extends ActionResult> = {
  */
 export function useServerAction<TInput, TResult extends ActionResult>(
   action: (input: TInput) => Promise<TResult>,
-  options: Options<TResult> = {}
+  options: Options<TInput, TResult> = {}
 ) {
   const { toastErrors = true } = options;
   const queryClient = useQueryClient();
@@ -49,7 +49,7 @@ export function useServerAction<TInput, TResult extends ActionResult>(
     // context)`, and a Server Action must only ever receive its own input (the
     // context holds the non-serializable QueryClient).
     mutationFn: (input: TInput) => action(input),
-    onSuccess: async (result) => {
+    onSuccess: async (result, input) => {
       if (actionFailed(result)) {
         const message = actionErrorMessage(result);
         if (toastErrors && message) {
@@ -57,8 +57,13 @@ export function useServerAction<TInput, TResult extends ActionResult>(
         }
         return;
       }
-      if (options.successMessage) {
-        toast.add({ type: "success", description: options.successMessage });
+      const { successMessage } = options;
+      const description =
+        typeof successMessage === "function"
+          ? successMessage(input)
+          : successMessage;
+      if (description) {
+        toast.add({ type: "success", description });
       }
       for (const queryKey of options.invalidate ?? []) {
         queryClient.invalidateQueries({ queryKey });

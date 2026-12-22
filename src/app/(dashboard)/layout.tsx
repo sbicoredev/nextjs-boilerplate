@@ -1,6 +1,6 @@
 import { siteConfig } from "~/configs/site-config";
 import { ThemeCustomizerContext } from "~/contexts/theme-context";
-import { getThemePreference } from "~/features/theme";
+import { getThemePreference } from "~/features/theme/server";
 import { cssVars } from "~/lib/css-vars";
 import { fontRegistry } from "~/lib/fonts";
 import { SYSTEM_THEME_SCRIPT } from "~/lib/theme-mode";

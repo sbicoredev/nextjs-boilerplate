@@ -5,21 +5,21 @@ and a mail catcher.
 
 ## Prerequisites
 
-| Tool    | Version  | Why                                                             |
-| ------- | -------- | --------------------------------------------------------------- |
-| Node.js | >= 26.15 | `engines.node` in `package.json`                                |
-| pnpm    | >= 12.29 | the only supported package manager (`pnpm-lock.yaml`)           |
-| Docker  | recent   | runs Postgres, Valkey and Mailpit through `docker-compose.yaml` |
-| Git     | any      | the Husky pre-commit hook needs a repository                    |
+| Tool    | Version  | Why                                                           |
+| ------- | -------- | ------------------------------------------------------------- |
+| Node.js | >= 26.15 | `engines.node` in `package.json`                              |
+| pnpm    | >= 12.29 | the only supported package manager (`pnpm-lock.yaml`)         |
+| Docker  | recent   | runs Postgres, Valkey, Mailpit and S3 storage through compose |
+| Git     | any      | the Husky pre-commit hook needs a repository                  |
 
 ## Quick start
 
 ```bash
 cp .env.example .env        # then set BETTER_AUTH_SECRET: openssl rand -base64 32
-pnpm docker:up              # postgres + valkey (+ REST shim) + mailpit
+pnpm docker:up              # postgres, valkey (+ REST shim), mailpit, S3 storage
 pnpm install
 pnpm db:migrate             # apply migrations/
-pnpm dev                    # http://localhost:3000, leave this running
+pnpm dev                    # http://localhost:3000
 ```
 
 Open <http://localhost:3000>. Mailpit catches the email the app sends in
@@ -32,18 +32,16 @@ everything else.
 
 ### Seed an admin account
 
-With the dev server running, open a second terminal and run:
-
 ```bash
 pnpm db:seed                # admin@example.com + a random password (printed once) + demo notifications
 ```
 
-The seed script signs up through the real `/api/auth/sign-up/email` endpoint,
-so the dev server must already be up. Afterwards it marks the account as
-verified and gives it the `admin` role directly in the database. Because it
-creates an account with a well-known password, it refuses to run when
-`NODE_ENV=production` unless `SEED_ALLOW_PRODUCTION=true`. Never point it at a
-real database.
+The script writes straight to the database, so it works with or without the dev
+server. It creates a verified account with the `admin` role. If the account
+already exists, it only restores the role and verification. Set
+`SEED_ADMIN_EMAIL` or `SEED_ADMIN_PASSWORD` to choose your own. Because it
+creates an admin, it refuses to run when `NODE_ENV=production` unless
+`SEED_ALLOW_PRODUCTION=true`.
 
 ### What the Docker services give you
 
@@ -53,6 +51,7 @@ real database.
 | `valkey`           | 6379           | Redis-compatible store                                       |
 | `redis-http-proxy` | 8079           | REST shim so `@upstash/ratelimit` works against local Valkey |
 | `mailpit`          | 8025 / 1025    | web UI and SMTP catcher                                      |
+| `storage`          | 7070           | S3-compatible storage for profile pictures                   |
 
 You can change the ports with the compose variables at the bottom of
 `.env.example`. More in [Docker](../operations/docker.md).
@@ -61,8 +60,8 @@ You can change the ports with the compose variables at the bottom of
 
 On Linux and macOS, `make setup` does the first four steps for you: it creates
 `.env` with a generated secret, starts the Docker services, installs
-dependencies and runs the migrations. After that, run `make dev`, and
-`make db-seed` in another terminal. See the [Makefile](../reference/makefile.md)
+dependencies and runs the migrations. After that, run `make db-seed`, then
+`make dev`. See the [Makefile](../reference/makefile.md)
 page.
 
 ## Check that it works
@@ -92,8 +91,8 @@ compose shim) or set `RATE_LIMIT_ENABLED=false`.
 provider needs both values or neither. See
 [OAuth providers](../guides/oauth-providers.md).
 
-**`pnpm db:seed` fails with a connection error.** It needs `pnpm dev` running at
-`BETTER_AUTH_URL` (by default `http://localhost:3000`).
+**`pnpm db:seed` fails with a connection error.** It writes straight to the
+database, so check that Postgres is up and `DB_URL` points at it.
 
 **Emails never arrive.** Open Mailpit at <http://localhost:8025> and check that
 `SMTP_SERVER_HOST` and `SMTP_SERVER_PORT` match the compose service (`localhost`
@@ -101,10 +100,9 @@ and `1025` from your machine). If the mail server can't be reached at startup,
 the app logs that once and keeps running.
 
 **Too many requests (HTTP 429).** `.env.example` turns rate limiting on and
-relaxes the limits for development (30 requests per 10 s). If you lowered them,
-or set very low `RATE_LIMIT_*` values, raise them again (the schema defaults are
-120 page requests, 10 auth requests and 60 actions per 60 s) or set
-`RATE_LIMIT_ENABLED=false`.
+raises the auth limit for development. If you lowered the `RATE_LIMIT_*` values,
+raise them again (the schema defaults are 300 page requests, 10 auth requests and
+60 actions per 60 s) or set `RATE_LIMIT_ENABLED=false`.
 
 **The Husky hook rejects my commit.** Branch names are enforced. See
 [Development workflow](../contributing/development-workflow.md#branch-names).

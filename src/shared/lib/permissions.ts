@@ -7,7 +7,7 @@ import type { ROLES } from "~/constants/auth";
 
 type Role = (typeof ROLES)[number];
 
-export type PermissionRow = {
+type PermissionRow = {
   resource: string;
   action: string;
   roles: Record<Role, boolean>;

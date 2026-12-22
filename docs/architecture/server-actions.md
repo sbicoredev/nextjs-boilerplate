@@ -11,23 +11,24 @@ Each client adds one thing to the client it extends:
 ```mermaid
 flowchart TD
     A["publicAction<br/>logging + error handling (the base)"]
-    A --> B["rateLimitedPublicAction<br/>+ general rate limit, keyed by client IP"]
     A --> C["authRoutesActionClient<br/>+ stricter auth-route limit, keyed by client IP"]
     A --> D["authenticatedAction<br/>+ requires a valid session"]
     D --> E["rateLimitedAuthenticatedAction<br/>+ per-user limit, keyed by user and action name"]
     E --> F["adminAction<br/>+ requires role = admin"]
 ```
 
-| Client                           | Use for                                   | Context added             |
-| -------------------------------- | ----------------------------------------- | ------------------------- |
-| `publicAction`                   | rare public actions that need no limit    | none                      |
-| `rateLimitedPublicAction`        | public actions (contact form, newsletter) | none                      |
-| `authRoutesActionClient`         | sign-in, sign-up, OTP, password reset     | none                      |
-| `authenticatedAction`            | signed-in actions that need no limit      | `ctx.user`                |
-| `rateLimitedAuthenticatedAction` | the default for signed-in actions         | `ctx.user`                |
-| `adminAction`                    | admin-only actions                        | `ctx.user`, `ctx.isAdmin` |
+Three clients are exported. `publicAction` and `authenticatedAction` are the
+building blocks underneath them.
+
+| Client                           | Use for                               | Context added                              |
+| -------------------------------- | ------------------------------------- | ------------------------------------------ |
+| `authRoutesActionClient`         | sign-in, sign-up, OTP, password reset | none                                       |
+| `rateLimitedAuthenticatedAction` | the default for signed-in actions     | `ctx.user`, `ctx.sessionId`                |
+| `adminAction`                    | admin-only actions                    | `ctx.user`, `ctx.sessionId`, `ctx.isAdmin` |
 
 `ctx.user` is an `AuthUser` (`id`, `name`, `email`, `image`, `role`, `banned`).
+If you need a public action that isn't an auth flow, export a client for it from
+`client.ts` and give it a rate limit.
 
 ## Writing an action
 
@@ -54,6 +55,11 @@ A few rules:
   per-user rate limit.
 - **No `userId` in the schema.** Use `ctx.user.id`.
 - **Keep actions thin.** Validate, authorize, then call a service function.
+- **Pass `getAuthHeaders()` to every `auth.api.*` call** (`src/server/get-ip.ts`),
+  so better-auth sees the same client IP the app does.
+- **Classify it in the authorization test.** `src/features/action-authorization.test.ts`
+  checks that every action rejects the callers it should, and fails when an
+  action is missing from its lists.
 - **Hooks import actions directly** from `actions/<name>-action.ts`. Those files
   start with `"use server"`.
 
@@ -78,12 +84,12 @@ The error strings live in `src/shared/constants/error-message.ts`.
 
 ## Rate limiting in actions
 
-- `authRoutesActionClient` and `rateLimitedPublicAction` look up the client IP
-  (`getIP()`) and check the auth or general limiter.
+- `authRoutesActionClient` looks up the client IP (`getIP()`) and checks the
+  auth limiter.
 - `rateLimitedAuthenticatedAction` uses one shared per-user limiter
   (`USER_RATE_LIMIT_*`) keyed by `userId:actionName`, so each action gets its own
   bucket for each user.
-- All three come from one factory (`createRateLimitMiddleware`). They throw
+- Both come from one factory (`createRateLimitMiddleware`). They throw
   `ActionError("Too many requests. Please try again later.")` when the limit is
   hit, and a separate "temporarily unavailable" error when the rate-limit backend
   is down (fail closed).
@@ -144,7 +150,7 @@ its client and schema.
 
 next-safe-action returns failures as data (`serverError`, `validationErrors`),
 not as exceptions. Use one of three patterns, all helpers live in
-`src/shared/lib/action-result.ts` and `src/shared/utils/form.ts`:
+`src/shared/utils/action-result.ts` and `src/shared/utils/form.ts`:
 
 | Situation                                 | Pattern                                                                            |
 | ----------------------------------------- | ---------------------------------------------------------------------------------- |

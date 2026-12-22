@@ -9,6 +9,11 @@ PostgreSQL, accessed through [Drizzle ORM](https://orm.drizzle.team) and the
 Drizzle (`drizzle({ client })`). In development the pool is cached on
 `globalThis`, so hot reloads don't open a new connection every time.
 
+The module is `server-only`, so a script that imports it runs with
+`--conditions=react-server` (as `pnpm db:seed` does). An `error` listener on the
+pool reports dropped idle connections through `reportError` with the scope
+`db-pool`.
+
 The pool settings are set in that file:
 
 | Setting                   | Value                  |
@@ -28,9 +33,8 @@ import { client, db, table } from "~/server/db/client";
 - `client` is the underlying `Pool`.
 
 `src/server/db/relations.ts` defines Drizzle relations for `users`, `sessions`
-and `accounts`, but nothing passes them to `drizzle()` yet. The code today uses
-the query builder (`db.select()`, `db.insert()`) and doesn't use the relational
-`db.query` API.
+and `accounts`, and the client passes them to `drizzle()`. The application code
+uses the query builder (`db.select()`, `db.insert()`).
 
 ## Schema ownership
 

@@ -10,9 +10,3 @@ export interface AuthUser {
   role: UserRole;
   banned: boolean;
 }
-
-export interface AuthSession {
-  id: string;
-  token: string;
-  expiresAt: Date;
-}

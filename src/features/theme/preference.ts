@@ -10,7 +10,7 @@ import {
   THEME_MODE,
   THEME_PRESETS,
 } from "~/constants/theme";
-import type { FontKey, ThemePreference } from "~/contexts/theme-context";
+import type { FontKey, ThemePreference } from "~/domain/theme";
 import { fontRegistry } from "~/lib/fonts";
 
 const fontKeys = Object.keys(fontRegistry) as [FontKey, ...FontKey[]];

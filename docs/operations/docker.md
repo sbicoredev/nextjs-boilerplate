@@ -12,8 +12,9 @@ can optionally run the whole app in a container.
 | `valkey`           | `valkey/valkey:9.2.0-alpine`               | default | Redis-compatible store, healthcheck                  |
 | `redis-http-proxy` | `hiett/serverless-redis-http:0.0.10`       | default | REST API in front of Valkey for `@upstash/ratelimit` |
 | `mailpit`          | `axllent/mailpit:v1.30`                    | default | SMTP catcher (1025) and web UI (8025)                |
+| `storage`          | `versity/versitygw:v1.12.0`                | default | S3-compatible storage (7070), volume `storage-data`  |
 | `migrate`          | built from `Dockerfile`, target `migrator` | `app`   | applies migrations, then exits                       |
-| `app`              | built from `Dockerfile`, target `runner`   | `app`   | the application on port 3000                         |
+| `app`              | built from `Dockerfile`, target `runner`   | `app`   | the application on `127.0.0.1:3000`                  |
 
 All the services share the `backend` bridge network.
 
@@ -37,10 +38,18 @@ Inside the compose network, `127.0.0.1` is the container itself. So the `app` an
 | `UPSTASH_REDIS_REST_URL`              | `http://redis-http-proxy:80`                        |
 | `UPSTASH_REDIS_REST_TOKEN`            | `SRH_TOKEN`                                         |
 | `SMTP_SERVER_HOST` / `_PORT` / `_TLS` | `mailpit`, `1025`, `none`                           |
+| `S3_ENDPOINT` / `S3_BUCKET` / keys    | `http://storage:7070`, `avatars`, the local keys    |
 
 That's why a `.env` written for local `pnpm dev` keeps working. `app` waits for
 `migrate` to finish successfully (`service_completed_successfully`), and for
-Postgres, Valkey, the REST proxy and Mailpit.
+Postgres, Valkey, the REST proxy, Mailpit and storage.
+
+The `app` port is published on the loopback interface only. To serve real
+traffic, put a reverse proxy in front of it. See
+[Deployment](deployment.md#running-behind-a-reverse-proxy).
+
+The `storage` service creates the `avatars` bucket when it starts and publishes
+port 7070 on `127.0.0.1`.
 
 ## The Dockerfile
 
@@ -152,7 +161,7 @@ version can live with them. See
 ## Published images
 
 On pushes to `main` and on version tags, CI publishes two images to GitHub
-Container Registry once the vulnerability scan passes:
+Container Registry once the vulnerability scan, the tests and the audit pass:
 
 | Image                            | Contents     |
 | -------------------------------- | ------------ |
@@ -179,4 +188,4 @@ rely on a published image, because they're baked in at build time. See
 | Container marked unhealthy                   | `/api/health` returns 503: the database is unreachable or `DB_URL` is wrong                    |
 | Everyone gets 429 behind a proxy             | Client IP header misconfigured. See [Deployment](deployment.md#running-behind-a-reverse-proxy) |
 | Boot error about Upstash variables           | Rate limiting is on by default in production; supply Upstash credentials or turn it off        |
-| Port already in use                          | Change `DB_PORT`, `REDIS_PORT`, `REDIS_PROXY_PORT` or `MAIL_UI_PORT`                           |
+| Port already in use                          | Change `DB_PORT`, `REDIS_PORT`, `REDIS_PROXY_PORT`, `MAIL_UI_PORT` or `STORAGE_PORT`           |

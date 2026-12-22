@@ -18,22 +18,37 @@ Biome enforce most of them, and code review catches the rest.
 
 ## Structure
 
-- **Feature folders** live under `src/features` and have the same internal layout
-  every time. See [Project structure](../getting-started/project-structure.md).
+- **Feature folders** live under `src/features` and share one internal layout.
+  See [Project structure](../getting-started/project-structure.md).
 - **Thin routes.** `src/app` holds routing, metadata and guards. Logic goes in
   services and hooks.
-- **Barrels are the public API of a feature.** They're client-safe, and they
-  carry a `biome-ignore` comment that says so. Don't add barrels anywhere else.
-- **Server code goes through the feature's `server.ts`**:
-  `~/features/x/server`. Import boundaries are enforced by Biome
-  (`style/noRestrictedImports`, see `biome.json`): `src/shared/**` may not import
-  `~/features/**` or `~/server/**`, and nothing outside a feature may reach into
-  its `server/`, `actions/`, `components/`, `hooks/` or `schemas/` folders. The
-  only exceptions are the DB table definitions (`server/db-schema`) and
-  `server/auth/better-auth.ts`, which composes the auth feature.
+- **Barrels are the public API of a feature.** `index.ts` is client-safe and
+  `server.ts` is server-only. Don't add barrels anywhere else.
 - **Forms use the shared field components.** `TextField` and `OtpField` for fields,
   `applyActionErrors` and `submitForm` for the plumbing. See [Forms](../guides/forms.md).
 - **Use path aliases** instead of long relative paths across folders.
+
+## Dependency rules
+
+`pnpm deps:check` runs [rev-dep](https://rev-dep.com) with
+`.rev-dep.config.jsonc`, locally and in CI. It checks the files that imports
+resolve to, so relative paths can't get around it.
+
+| Rule                | What it means                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Layers              | `app -> features -> server -> shared`. `shared/` imports nothing above it, except `configs/site-config.ts`      |
+| Public API          | Code outside a feature imports only its `index.ts`, `server.ts` or `server/db-schema.ts`                        |
+| Composition points  | Inside `server/`, only `auth/better-auth.ts` and `db/schema.ts` import features                                 |
+| Client-safe barrels | Nothing server-only is reachable from a feature's `index.ts` (Server Actions excepted)                          |
+| Configs             | `src/configs` imports only other configs and `shared/env`, `constants` and `domain`                             |
+| Hygiene             | No cycles, orphan files, unused exports, unused or missing dependencies, or dev dependencies in production code |
+
+Each feature has its own `moduleBoundaries` entry. **Add one for every new
+feature**: rev-dep has no "every other feature" glob, and
+`scripts/dependency-rules.test.ts` fails without it. Its globs have no negation
+either, and `!(...)` silently matches nothing, so check that a new rule catches a
+planted violation. The shadcn kit (`src/shared/components/ui`) is exempt from the
+unused-code checks, so it can stay complete.
 
 ## Server code
 
@@ -47,6 +62,7 @@ Biome enforce most of them, and code review catches the rest.
 6. Every action has `.metadata({ actionName })`.
 7. Don't log secrets, inputs, OTPs or personal data. Log structured JSON.
 8. Read configuration from `serverEnv` / `clientEnv`, not from `process.env`.
+   Pass `getAuthHeaders()` to every `auth.api.*` call.
 9. Validate any redirect target that comes from the user with
    `getSafeRedirectPath`.
 10. Don't make security decisions in `proxy.ts`. It's an optimization and a

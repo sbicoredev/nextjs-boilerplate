@@ -36,7 +36,6 @@ const auth = {
     role: "user" as const,
     banned: false,
   },
-  session: { id: "s1", token: "t", expiresAt: new Date() },
 };
 
 const renderForm = () =>

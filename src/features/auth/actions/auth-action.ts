@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import z from "zod";
 
@@ -10,6 +10,7 @@ import {
   SIGNUP_EMAIL_COOKIE,
 } from "~/constants/auth";
 import { authRoutesActionClient } from "~/server/actions/client";
+import { getAuthHeaders } from "~/server/get-ip";
 import { getSafeRedirectPath } from "~/utils/safe-redirect";
 
 import {
@@ -35,7 +36,7 @@ export const signInWithPasswordAction = authRoutesActionClient
   .bindArgsSchemas([z.string().optional()])
   .inputSchema(signInSchema)
   .action(async ({ parsedInput, bindArgsParsedInputs: [redirectTo] }) => {
-    const res = await signInWithPassword(parsedInput, await headers());
+    const res = await signInWithPassword(parsedInput, await getAuthHeaders());
     if (res.user) {
       // The sign-up flow is definitely over: drop its cookie. This happens
       // here, not in verifyEmailOtpAction, because changing a cookie in a
@@ -54,7 +55,7 @@ export const signUpWithPasswordAction = authRoutesActionClient
   .inputSchema(signUpSchema)
   .action(async ({ parsedInput }) => {
     const cs = await cookies();
-    const res = await signUpWithPassword(parsedInput, await headers());
+    const res = await signUpWithPassword(parsedInput, await getAuthHeaders());
     if (res.user) {
       // after successfull signup request set a cookie for unverified email
       cs.set(SIGNUP_EMAIL_COOKIE, parsedInput.email, flowCookieOptions);
@@ -68,14 +69,14 @@ export const verifyEmailOtpAction = authRoutesActionClient
   .inputSchema(verifyEmailSchema)
   .action(async ({ parsedInput }) => {
     // Do NOT delete SIGNUP_EMAIL_COOKIE here: see signInWithPasswordAction.
-    await verifyEmailOtp(parsedInput, await headers());
+    await verifyEmailOtp(parsedInput, await getAuthHeaders());
   });
 
 export const sendVerificationOtpAction = authRoutesActionClient
   .metadata({ actionName: "sendVerificationOtpAction" })
   .inputSchema(sendVerificationOtpSchema)
   .action(async ({ parsedInput }) =>
-    sendVerificationOtp(parsedInput, await headers())
+    sendVerificationOtp(parsedInput, await getAuthHeaders())
   );
 
 export const requestPasswordResetOtpAction = authRoutesActionClient
@@ -83,7 +84,10 @@ export const requestPasswordResetOtpAction = authRoutesActionClient
   .inputSchema(forgotPasswordSchema)
   .action(async ({ parsedInput }) => {
     const cs = await cookies();
-    const res = await requestPasswordResetOtp(parsedInput, await headers());
+    const res = await requestPasswordResetOtp(
+      parsedInput,
+      await getAuthHeaders()
+    );
     if (res.success) {
       // after successfull forgot password request set a cookie for email
       cs.set(EMAIL_OTP_COOKIE, parsedInput.email, flowCookieOptions);
@@ -95,7 +99,7 @@ export const resetPasswordAction = authRoutesActionClient
   .metadata({ actionName: "resetPasswordAction" })
   .inputSchema(resetPasswordSchema)
   .action(async ({ parsedInput }) => {
-    const res = await resetPassword(parsedInput, await headers());
+    const res = await resetPassword(parsedInput, await getAuthHeaders());
     if (res.success) {
       (await cookies()).delete(EMAIL_OTP_COOKIE);
       redirect(AUTH_REDIRECT_PATHS.afterPassReset);

@@ -19,7 +19,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 
 // jsdom doesn't implement elementFromPoint, which `input-otp` calls on focus.
-if (!document.elementFromPoint) {
+// (Files marked `@vitest-environment node` have no `document` at all.)
+if (typeof document !== "undefined" && !document.elementFromPoint) {
   document.elementFromPoint = () => null;
 }
 

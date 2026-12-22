@@ -1,9 +1,5 @@
 import { redirect } from "next/navigation";
 
-import { AppBreadcrumbs } from "~/components/app-breadcrumb";
-import { DashboardSidebar } from "~/components/dashboard-sidebar";
-import { UserMenu } from "~/components/dashboard-sidebar/user-menu";
-import { DashboardThemeToggle } from "~/components/dashboard-theme-toggle";
 import { Button } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import {
@@ -14,13 +10,16 @@ import {
 import { UserAvatar } from "~/components/user-avatar";
 import { AUTH_ROUTES } from "~/constants/auth";
 import { AuthContext } from "~/contexts/auth-context";
+import {
+  AppBreadcrumbs,
+  DashboardSidebar,
+  DashboardThemeToggle,
+  UserMenu,
+} from "~/features/dashboard-layout";
 import { NotificationTrigger } from "~/features/notification";
 import { getNotificationSummary } from "~/features/notification/server";
-import {
-  CustomizerTrigger,
-  getThemePreference,
-  ThemeCustomizer,
-} from "~/features/theme";
+import { CustomizerTrigger, ThemeCustomizer } from "~/features/theme";
+import { getThemePreference } from "~/features/theme/server";
 import { getCurrentSession } from "~/server/auth/get-current-session";
 
 type Props = {
@@ -29,7 +28,7 @@ type Props = {
 
 export default async function DashboardLayout({ children }: Props) {
   const auth = await getCurrentSession();
-  if (!auth?.user) {
+  if (!auth) {
     return redirect(AUTH_ROUTES.signIn);
   }
   const [preference, notifications] = await Promise.all([
@@ -38,7 +37,7 @@ export default async function DashboardLayout({ children }: Props) {
   ]);
 
   return (
-    <AuthContext value={{ user: auth.user, session: auth.session }}>
+    <AuthContext value={{ user: auth.user }}>
       <SidebarProvider className="h-screen overflow-hidden">
         <DashboardSidebar
           collapsible={preference.sidebarCollapsible}

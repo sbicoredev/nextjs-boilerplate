@@ -6,14 +6,12 @@ import { UAParser } from "ua-parser-js";
 import { ButtonSpinner } from "~/components/button-spinner";
 import { Badge } from "~/components/ui/badge";
 import { Separator } from "~/components/ui/separator";
-import { useAuth } from "~/contexts/auth-context";
 
 import { useListSessions } from "../../hooks/use-list-sessions";
 import { useRevokeOtherSessions } from "../../hooks/use-revoke-other-sessions";
 import { useRevokeSession } from "../../hooks/use-revoke-session";
 
 export const UserSessions = () => {
-  const auth = useAuth();
   const { data: sessions, isPending } = useListSessions();
 
   const { mutate: revokeOtherSessions, isPending: isTerminatingAll } =
@@ -30,6 +28,7 @@ export const UserSessions = () => {
       ) : (
         sessions?.map((session) => {
           const ua = new UAParser(session.userAgent ?? "");
+          const createdAt = new Date(session.createdAt);
           return (
             <div key={session.id}>
               <div className="flex gap-4">
@@ -41,22 +40,20 @@ export const UserSessions = () => {
                 <div className="space-y-1 text-sm text-muted-foreground">
                   <p className="flex gap-2 text-base font-semibold text-foreground">
                     {ua.getOS().name} ({ua.getCPU().toString()})
-                    {session.id === auth.session.id && (
-                      <Badge>This Device</Badge>
-                    )}
+                    {session.isCurrent ? <Badge>This Device</Badge> : null}
                   </p>
                   <p>
                     {ua?.getBrowser().name} • {ua?.getBrowser().version}
                   </p>
                   <p className="text-xs">
                     IP:
-                    {`${session.ipAddress ?? "Unknown"} ${session.createdAt.toDateString()} ${session.createdAt.toLocaleTimeString()}`}
+                    {`${session.ipAddress ?? "Unknown"} ${createdAt.toDateString()} ${createdAt.toLocaleTimeString()}`}
                   </p>
                 </div>
-                {session.id !== auth.session.id && (
+                {!session.isCurrent && (
                   <ButtonSpinner
                     className="ms-auto"
-                    onClick={() => revokeSession({ token: session.token })}
+                    onClick={() => revokeSession({ sessionId: session.id })}
                     size="sm"
                     spin={isTerminating}
                     variant="destructive"

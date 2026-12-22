@@ -6,10 +6,14 @@ import { useAuth } from "~/contexts/auth-context";
 import { applyActionResult, submitForm } from "~/utils/form";
 
 import { useUpdateProfile } from "../../hooks/use-update-profile";
-import { updateProfileSchema } from "../../schemas/profile-schema";
+import { updateProfileSchema } from "../../schemas";
 import { AvatarUpload } from "./avatar-upload";
 
-export const AccountDetailsForm = () => {
+export const AccountDetailsForm = ({
+  avatarUploadEnabled,
+}: {
+  avatarUploadEnabled: boolean;
+}) => {
   const { user } = useAuth();
   const { mutateAsync } = useUpdateProfile();
 
@@ -24,7 +28,7 @@ export const AccountDetailsForm = () => {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <FieldGroup>
-        <AvatarUpload />
+        {avatarUploadEnabled ? <AvatarUpload /> : null}
         <form className="grid gap-6" onSubmit={submitForm(form)}>
           <form.AppForm>
             <form.FormError />

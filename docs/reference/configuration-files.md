@@ -22,6 +22,8 @@ author's name and links.
 - `poweredByHeader: false`, `compress: true`, `reactStrictMode: true`.
 - `images.formats`: AVIF and WebP.
 - `experimental.globalNotFound`: enables `src/app/global-not-found.tsx`.
+- `experimental.serverActions.bodySizeLimit`: 3 MB, so a 2 MB picture fits. Keep
+  it above `AVATAR_MAX_BYTES` (`src/shared/constants/limits.ts`).
 - `transpilePackages`: `@t3-oss/env-nextjs` and `@t3-oss/env-core`.
 - Security headers on every route, including the static
   Content-Security-Policy. See [Security](../operations/security.md).
@@ -46,8 +48,7 @@ author's name and links.
   `~/contexts/*`, `~/env/*`, `~/hooks/*`, `~/lib/*`, `~/utils/*` (all under
   `src/shared/`) and `~/*` (under `src/`).
 
-`types.d.ts` declares some global helper types: `Prettify`, `Nullable`, `Nullish`,
-`UndefinedToNullable`, `NullableToUndefined` and `NullableToOptional`.
+`types.d.ts` declares one global helper type, `Nullish`.
 
 ## Lint and format
 
@@ -66,17 +67,23 @@ author's name and links.
   The current `snapshot.json` files live inside each migration folder, so it
   doesn't cover them.
 
+**`.rev-dep.config.jsonc`** holds the architecture and unused-code rules that
+`pnpm deps:check` runs. Each feature has its own entry under `moduleBoundaries`,
+because rev-dep globs have no negation (`!(...)` silently matches nothing). See
+[Code conventions](../contributing/code-conventions.md#dependency-rules).
+
 **`lint-staged`** (in `package.json`) runs `ultracite fix` on staged files.
 **`.husky/pre-commit`** checks the branch name and then runs `lint-staged`.
 
 ## Testing
 
-| File                    | Purpose                                                       |
-| ----------------------- | ------------------------------------------------------------- |
-| `vitest.config.mts`     | jsdom, aliases, placeholder env, coverage settings            |
-| `vitest.setup.ts`       | jest-dom matchers and Testing Library cleanup after each test |
-| `vitest.server-only.ts` | Empty stub that replaces the `server-only` package in tests   |
-| `playwright.config.ts`  | e2e projects, web server, retries, reporters                  |
+| File                            | Purpose                                                       |
+| ------------------------------- | ------------------------------------------------------------- |
+| `vitest.config.mts`             | jsdom, aliases, placeholder env, coverage and its thresholds  |
+| `vitest.integration.config.mts` | Real Postgres tests; loads `.env`                             |
+| `vitest.setup.ts`               | jest-dom matchers and Testing Library cleanup after each test |
+| `vitest.server-only.ts`         | Empty stub that replaces the `server-only` package in tests   |
+| `playwright.config.ts`          | e2e projects, web server, retries, reporters                  |
 
 ## Database
 

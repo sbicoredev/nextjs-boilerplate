@@ -5,29 +5,14 @@ import {
   emailChangeSchema,
   updatePasswordSchema,
   updateProfileSchema,
-} from "./profile-schema";
+} from "./schemas";
 
 describe("updateProfileSchema", () => {
-  it("accepts an empty image or an https URL", () => {
+  it("strips a client-supplied image (avatars go through the upload action)", () => {
     expect(
-      updateProfileSchema.safeParse({ name: "Ann", image: "" }).success
-    ).toBe(true);
-    expect(
-      updateProfileSchema.safeParse({
-        name: "Ann",
-        image: "https://example.com/a.png",
-      }).success
-    ).toBe(true);
+      updateProfileSchema.parse({ name: "Ann", image: "javascript:alert(1)" })
+    ).toEqual({ name: "Ann" });
   });
-
-  it.each(["javascript:alert(1)", "data:text/html,x", "ftp://x.test/a.png"])(
-    "rejects non-http image %s",
-    (image) => {
-      expect(
-        updateProfileSchema.safeParse({ name: "Ann", image }).success
-      ).toBe(false);
-    }
-  );
 });
 
 describe("updatePasswordSchema", () => {

@@ -10,7 +10,11 @@ import { AccountDetailsForm } from "./account-details-form";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { EmailSettingsForm } from "./email-settings";
 
-export const AccountSettings = () => (
+export const AccountSettings = ({
+  avatarUploadEnabled,
+}: {
+  avatarUploadEnabled: boolean;
+}) => (
   <div className="space-y-4">
     <Card>
       <CardHeader>
@@ -20,7 +24,7 @@ export const AccountSettings = () => (
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <AccountDetailsForm />
+        <AccountDetailsForm avatarUploadEnabled={avatarUploadEnabled} />
       </CardContent>
     </Card>
 

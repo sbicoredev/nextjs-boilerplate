@@ -11,20 +11,23 @@ problem. To report a vulnerability privately, see
 | Headers           | HSTS (2 years, `includeSubDomains`, `preload`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` denying camera, microphone and geolocation | `next.config.ts`                                    |
 | CSP               | Static Content-Security-Policy, `frame-ancestors 'none'`, `object-src 'none'`                                                                                                                                                   | `next.config.ts`                                    |
 | Information leaks | `poweredByHeader: false`; generic error pages; the proxy never echoes request headers                                                                                                                                           | `next.config.ts`, `src/proxy.ts`                    |
-| Rate limiting     | Proxy, server actions and better-auth endpoints, fail closed                                                                                                                                                                    | [Rate limiting](../architecture/rate-limiting.md)   |
-| Client IP         | Read from a configured trusted header, never the spoofable left-most `x-forwarded-for` entry                                                                                                                                    | `src/server/resolve-client-ip.ts`                   |
-| Authentication    | Email verification required, OTPs stored encrypted with attempt limits, scrypt password hashing                                                                                                                                 | `src/server/auth/better-auth.ts`                    |
+| Auth HTTP API     | Only the endpoints the browser calls are exposed; the rest answer 404, so requests can't skip the app's validation and authorization                                                                                            | `src/server/auth/http-surface.ts`                   |
+| Rate limiting     | Proxy (prefetches and Server Actions included), server actions and `/api/auth/*`, fail closed                                                                                                                                   | [Rate limiting](../architecture/rate-limiting.md)   |
+| Client IP         | One resolver, reading a configured header from your reverse proxy, never the spoofable left-most `x-forwarded-for` entry                                                                                                        | `src/server/get-ip.ts`                              |
+| Authentication    | Email verification required, OTPs stored encrypted with attempt limits, scrypt password hashing; mail is sent after the response, so timing doesn't reveal accounts                                                             | `src/server/auth/better-auth.ts`                    |
 | Sessions          | Database-backed, 7 days, secure cookies in production, other sessions revoked on password change or reset                                                                                                                       | `better-auth.ts`                                    |
+| Session tokens    | Never sent to page scripts: removed from `get-session`, left out of page data, devices are revoked by id                                                                                                                        | `http-surface.ts`, `session-service.ts`             |
 | Sensitive actions | Email change needs codes from both addresses; account deletion needs the password or a fresh session                                                                                                                            | [Authentication](../architecture/authentication.md) |
 | Authorization     | Layered guards, admin pages return 404, admin actions re-checked by better-auth, owner id in every query                                                                                                                        | [Authorization](../architecture/authorization.md)   |
-| Input validation  | Zod on every server action; profile image must be empty or `http(s)`                                                                                                                                                            | `features/*/schemas.ts`                             |
+| Input validation  | Zod on every server action                                                                                                                                                                                                      | `features/*/schemas.ts`                             |
+| Uploads           | Type read from the bytes (PNG, JPEG, WebP), size and pixel limits, re-encoded without metadata, private bucket, served only to signed-in users                                                                                  | `src/server/storage/avatars.ts`                     |
 | Open redirects    | `getSafeRedirectPath` allows only same-origin relative paths                                                                                                                                                                    | `src/shared/utils/safe-redirect.ts`                 |
 | Flow cookies      | `sign-up-email` and `email-otp`: httpOnly, `SameSite=Lax`, `Secure` in production, 24 hours                                                                                                                                     | `src/features/auth/server/cookies.ts`               |
 | Error handling    | Unexpected errors are hidden behind "Internal server error." and reported                                                                                                                                                       | `src/server/actions/client.ts`                      |
 | Logging           | No inputs or results in action logs; email logs hold only message ids; no secrets                                                                                                                                               | `loggerMiddleware`, `send-email.ts`                 |
-| Seeding           | `db:seed` refuses to run in production unless you explicitly allow it                                                                                                                                                           | `scripts/seed.ts`                                   |
+| Seeding           | `db:seed` has no default password and refuses to run in production unless you explicitly allow it                                                                                                                               | `scripts/seed.ts`                                   |
 | Containers        | Non-root user, slim base image without build tools, `.env` and tests excluded from the image                                                                                                                                    | `Dockerfile`, `.dockerignore`                       |
-| Supply chain      | Trivy gate on fixable HIGH/CRITICAL findings, `pnpm audit`, Dependabot, scanner action pinned by SHA                                                                                                                            | [CI/CD](ci-cd.md)                                   |
+| Supply chain      | Trivy gate on fixable HIGH/CRITICAL findings, `pnpm audit`, Dependabot, GitHub Actions pinned by commit SHA                                                                                                                     | [CI/CD](ci-cd.md)                                   |
 | Indexing          | `/dashboard` and `/api/` disallowed in `robots.txt`                                                                                                                                                                             | `src/app/robots.ts`                                 |
 
 ## Content-Security-Policy
@@ -47,8 +50,8 @@ frame-ancestors 'none'
 Here's why it isn't stricter:
 
 - `'unsafe-inline'` for scripts: Next.js emits inline bootstrap scripts.
-- `img-src https:`: a user's profile picture can be any `https` URL, for example a
-  Google or GitHub avatar.
+- `img-src https:`: Google and GitHub profile pictures are `https` URLs on their
+  own hosts. Uploaded pictures are served by the app itself.
 - Static instead of nonce-based: a nonce has to be generated for every request,
   which forces every page to render dynamically and turns off static
   optimization for the public pages. The template keeps those pages static.
@@ -75,7 +78,7 @@ Follow the
    for scripts. The cost is that every page becomes dynamic.
 2. **Subresource Integrity** (experimental in Next.js): a hash-based policy that
    keeps static rendering. Check its current status before you rely on it.
-3. Narrow `img-src` if you control where avatars come from.
+3. Narrow `img-src` to your OAuth providers' image hosts.
 
 The e2e smoke test asserts that the CSP contains `frame-ancestors 'none'`, so a
 config change that drops the header gets caught.
@@ -104,9 +107,10 @@ Before launch:
 **Network and proxy**
 
 - [ ] HTTPS everywhere, including subdomains if HSTS `includeSubDomains` applies
+- [ ] A reverse proxy is in front of the app, and the app port isn't reachable
+      around it
 - [ ] `CLIENT_IP_HEADER` points at a header **only your proxy** sets, or
       `TRUSTED_PROXY_HOPS` matches your real proxy count
-- [ ] `TRUSTED_PROXIES` is set if you rely on `x-forwarded-for`
 - [ ] You've verified with a request from a different IP that limits apply per
       client, not to a shared `anonymous` bucket
 - [ ] The database isn't reachable from the internet
@@ -116,7 +120,7 @@ Before launch:
 - [ ] `RATE_LIMIT_ENABLED` is on (the default in production) and Upstash
       credentials are set
 - [ ] Limits are tuned (`RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `USER_RATE_LIMIT_*`);
-      the schema defaults are 120 / 10 / 60 per 60 s
+      the schema defaults are 300 / 10 / 60 per 60 s
 - [ ] You've chosen `FAIL_MODE` (`src/server/rate-limit/check.ts`) on purpose
 
 **Accounts and email**
@@ -131,6 +135,8 @@ Before launch:
 
 **Operations**
 
+- [ ] The picture bucket is private, and its credentials can reach only that
+      bucket
 - [ ] Migrations run as a job before each deploy
 - [ ] `/api/health` is wired to your load balancer or orchestrator
 - [ ] Logs are collected, and an error tracker is plugged into
@@ -147,7 +153,7 @@ Before launch:
 - Account lockout or a CAPTCHA after repeated sign-in failures.
 - An audit log for admin actions.
 - Per-IP limits at the edge (a CDN or WAF) on top of the app's own limits.
-- Pin and review GitHub Actions by SHA across the whole workflow.
+- Request IDs in the logs, to connect one request's lines.
 
 ## Supported versions
 

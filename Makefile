@@ -28,7 +28,7 @@ help: ## Show this help
 .PHONY: setup
 setup: env docker-up install db-migrate ## First-time setup: .env, services, deps, migrations
 	@echo ""
-	@echo "Ready. Start the app with 'make dev', then run 'make db-seed' in another terminal."
+	@echo "Ready. Run 'make db-seed' to create an admin, then start the app with 'make dev'."
 
 .PHONY: env
 env: ## Create .env from .env.example and generate BETTER_AUTH_SECRET (never overwrites)
@@ -94,8 +94,12 @@ coverage: ## Unit tests with coverage
 e2e: build ## End-to-end tests (builds first; needs 'make docker-up' and 'make db-migrate')
 	$(PNPM) test:e2e
 
+.PHONY: deps-check
+deps-check: ## Architecture and unused-code rules (rev-dep)
+	$(PNPM) deps:check
+
 .PHONY: check
-check: typecheck lint test ## Typecheck, lint and unit tests (run before a PR)
+check: typecheck lint deps-check test ## Typecheck, lint, dependency rules and unit tests (run before a PR)
 
 .PHONY: ci
 ci: check ## Everything CI runs without Docker: check, build without env validation, audit
@@ -121,7 +125,7 @@ db-studio: ## Open Drizzle Studio
 	$(PNPM) db:studio
 
 .PHONY: db-seed
-db-seed: ## Seed admin@example.com with a random printed password (needs 'make dev' running)
+db-seed: ## Seed admin@example.com with a random printed password
 	$(PNPM) db:seed
 
 .PHONY: db-reset
@@ -133,12 +137,12 @@ db-reset: ## DESTRUCTIVE: wipe local Docker data volumes, restart services, re-m
 	$(COMPOSE) down -v
 	$(COMPOSE) up -d --wait
 	$(PNPM) db:migrate
-	@echo "Database reset. Run 'make db-seed' (with 'make dev' running) to recreate the admin."
+	@echo "Database reset. Run 'make db-seed' to recreate the admin."
 
 ##@ Docker: local services
 
 .PHONY: docker-up
-docker-up: ## Start Postgres, Valkey, Redis REST shim and Mailpit
+docker-up: ## Start Postgres, Valkey, Redis REST shim, Mailpit and S3 storage
 	$(COMPOSE) up -d --wait
 
 .PHONY: docker-down

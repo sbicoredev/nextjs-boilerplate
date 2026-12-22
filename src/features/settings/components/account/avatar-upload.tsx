@@ -1,8 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-
 import { Button } from "~/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
@@ -11,34 +8,11 @@ import { UserAvatar } from "~/components/user-avatar";
 import { AVATAR_MAX_BYTES, AVATAR_MAX_MB } from "~/constants/limits";
 import { useAuth } from "~/contexts/auth-context";
 
-import {
-  removeAvatarAction,
-  uploadAvatarAction,
-} from "../../actions/profile-action";
+import { useUpdateAvatar } from "../../hooks/use-avatar";
 
 export const AvatarUpload = () => {
   const { user } = useAuth();
-  const router = useRouter();
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: (file: File | null) => {
-      if (!file) {
-        return removeAvatarAction();
-      }
-      const data = new FormData();
-      data.set("file", file);
-      return uploadAvatarAction(data);
-    },
-    onSuccess: (result) => {
-      if (result?.serverError) {
-        toast.add({ type: "error", description: result.serverError });
-        return;
-      }
-      toast.add({ type: "success", description: "Profile picture updated." });
-      router.refresh();
-    },
-    onError: () => toast.add({ type: "error", description: "Upload failed." }),
-  });
+  const { mutate, isPending } = useUpdateAvatar();
 
   return (
     <Field>

@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm deps:check` and `pnpm test` pass
 - [ ] New or changed behavior has tests (unit, or e2e for user flows)
 - [ ] New env vars are in `src/shared/env/*`, `.env.example`, the README and `docs/reference/environment-variables.md`
 - [ ] Docs in `docs/` are updated if behavior, config or commands changed

@@ -14,7 +14,6 @@ export const passwordValidator = z
     PASSWORD_LENGTH.max,
     `Password must not be greater than ${PASSWORD_LENGTH.max} characters.`
   )
-  // Keep in step with Supabase Auth's password_requirements.
   .regex(/[a-z]/u, "Password must include a lowercase letter")
   .regex(/[A-Z]/u, "Password must include an uppercase letter")
   .regex(/[0-9]/u, "Password must include a number");

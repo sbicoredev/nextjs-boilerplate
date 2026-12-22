@@ -1,7 +1,6 @@
-export const NOTIFICATION_STATUSES = ["unread", "read"] as const;
-export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
+export type NotificationStatus = "unread" | "read";
 
-export type ActionStyle = "primary" | "danger" | "default";
+type ActionStyle = "primary" | "danger" | "default";
 
 /** A button on a notification that navigates somewhere inside the app. */
 export type NotificationAction = {

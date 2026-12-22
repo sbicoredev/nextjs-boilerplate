@@ -53,8 +53,8 @@ the app stops at boot with `GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be se
   time).
 - Rate limiting covers `/api/auth/*` through better-auth's limiter, and that
   includes the callback endpoints.
-- Profile pictures from Google and GitHub are arbitrary `https:` URLs. That's why
-  the CSP `img-src` already allows `https:`.
+- Profile pictures from Google and GitHub are `https:` URLs on their hosts.
+  That's why the CSP `img-src` allows `https:`.
 
 ## Adding another provider
 
