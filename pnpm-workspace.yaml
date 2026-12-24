@@ -6,3 +6,10 @@ allowBuilds:
 permissions:
   ultracite:
     skills: false
+  drizzle-kit:
+    skills: false
+overrides:
+  # react-email > html-to-text > htmlparser2@10 pins domutils 3, which has no
+  # patched release (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). 4.x is ESM-only,
+  # which Node 26 can require(). Remove once html-to-text moves to htmlparser2 >=11.
+  "htmlparser2>domutils": "^4.1.2"
