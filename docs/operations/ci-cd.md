@@ -24,18 +24,19 @@ flowchart LR
     quality --> scan["docker-scan<br/>(app and migrate images)"]
     scan -->|"pushes only"| publish["docker-publish"]
     e2e --> publish
+    quality --> publish
     audit --> publish
     build
 ```
 
-| Job              | Needs                         | Runs on       | What it does                                                                                                                          |
-| ---------------- | ----------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `quality`        |                               | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, `deps:check`, unit tests with coverage thresholds                                  |
-| `build`          |                               | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                                                 |
-| `e2e`            | `quality`                     | every trigger | Postgres, Mailpit and S3 service containers, migrations, integration tests, build with real env validation, Playwright, report upload |
-| `docker-scan`    | `quality`                     | every trigger | Builds the `app` and `migrate` images (matrix) and scans each with Trivy                                                              |
-| `docker-publish` | `docker-scan`, `e2e`, `audit` | pushes only   | Pushes both images to GHCR                                                                                                            |
-| `audit`          |                               | every trigger | `pnpm audit --prod --audit-level high`                                                                                                |
+| Job              | Needs                                    | Runs on       | What it does                                                                                                                          |
+| ---------------- | ---------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality`        |                                          | every trigger | `pnpm install --frozen-lockfile`, typecheck, lint, `deps:check`, unit tests with coverage thresholds                                  |
+| `build`          |                                          | every trigger | `pnpm build` with `SKIP_ENV_VALIDATION=1`, with a `.next/cache` cache                                                                 |
+| `e2e`            | `quality`                                | every trigger | Postgres, Mailpit and S3 service containers, migrations, integration tests, build with real env validation, Playwright, report upload |
+| `docker-scan`    | `quality`                                | every trigger | Builds the `app` and `migrate` images (matrix) and scans each with Trivy                                                              |
+| `docker-publish` | `quality`, `docker-scan`, `e2e`, `audit` | pushes only   | Pushes both images to GHCR                                                                                                            |
+| `audit`          |                                          | every trigger | `pnpm audit --prod --audit-level high`                                                                                                |
 
 The coverage thresholds are in `vitest.config.mts`. They sit just under what the
 suite reaches, so a drop fails the build.
@@ -57,6 +58,9 @@ pnpm test:e2e`.
 
 - Each image is built once with Buildx and the GitHub Actions layer cache, using
   the same build arguments as publishing, so the layers get reused.
+- `quality` outputs the current date, which the scan and publish builds pass as
+  `APT_REFRESH`. This reruns `apt-get upgrade` once a day, so Debian security
+  fixes aren't hidden by a cached layer.
 - **SARIF step**: runs Trivy (vulnerabilities only, HIGH and CRITICAL, unfixed
   ones ignored) and never fails. It then uploads the report to **Security, Code
   scanning**. The upload is skipped for fork PRs, and on private repositories
@@ -91,7 +95,7 @@ is lowercased automatically.
 
 Set the repository **variables** `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME`
 (Settings, Secrets and variables, Actions, Variables). They're build arguments.
-Without them, `http://localhost:3000` and `Acme` get baked into the published
+Without them, `http://localhost:3000` and `Startline` get baked into the published
 image.
 
 ## Dependabot

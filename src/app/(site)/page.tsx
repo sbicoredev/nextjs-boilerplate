@@ -1,71 +1,129 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "~/components/ui/button";
 import { siteConfig } from "~/configs/site-config";
 import { SiteFooter, SiteHeader } from "~/features/site-layout";
+import { constructMetadata } from "~/lib/construct-metadata";
 
+import { CopyCommands } from "./copy-commands";
 import { HomeCta } from "./home-cta";
 
-// No session read here, so this page stays static. The parts that depend on
-// who is looking (header, call to action) resolve in the browser.
+const title = `${siteConfig.name}: open-source Next.js 16 starter kit`;
+
+export const metadata: Metadata = {
+  ...constructMetadata({ title, canonicalUrl: "/" }),
+  title: { absolute: title },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: siteConfig.name,
+  description: siteConfig.description,
+  url: siteConfig.url,
+  codeRepository: siteConfig.githubRepo,
+  programmingLanguage: "TypeScript",
+  runtimePlatform: "Node.js",
+  license: "https://opensource.org/license/mit",
+  author: { "@type": "Person", name: siteConfig.author.name },
+};
+
+const commands = `git clone ${siteConfig.githubRepo}.git startline
+cd startline
+pnpm install
+cp .env.example .env   # then fill in the values
+pnpm docker:up
+pnpm db:migrate
+pnpm dev`;
+
+const included = [
+  [
+    "Sign-in",
+    "Email codes, password reset, Google and GitHub OAuth (better-auth)",
+  ],
+  [
+    "Accounts",
+    "Profile pictures, email change, session list, account deletion",
+  ],
+  ["Data", "PostgreSQL with Drizzle ORM, Zod 4 validation"],
+  ["Protection", "Rate limiting with Upstash Redis, security headers"],
+  ["Admin", "Dashboard with user management and notifications"],
+  ["Interface", "Tailwind CSS 4 and shadcn/ui"],
+  ["Quality", "Vitest, Playwright, Biome and GitHub Actions"],
+  [
+    "Shipping",
+    "Dockerfile with image scanning, Docker Compose for local services",
+  ],
+] as const;
+
 export default function HomePage() {
   return (
-    <div className="relative flex h-full min-h-screen w-full flex-col bg-card">
-      <SiteHeader />
-      <div className="z-10 mx-auto flex w-full max-w-5xl flex-col gap-4 px-6">
-        <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-4 p-12 md:p-24">
-          <p className="hidden h-8 items-center gap-1 rounded-full border bg-white/40 px-3 text-sm font-bold backdrop-blur md:flex dark:bg-secondary">
-            <span className="flex items-center font-medium text-primary/60">
-              Introducing
-              <svg
-                aria-label="Site Logo"
-                className="mx-1 h-3.5 w-3.5 text-primary"
-                strokeLinejoin="round"
-                viewBox="0 0 16 16"
+    <div className="dark flex min-h-screen w-full flex-col bg-background text-foreground">
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD with `<` escaped
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replaceAll("<", "\\u003c"),
+        }}
+        type="application/ld+json"
+      />
+      <SiteHeader hideThemeToggle />
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6">
+        <section className="grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2">
+          <div className="min-w-0">
+            <h1 className="text-5xl leading-[1.05] font-semibold tracking-tight text-balance whitespace-normal md:text-6xl">
+              Start your Next.js app past the setup
+            </h1>
+            <p className="mt-6 max-w-lg text-lg text-muted-foreground">
+              {siteConfig.name} is an open-source Next.js 16 starter with
+              sign-in, a database, an admin dashboard, tests and Docker already
+              wired together.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <HomeCta />
+              <Button
+                className="h-11 px-5"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={siteConfig.githubRepo}
+                    rel="noreferrer"
+                    target="_blank"
+                  />
+                }
+                variant="outline"
               >
-                <path
-                  clipRule="evenodd"
-                  d="M0.5 0.5H5.75L9.48421 5.71053L14 0.5H16L10.3895 6.97368L16.5 15.5H11.25L7.51579 10.2895L3 15.5H1L6.61053 9.02632L0.5 0.5ZM12.0204 14L3.42043 2H4.97957L13.5796 14H12.0204Z"
-                  fill="currentColor"
-                  fillRule="evenodd"
-                />
-              </svg>
-            </span>
-            {siteConfig.name}
-          </p>
-          <h1 className="text-center text-6xl leading-tight font-bold text-primary md:text-7xl lg:leading-tight">
-            Production Ready
-            <br />
-            Stack for Nextjs
-          </h1>
-          <p className="max-w-3xl text-center text-lg leading-normal text-muted-foreground md:text-xl">
-            Launch in hours with a modern{" "}
-            <span className="font-medium text-primary">
-              Production-Ready Stack
-            </span>
-            <br className="hidden lg:inline-block" /> integration.
-            Next.js-powered. Open Source.
-          </p>
-          <div className="mt-2 flex w-full items-center justify-center gap-2">
-            <HomeCta />
-            <Button
-              className="hidden sm:flex dark:bg-secondary dark:hover:opacity-80"
-              nativeButton={false}
-              render={
-                <Link
-                  href={siteConfig.githubRepo}
-                  rel="noreferrer"
-                  target="_blank"
-                />
-              }
-              size="sm"
-              variant="outline"
-            >
-              Explore Documentation
-            </Button>
+                View on GitHub
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>
+          <div className="min-w-0 rounded-xl border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2">
+              <h2 className="text-sm font-medium">Run it locally</h2>
+              <CopyCommands commands={commands} />
+            </div>
+            <pre className="p-4 font-mono text-sm leading-7 break-words whitespace-pre-wrap text-primary">
+              <code>{commands}</code>
+            </pre>
+          </div>
+        </section>
+        <section className="border-t border-border py-16">
+          <h2 className="text-3xl font-semibold tracking-tight">
+            What’s included
+          </h2>
+          <dl className="mt-8">
+            {included.map(([name, detail]) => (
+              <div
+                className="grid gap-1 border-b border-border py-4 sm:grid-cols-[12rem_1fr]"
+                key={name}
+              >
+                <dt className="font-mono text-primary">{name}</dt>
+                <dd className="text-muted-foreground">{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </main>
       <SiteFooter />
     </div>
   );

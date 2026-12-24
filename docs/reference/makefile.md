@@ -112,10 +112,10 @@ environment.
 | ---------------------- | ----------------------- | --------------------------------------------------------------- |
 | `PNPM`                 | `pnpm`                  | every pnpm-based target                                         |
 | `COMPOSE`              | `docker compose`        | compose targets (set to `docker-compose` for the legacy binary) |
-| `IMAGE`                | `nextjs-boilerplate`    | `docker-build`, `docker-run`                                    |
+| `IMAGE`                | `startline`             | `docker-build`, `docker-run`                                    |
 | `MIGRATE_IMAGE`        | `<IMAGE>-migrate`       | `docker-migrate-image`, `docker-migrate`                        |
 | `NEXT_PUBLIC_APP_URL`  | `http://localhost:3000` | `docker-build` (baked into the bundle)                          |
-| `NEXT_PUBLIC_APP_NAME` | `Acme`                  | `docker-build` (baked into the bundle)                          |
+| `NEXT_PUBLIC_APP_NAME` | `Startline`             | `docker-build` (baked into the bundle)                          |
 | `CONFIRM`              | empty                   | set to `1` to skip the `db-reset` prompt                        |
 | `c`                    |                         | `ui-add`: component name                                        |
 | `s`                    | empty                   | `docker-logs`: service name                                     |

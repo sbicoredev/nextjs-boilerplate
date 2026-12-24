@@ -1,4 +1,4 @@
-# Next.js Boilerplate
+# Startline
 
 [![CI](https://github.com/sbicoredev/nextjs-boilerplate/actions/workflows/ci.yaml/badge.svg)](https://github.com/sbicoredev/nextjs-boilerplate/actions/workflows/ci.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -8,6 +8,8 @@ A Next.js 16 starter with the boring parts already done: sign-in with email
 codes and OAuth, a Postgres database, rate limiting, an admin dashboard, tests
 and a Docker setup. It's built on better-auth, Drizzle ORM, next-safe-action,
 Tailwind CSS 4, shadcn/ui, Vitest and Playwright.
+
+![Startline home page with setup commands](docs/images/home.png)
 
 ## Documentation
 
@@ -142,7 +144,7 @@ stops it right away with a readable error. Empty strings count as unset.
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`               | no                     | -                                  | Turns on GitHub sign-in (set both or neither)                                                                                                                    |
 | `SMTP_SERVER_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD`  | yes                    | -                                  | SMTP server                                                                                                                                                      |
 | `SMTP_SERVER_TLS`                                         | no                     | `auto`                             | `auto` \| `implicit` (465) \| `starttls` (587, upgrade required) \| `none` (dev catchers only). `auto` = implicit on 465, STARTTLS in production, none otherwise |
-| `EMAIL_FROM`                                              | yes                    | -                                  | From address, e.g. `Acme <no-reply@acme.com>`                                                                                                                    |
+| `EMAIL_FROM`                                              | yes                    | -                                  | From address, e.g. `Startline <no-reply@startline.example>`                                                                                                      |
 | `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | no                     | -                                  | Turns on profile picture uploads (set all three or none)                                                                                                         |
 | `S3_ENDPOINT` / `S3_REGION`                               | no                     | - / `us-east-1`                    | Leave the endpoint empty for AWS S3                                                                                                                              |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN`                       | if rate limiting is on | -                                  | Upstash REST endpoint                                                                                                                                            |
@@ -342,8 +344,8 @@ The standalone image is multi-stage, runs as the non-root `nodejs` user and has
 a healthcheck on `/api/health`:
 
 ```bash
-docker build -t nextjs-boilerplate .
-docker run -p 3000:3000 --env-file .env nextjs-boilerplate
+docker build -t startline .
+docker run -p 3000:3000 --env-file .env startline
 ```
 
 The image installs a pinned pnpm from npm (`--build-arg PNPM_VERSION=...`, and
@@ -361,8 +363,8 @@ The runtime image has no `drizzle-kit` on purpose. Migrations run from a
 separate `migrator` target, as a one-off job before (or alongside) each deploy:
 
 ```bash
-docker build --target migrator -t nextjs-boilerplate-migrate .
-docker run --rm -e DB_URL=postgresql://user:pass@host:5432/db nextjs-boilerplate-migrate
+docker build --target migrator -t startline-migrate .
+docker run --rm -e DB_URL=postgresql://user:pass@host:5432/db startline-migrate
 ```
 
 With compose, the `migrate` service builds the same target, points it at the
@@ -370,8 +372,8 @@ compose Postgres and has to finish successfully before `app` starts
 (`service_completed_successfully`). Locally, `pnpm db:migrate` does the same
 job.
 
-The migrator image deletes two Go-built binaries that come with the dev
-dependencies: esbuild and the native `tsc` (see the `migrator-deps` stage in the
+The migrator image deletes the Go-built binaries that come with the dev
+dependencies: esbuild, the native `tsc` and rev-dep (see the `migrator-deps` stage in the
 `Dockerfile`). `drizzle-kit migrate` doesn't use them, and if they stayed, the
 Trivy gate would fail on every Go standard-library CVE. Don't run
 `drizzle-kit generate` or `studio` inside that image. Run those locally.
@@ -386,10 +388,10 @@ build:
 docker build \
   --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com \
   --build-arg NEXT_PUBLIC_APP_NAME="My App" \
-  -t nextjs-boilerplate .
+  -t startline .
 ```
 
-The defaults are `http://localhost:3000` and `Acme`. `docker compose ... --build`
+The defaults are `http://localhost:3000` and `Startline`. `docker compose ... --build`
 reads them from your shell or `.env`. `pnpm docker:build` only forwards
 `NEXT_PUBLIC_APP_URL`, so edit the script if you want it to pass more.
 
@@ -433,11 +435,13 @@ jobs:
   `ghcr.io/<owner>/<repo>` (app) and `ghcr.io/<owner>/<repo>-migrate`
   (migrator). New GHCR packages start out private, so change their visibility
   in the package settings if they should be public.
+- **OS updates:** CI passes the date as the `APT_REFRESH` build argument, so
+  `apt-get upgrade` runs again each day instead of coming from the layer cache.
 - **`NEXT_PUBLIC_*`:** these are baked into the client bundle, so set the
   repository **variables** `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME`
   (Settings > Secrets and variables > Actions > Variables) before you rely on a
   published image. Without them, the defaults (`http://localhost:3000` and
-  `Acme`) get baked in.
+  `Startline`) get baked in.
 
 ```bash
 docker pull ghcr.io/<owner>/<repo>:latest

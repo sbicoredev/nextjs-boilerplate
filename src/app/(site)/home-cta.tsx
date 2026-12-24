@@ -10,7 +10,7 @@ export const HomeCta = () => {
   const { data } = authClient.useSession();
   return (
     <Button
-      className="hidden sm:flex"
+      className="h-11 px-5"
       nativeButton={false}
       render={<Link href={data?.user ? "/dashboard" : AUTH_ROUTES.signIn} />}
       size="sm"

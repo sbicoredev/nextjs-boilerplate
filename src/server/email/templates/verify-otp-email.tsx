@@ -84,8 +84,8 @@ export default VerifyOTPEmail;
 VerifyOTPEmail.PreviewProps = {
   code: "123456",
   appUrl: "http://localhost:3000",
-  appName: "Acme",
+  appName: "Startline",
   expiration: 1,
-  companyName: "Acme. inc",
+  companyName: "Startline. inc",
   companyAddr: "123 Main St, Anytown, ST 12345",
 } as Props;

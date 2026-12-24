@@ -60,23 +60,23 @@ flowchart LR
     pnpm --> deps
     pnpm --> builder
     deps -->|node_modules| builder
-    deps --> md["migrator-deps<br/>(drops esbuild and tsc)"]
+    deps --> md["migrator-deps<br/>(drops esbuild, tsc and rev-dep)"]
     md -->|node_modules| migrator
     pnpm --> migrator
     builder -->|"standalone output"| runner
 ```
 
-| Stage           | Based on              | What it does                                                           |
-| --------------- | --------------------- | ---------------------------------------------------------------------- |
-| `base`          | `node:<NODE_VERSION>` | Debian 13 "trixie-slim" image without a build toolchain                |
-| `pnpm`          | `base`                | Installs a pinned pnpm from npm (`PNPM_VERSION`)                       |
-| `deps`          | `pnpm`                | `pnpm install --frozen-lockfile` with a cache mount; `HUSKY=0`         |
-| `builder`       | `pnpm`                | Copies the source and runs `pnpm build` in standalone mode             |
-| `migrator-deps` | `deps`                | Copy of `node_modules` without the Go-built esbuild and `tsc` binaries |
-| `migrator`      | `pnpm`                | Runs `drizzle-kit migrate` against `DB_URL`, then exits                |
-| `runner`        | `base`                | Final image: standalone server, static assets, non-root user           |
+| Stage           | Based on              | What it does                                                              |
+| --------------- | --------------------- | ------------------------------------------------------------------------- |
+| `base`          | `node:<NODE_VERSION>` | Debian 13 "trixie-slim" image without a build toolchain                   |
+| `pnpm`          | `base`                | Installs a pinned pnpm from npm (`PNPM_VERSION`)                          |
+| `deps`          | `pnpm`                | `pnpm install --frozen-lockfile` with a cache mount; `HUSKY=0`            |
+| `builder`       | `pnpm`                | Copies the source and runs `pnpm build` in standalone mode                |
+| `migrator-deps` | `deps`                | Copy of `node_modules` without the esbuild, `tsc` and rev-dep Go binaries |
+| `migrator`      | `pnpm`                | Runs `drizzle-kit migrate` against `DB_URL`, then exits                   |
+| `runner`        | `base`                | Final image: standalone server, static assets, non-root user              |
 
-`migrator-deps` exists because Trivy flags those two Go binaries for Go
+`migrator-deps` exists because Trivy flags those Go binaries for Go
 standard-library CVEs that you can't patch, and `drizzle-kit migrate` doesn't use
 them.
 
@@ -96,6 +96,10 @@ Corepack. Keep `NODE_VERSION` and `PNPM_VERSION` in the Dockerfile in step with
 
 ## Build arguments
 
+`APT_REFRESH` is optional. A new value makes `apt-get upgrade` in the `base`
+stage run again instead of coming from the layer cache. CI passes the date. To
+do the same locally, add `--build-arg APT_REFRESH=$(date -u +%F)`.
+
 `next build` copies `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_APP_NAME` into the
 client bundle, so you can't set them with `docker run -e`. Pass them at build
 time:
@@ -104,10 +108,10 @@ time:
 docker build \
   --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com \
   --build-arg NEXT_PUBLIC_APP_NAME="My App" \
-  -t nextjs-boilerplate .
+  -t startline .
 ```
 
-The defaults are `http://localhost:3000` and `Acme`. Compose reads them from your
+The defaults are `http://localhost:3000` and `Startline`. Compose reads them from your
 shell or `.env` when you use `--build`. `pnpm docker:build` forwards only
 `NEXT_PUBLIC_APP_URL`, so edit the script if you want it to pass more.
 
@@ -121,8 +125,8 @@ variable when the container starts.
 ## Running the image
 
 ```bash
-docker build -t nextjs-boilerplate .
-docker run --rm -p 3000:3000 --env-file .env nextjs-boilerplate
+docker build -t startline .
+docker run --rm -p 3000:3000 --env-file .env startline
 ```
 
 Or use `pnpm docker:build` and `pnpm docker:run`.
@@ -145,10 +149,10 @@ The runtime image can't run migrations. Use the `migrator` target as a one-off j
 before or alongside each deploy:
 
 ```bash
-docker build --target migrator -t nextjs-boilerplate-migrate .
+docker build --target migrator -t startline-migrate .
 docker run --rm \
   -e DB_URL=postgresql://user:pass@host:5432/db \
-  nextjs-boilerplate-migrate
+  startline-migrate
 ```
 
 It only needs `DB_URL`. With compose, the `migrate` service does the same thing and

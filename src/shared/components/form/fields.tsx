@@ -190,7 +190,7 @@ export function FormError() {
     <form.Subscribe selector={(s) => s.errorMap.onSubmit}>
       {(error) =>
         typeof error === "string" && error ? (
-          <Alert className="border border-red-500/20 bg-red-500/10">
+          <Alert className="border border-destructive/20 bg-destructive/10">
             <AlertTriangleIcon />
             <AlertTitle>Request Error</AlertTitle>
             <AlertDescription>{error}</AlertDescription>

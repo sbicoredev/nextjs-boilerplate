@@ -25,7 +25,7 @@ SMTP_SERVER_PORT=587
 SMTP_SERVER_USERNAME=...
 SMTP_SERVER_PASSWORD=...
 SMTP_SERVER_TLS=auto
-EMAIL_FROM="Acme <no-reply@acme.com>"
+EMAIL_FROM="Startline <no-reply@startline.example>"
 ```
 
 ### TLS modes

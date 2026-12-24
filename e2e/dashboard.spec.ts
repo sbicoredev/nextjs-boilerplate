@@ -46,7 +46,7 @@ test.describe("signed-in dashboard", () => {
   }) => {
     await signUpAndSignIn(page);
     await page.goto("/dashboard/notifications");
-    await expect(page.getByText(/Welcome to Acme/u).first()).toBeVisible();
+    await expect(page.getByText(/Welcome to Startline/u).first()).toBeVisible();
   });
 
   test("changing the password: a wrong current password shows an error and no success toast; the right one succeeds", async ({

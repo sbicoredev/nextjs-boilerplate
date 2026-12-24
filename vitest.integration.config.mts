@@ -19,7 +19,7 @@ export default defineConfig({
     include: ["src/**/*.integration.test.ts"],
     env: {
       NEXT_PUBLIC_APP_URL: "http://localhost:3000",
-      NEXT_PUBLIC_APP_NAME: "Acme",
+      NEXT_PUBLIC_APP_NAME: "Startline",
     },
     // One database, so one file at a time.
     fileParallelism: false,

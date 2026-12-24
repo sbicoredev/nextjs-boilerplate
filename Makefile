@@ -9,12 +9,12 @@ SHELL := /bin/bash
 PNPM    ?= pnpm
 COMPOSE ?= docker compose
 
-IMAGE         ?= nextjs-boilerplate
+IMAGE         ?= startline
 MIGRATE_IMAGE ?= $(IMAGE)-migrate
 
 # Baked into the client bundle at image build time (see docs/operations/docker.md).
 NEXT_PUBLIC_APP_URL  ?= http://localhost:3000
-NEXT_PUBLIC_APP_NAME ?= Acme
+NEXT_PUBLIC_APP_NAME ?= Startline
 
 # Set CONFIRM=1 to skip the prompt on destructive targets.
 CONFIRM ?=

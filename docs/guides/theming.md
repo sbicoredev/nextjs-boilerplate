@@ -47,6 +47,13 @@ and follows OS changes live, without overwriting your saved "System" choice.
 
 ## Change the default look
 
+The `default` preset is the Startline palette: navy and amber in dark mode, and a
+darker amber on cool white in light mode so that links stay readable. Its color
+variables are in `:root` and `.dark` in `src/styles/globals.css`. Use token
+classes such as `bg-primary` in components instead of fixed colors. Emails, the
+web app manifest and the files in `public/` cannot read these variables, so
+change their colors separately.
+
 Edit the `:root` and `.dark` blocks in `src/styles/globals.css`. The colors use
 `oklch()`. The tokens follow shadcn/ui naming (`--background`, `--foreground`,
 `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`,

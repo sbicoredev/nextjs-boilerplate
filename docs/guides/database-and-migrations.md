@@ -76,8 +76,8 @@ The runtime image doesn't contain `drizzle-kit`. Build and run the migrator
 instead:
 
 ```bash
-docker build --target migrator -t nextjs-boilerplate-migrate .
-docker run --rm -e DB_URL=postgresql://user:pass@host:5432/db nextjs-boilerplate-migrate
+docker build --target migrator -t startline-migrate .
+docker run --rm -e DB_URL=postgresql://user:pass@host:5432/db startline-migrate
 ```
 
 CI publishes the same image as `ghcr.io/<owner>/<repo>-migrate`.

@@ -49,12 +49,12 @@ rev-dep sends an anonymous usage event on each run. Set
 
 ## Docker
 
-| Script         | Description                                                                                                     |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `docker:up`    | `docker compose up -d`: Postgres, Valkey, REST shim, Mailpit and S3 storage (no app)                            |
-| `docker:down`  | `docker compose down`                                                                                           |
-| `docker:build` | Build the app image as `nextjs-boilerplate`, forwarding `NEXT_PUBLIC_APP_URL` (default `http://localhost:3000`) |
-| `docker:run`   | Run that image on port 3000 with `--env-file .env`                                                              |
+| Script         | Description                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `docker:up`    | `docker compose up -d`: Postgres, Valkey, REST shim, Mailpit and S3 storage (no app)                   |
+| `docker:down`  | `docker compose down`                                                                                  |
+| `docker:build` | Build the app image as `startline`, forwarding `NEXT_PUBLIC_APP_URL` (default `http://localhost:3000`) |
+| `docker:run`   | Run that image on port 3000 with `--env-file .env`                                                     |
 
 To run the migrator and the app in compose too, use
 `docker compose --profile app up -d --build`. See [Docker](../operations/docker.md).

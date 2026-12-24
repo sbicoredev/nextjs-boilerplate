@@ -54,7 +54,7 @@ Set both values of a pair, or neither. One without the other fails at boot. See
 | `SMTP_SERVER_USERNAME` | yes      |         | SMTP user                                                                                                                                                     |
 | `SMTP_SERVER_PASSWORD` | yes      |         | SMTP password                                                                                                                                                 |
 | `SMTP_SERVER_TLS`      | no       | `auto`  | `auto`, `implicit` (465), `starttls` (587, upgrade required) or `none` (dev catchers only). `auto` is implicit on 465, STARTTLS in production, none otherwise |
-| `EMAIL_FROM`           | yes      |         | From address, for example `Acme <no-reply@acme.com>`                                                                                                          |
+| `EMAIL_FROM`           | yes      |         | From address, for example `Startline <no-reply@startline.example>`                                                                                            |
 
 See [Email](../guides/email.md).
 
@@ -126,7 +126,7 @@ app never reads them. Compose also passes `S3_ACCESS_KEY_ID` and
 
 | Variable           | Default                              |
 | ------------------ | ------------------------------------ |
-| `APP_PREFIX`       | `nextjs-boilerplate`                 |
+| `APP_PREFIX`       | `startline`                          |
 | `DB_USER`          | `postgres`                           |
 | `DB_PASSWORD`      | `postgres`                           |
 | `DB_NAME`          | `postgres`                           |

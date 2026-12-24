@@ -1,5 +1,5 @@
 {
-  "name": "nextjs-boilerplate",
+  "name": "startline",
   "version": "0.0.1",
   "description": "Next.js boilerplate",
   "author": "Sajid",
@@ -30,8 +30,8 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "ui:add": "pnpm dlx shadcn@latest add",
-    "docker:build": "docker build --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 -t nextjs-boilerplate .",
-    "docker:run": "docker run --rm -p 3000:3000 --env-file .env nextjs-boilerplate",
+    "docker:build": "docker build --build-arg NEXT_PUBLIC_APP_URL=http://localhost:3000 -t startline .",
+    "docker:run": "docker run --rm -p 3000:3000 --env-file .env startline",
     "prepare": "husky",
     "deps:check": "rev-dep config run"
   },

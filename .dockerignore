@@ -42,8 +42,11 @@ vitest.*.ts
 jest.config.*
 cypress.config.*
 playwright.config.*
-*.test.*
-*.spec.*
+# A pattern without **/ only matches at the root of the build context. Test
+# files must be left out at every depth: `next build` type-checks what it finds,
+# and vitest.setup.ts (which provides the jest-dom matcher types) is excluded.
+**/*.test.*
+**/*.spec.*
 
 # Local development and editor files
 .git/

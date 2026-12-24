@@ -14,13 +14,20 @@ const handleFromUrl = (url: string) =>
 
 export const siteConfig = {
   // `??` fallbacks only matter when env validation is skipped (docker build).
-  name: clientEnv.NEXT_PUBLIC_APP_NAME ?? "Acme",
+  name: clientEnv.NEXT_PUBLIC_APP_NAME ?? "Startline",
   url: clientEnv.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   locale: "en-US",
   /** BCP 47 tag used for <html lang>. */
   language: "en",
-  description: "A simple Next.js boilerplate",
-  keywords: ["Next.js", "React", "Shadcn", "Better Auth"],
+  description:
+    "Open-source Next.js 16 starter kit with email and OAuth sign-in, Postgres, Drizzle, rate limiting, an admin dashboard, tests and Docker.",
+  keywords: [
+    "Next.js starter kit",
+    "Next.js boilerplate",
+    "better-auth",
+    "Drizzle ORM",
+    "shadcn/ui",
+  ],
   /**
    * Computed when the module loads, so on statically rendered pages the end
    * year is the year of the last build.

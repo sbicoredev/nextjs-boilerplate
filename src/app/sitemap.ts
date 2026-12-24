@@ -14,7 +14,6 @@ const PUBLIC_PATHS = [
 export default function sitemap(): MetadataRoute.Sitemap {
   return PUBLIC_PATHS.map(({ path, changeFrequency, priority }) => ({
     url: `${siteConfig.url}${path}`,
-    lastModified: new Date(),
     changeFrequency,
     priority,
   }));

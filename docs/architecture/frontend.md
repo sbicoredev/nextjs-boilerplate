@@ -113,7 +113,20 @@ Seven theme presets, the fonts and the dark-mode transitions are imported from
   (`%s - <site name>`) and the Open Graph and Twitter tags from `siteConfig`.
 - `sitemap.ts` lists only public routes, taken from `AUTH_ROUTES`.
 - `robots.ts` disallows `/dashboard` and `/api/`.
-- `manifest.ts` is driven by `siteConfig`.
+- `manifest.ts` takes its name and description from `siteConfig`. Its colors
+  are set in the file.
+- The home page (`src/app/(site)/page.tsx`) sets its own title and canonical URL
+  and adds `SoftwareSourceCode` structured data (JSON-LD).
+
+## Home page
+
+The home page is always dark: its wrapper has the `dark` class, so it uses the
+dark values of the same tokens as the rest of the app. It passes
+`hideThemeToggle` to `SiteHeader`. The page is static; only the header, the main
+button and the copy button run in the browser.
+
+Global styles truncate headings to one line. Add `whitespace-normal` to a heading
+that needs to wrap.
 
 ## Accessibility and internationalization
 
