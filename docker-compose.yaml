@@ -73,7 +73,7 @@ services:
 
   postgres:
     container_name: ${APP_PREFIX:-startline}-db
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     shm_size: 128mb
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
